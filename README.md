@@ -8,7 +8,7 @@ WAF · protection API · anti-bot · anti-DDoS couche 7 · reverse proxy · sauv
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.4.3-dev** · build `1fc184e21168` · canal **bêta (dev)** · 2026-11-01
+**Version 0.4.3-dev** · build `0a9d73d9c000` · canal **bêta (dev)** · 2026-11-01
 
 </div>
 
@@ -230,15 +230,15 @@ Cibles non compilées pour cette version :
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 64.6 MiB | `1f7d59902fb8b82cd78b28a0cd58eb339a8b2ff2962e99855c242efefcac200f` |
-| `toutwaf-extras.tar.gz` | any | any | 46.6 MiB | `cbbea7e892371875c98c1a620d46a5e9624ecdb400d7b704f06e043d851f4789` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 64.6 MiB | `5b7bc5f8650573caf3db45d7776ada34a72f3cb0cca44109ea52a7f890a5eec2` |
+| `toutwaf-extras.tar.gz` | any | any | 47.5 MiB | `ddf826736bfc44cb235565cf8fd9e6d517c39e9b121845bfac519e11b253a68b` |
 
 Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows et les programmes de l'antivirus, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose ni Windows ni l'antivirus.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.4.3-dev` | 2026-11-01T11:21:32Z | **actuelle** | `releases/0.4.3-dev/` |
+| `0.4.3-dev` | 2026-11-01T17:26:54Z | **actuelle** | `releases/0.4.3-dev/` |
 | `0.4.2-dev` | 2026-10-31T07:51:51Z | disponible | `releases/0.4.2-dev/` |
 | `0.4.1-dev` | 2026-10-27T19:00:54Z | disponible | `releases/0.4.1-dev/` |
 | `0.4.0-dev` | 2026-10-26T11:10:41Z | disponible | `releases/0.4.0-dev/` |

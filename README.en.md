@@ -8,7 +8,7 @@ WAF · API protection · anti-bot · layer-7 anti-DDoS · reverse proxy · encry
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.4.3-dev** · build `1fc184e21168` · channel **dev (pre-release)** · 2026-11-01
+**Version 0.4.3-dev** · build `0a9d73d9c000` · channel **dev (pre-release)** · 2026-11-01
 
 </div>
 
@@ -231,15 +231,15 @@ Targets not built for this release:
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 64.6 MiB | `1f7d59902fb8b82cd78b28a0cd58eb339a8b2ff2962e99855c242efefcac200f` |
-| `toutwaf-extras.tar.gz` | any | any | 46.6 MiB | `cbbea7e892371875c98c1a620d46a5e9624ecdb400d7b704f06e043d851f4789` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 64.6 MiB | `5b7bc5f8650573caf3db45d7776ada34a72f3cb0cca44109ea52a7f890a5eec2` |
+| `toutwaf-extras.tar.gz` | any | any | 47.5 MiB | `ddf826736bfc44cb235565cf8fd9e6d517c39e9b121845bfac519e11b253a68b` |
 
 The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows and the antivirus programs, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows nor the antivirus.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.4.3-dev` | 2026-11-01T11:21:32Z | **current** | `releases/0.4.3-dev/` |
+| `0.4.3-dev` | 2026-11-01T17:26:54Z | **current** | `releases/0.4.3-dev/` |
 | `0.4.2-dev` | 2026-10-31T07:51:51Z | available | `releases/0.4.2-dev/` |
 | `0.4.1-dev` | 2026-10-27T19:00:54Z | available | `releases/0.4.1-dev/` |
 | `0.4.0-dev` | 2026-10-26T11:10:41Z | available | `releases/0.4.0-dev/` |
