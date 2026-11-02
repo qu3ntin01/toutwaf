@@ -3406,7 +3406,7 @@ function Test-DpHealthy {
     try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:9101/healthz' -TimeoutSec 2; return ($r.StatusCode -eq 200) } catch { return $false }
 }
 function Wait-DpHealthy { for ($i = 0; $i -lt 30; $i++) { if (Test-DpHealthy) { return $true }; Start-Sleep -Seconds 1 }; return $false }
-function Wait-CpHealthy { for ($i = 0; $i -lt 30; $i++) { if ((Get-HttpStatus "https://127.0.0.1:$CpPort/healthz") -eq 200) { return $true }; Start-Sleep -Seconds 1 }; return $false }
+function Wait-CpHealthy { for ($i = 0; $i -lt 60; $i++) { $c = Get-HttpStatus "https://127.0.0.1:$CpPort/readyz"; if ($c -eq 200) { return $true }; if ($c -ne 503 -and $c -ne 0 -and (Get-HttpStatus "https://127.0.0.1:$CpPort/healthz") -eq 200) { return $true }; Start-Sleep -Seconds 1 }; return $false }  # /readyz 200 = the database is open; the background phases are never waited for
 function Get-InstalledVersion([string]$exe) {
     if (-not (Test-Path $exe)) { return '' }
     try {

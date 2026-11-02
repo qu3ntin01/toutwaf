@@ -4032,7 +4032,9 @@ Options:
   --via-repo                 install from ToutWAF's own package repository (adds a signed dnf .repo / apt .list, installs the package \`toutwaf\`);
                              when it is unreachable or the system is not covered, falls back to the direct download (GitLab, then GitHub)
   --licence-api-url URL      address of the licence site of the common licence (license.common.api_url), written to the configuration before the
-                             first start (also TOUTWAF_LICENCE_API_URL). https only (http on a loopback address only)
+                             first start (also TOUTWAF_LICENCE_API_URL). The default, and the ONLY licence server, is https://licences.toutwaf.com:
+                             give this option for a self-test only (a local test site); another host is flagged with a warning, here and in the console.
+                             https only (http on a loopback address only)
   --licence-pin FP:KEY       pin the public key of the licence site without the console: FP is its fingerprint (SHA-256 of the raw key, the 32 first
                              hex characters, in groups of 4 or not), KEY the key in base64 (32 bytes). Refused when FP is not the fingerprint of KEY.
                              Repeat it for a rotation (four keys at most)
@@ -4157,11 +4159,16 @@ licence_pin_parse() {   # "FP:KEY" -> LP_FP (32 lower case hex) LP_KEY (canonica
   LP_FP="$fp"; LP_KEY="$key="
   return 0
 }
+licence_warn() { if declare -F warn >/dev/null 2>&1; then warn "$@"; else printf 'WARNING: %s\n' "$*" >&2; fi; }
 licence_check_options() {
   local line n=0 all=""
   if [ -n "$LICENCE_API_URL" ]; then
     [[ "$LICENCE_API_URL" =~ ^(https://[A-Za-z0-9.-]+|http://(localhost|127\.0\.0\.1|\[::1\]))(:[0-9]{1,5})?(/[A-Za-z0-9._~%+/-]*)?$ ]] \
       || die "--licence-api-url: an https address without credentials nor query (http only on a loopback address)"
+    case "${LICENCE_API_URL%/}" in
+      https://licences.toutwaf.com|https://licences.toutwaf.com/api/licence) ;;
+      *) licence_warn "--licence-api-url $LICENCE_API_URL is NOT the official licence server (https://licences.toutwaf.com): for self-tests and development only; a licence checked elsewhere is not an official licence" ;;
+    esac
   fi
   if [ -n "$LICENCE_PIN_FILE" ]; then
     [ -r "$LICENCE_PIN_FILE" ] || die "--licence-pin-file: cannot read $LICENCE_PIN_FILE"
@@ -5813,7 +5820,7 @@ EnvironmentFile=-$CONF_DIR/cp.env
 ExecStart=$BIN_DIR/toutwaf-cp \$TOUTWAF_CP_ARGS
 Restart=always
 RestartSec=2s
-TimeoutStopSec=180s
+TimeoutStopSec=30s
 LimitNOFILE=262144
 NoNewPrivileges=yes
 CapabilityBoundingSet=
@@ -7100,11 +7107,19 @@ wait_healthy() {
   for _ in $(seq 1 30); do curl -fsS -o /dev/null --max-time 2 "$url" 2>/dev/null && return 0; sleep 1; done
   return 1
 }
+# The control plane opens its listeners first and prepares its database behind them (indexes, merge of the write-ahead log, counts of the
+# attack map: GET /readyz lists the phases). The installer waits until the service ANSWERS (/readyz 200: the database is open and the
+# console, the data-plane channel and the licence page work), never for the background phases. An older control plane has no /readyz (404
+# or the console's own answer): /healthz decides then.
 wait_cp_healthy() {
   local code _
-  for _ in $(seq 1 30); do
-    code="$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 2 "https://127.0.0.1:$CP_PORT/healthz" 2>/dev/null || true)"
+  for _ in $(seq 1 60); do
+    code="$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 2 "https://127.0.0.1:$CP_PORT/readyz" 2>/dev/null || true)"
     if [ "$code" = 200 ]; then return 0; fi
+    if [ "$code" != 503 ] && [ "$code" != 000 ]; then
+      code="$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 2 "https://127.0.0.1:$CP_PORT/healthz" 2>/dev/null || true)"
+      if [ "$code" = 200 ]; then return 0; fi
+    fi
     sleep 1
   done
   return 1

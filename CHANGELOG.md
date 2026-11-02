@@ -2,7 +2,7 @@
 
 All notable changes of ToutWAF binary releases, newest first.
 
-## 0.4.3-dev (build 0a9d73d9c000) - 2026-11-01
+## 0.4.3-dev (build 39d2888b2398) - 2026-11-02
 
 - Staging build for internal verification. It is not a release and has not been published.
 
