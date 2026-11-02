@@ -1,23 +1,23 @@
 {
   "schema": 1,
   "version": "0.4.3-dev",
-  "build": "0a9d73d9c000",
+  "build": "39d2888b2398",
   "channel": "dev",
-  "released_at": "2026-11-01T17:26:54Z",
+  "released_at": "2026-11-02T03:45:25Z",
   "assets": [
     {
       "name": "toutwaf-linux-amd64.tar.gz",
       "os": "linux",
       "arch": "amd64",
-      "size": 67722715,
-      "sha256": "5b7bc5f8650573caf3db45d7776ada34a72f3cb0cca44109ea52a7f890a5eec2"
+      "size": 68095103,
+      "sha256": "40d4978a7860dffde4e21da6e317e16993a5074d3468297338055074140416db"
     },
     {
       "name": "toutwaf-extras.tar.gz",
       "os": "any",
       "arch": "any",
-      "size": 49837312,
-      "sha256": "ddf826736bfc44cb235565cf8fd9e6d517c39e9b121845bfac519e11b253a68b",
+      "size": 49871124,
+      "sha256": "6f25a6ec1286556ffb37d2172c339b5cc4cd807fad8868c12254e9836bbbea56",
       "kind": "extras",
       "part": 1,
       "parts": 1
