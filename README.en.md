@@ -8,7 +8,7 @@ WAF · API protection · anti-bot · layer-7 anti-DDoS · reverse proxy · encry
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.4.3-dev** · build `39d2888b2398` · channel **dev (pre-release)** · 2026-11-02
+**Version 0.5.4-dev** · build `a9c3290889a7` · channel **dev (pre-release)** · 2026-11-10
 
 </div>
 
@@ -213,7 +213,8 @@ Let's be transparent about what is not (yet) covered:
 
 - **Platforms**: installation validated end to end on AlmaLinux 10, Rocky Linux 9 and Debian 12 with the binaries of this release; AlmaLinux 9 and Ubuntu 24.04 passed earlier runs on a previous build. Other distributions are untested. **Windows**: the host agent (cluster) is tested on a real Windows Server 2025 (audit, telemetry, Microsoft Defender scan, terminal); the Windows installer script itself is not yet validated end to end on a real host. **ARM64 (Raspberry Pi, Graviton, Ampere)**: the release carries a linux-arm64 package, cross-compiled and checked only under emulation (QEMU): start, health checks, proxied request, blocked SQL injection. It has **not been tested on real ARM hardware** and no performance figure is given. A Raspberry Pi needs a **64-bit** OS (Raspberry Pi OS 64-bit, Ubuntu or Debian arm64); 32-bit ARM (armv7, 32-bit Raspberry Pi OS) is not supported and the installer stops with a message. **Windows on ARM64**: the release carries a windows-arm64 package (cross-compiled; only the PE machine type 0xAA64 was checked), it has never been run on Windows on ARM.
 - **Updates from the console** install on the server that runs the console, on Linux with systemd only (elsewhere, for example on Windows, the page shows the command to run); other nodes follow through update campaigns or the installer. **Firewall automation** covers firewalld and ufw (and Windows Defender Firewall rules created by the installer); with nftables or iptables you get the commands to run.
-- **Not available yet**: HTTP/3, PostgreSQL (SQLite only), inspection of gRPC message contents.
+- **Off by default**: HTTP/3 (QUIC, UDP; `--http3` at install time or `listen.h3`, with the UDP port open in the firewall).
+- **Not available yet**: PostgreSQL (SQLite only), inspection of gRPC message contents.
 - **Lightly tested**: SAML SSO (OIDC tested), the automatic hourly download of the OWASP CRS releases from GitHub over several days (the full CRS 4.31 ruleset itself is tested in our test rig), DNS-01 certificates with Cloudflare/OVH/Route 53, third-party integrations (SIEM, ticketing).
 - **Detection**: measured with an independent tool (GoTestWAF: 673/673 attacks blocked, 0/141 false positives) and on a public payload set never seen during development (89.9 % raw; 99.95 % once non-attack fuzz fragments are removed, with the list of excluded fragments disclosed to our reviewers). No WAF catches everything: expect to tune exceptions for your applications. Known trade-offs: MongoDB-style operators (`$ne`, `$where`) in JSON/form fields and two or more `../` in a value are blocked.
 - **Performance**: measured on a shared test machine (a few thousand requests per second per instance). Measure on your own hardware before going to production.
@@ -227,19 +228,20 @@ Targets not built for this release:
 
 ## Versions and downloads
 
-**Version 0.4.3-dev**
+**Version 0.5.4-dev**
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 64.9 MiB | `40d4978a7860dffde4e21da6e317e16993a5074d3468297338055074140416db` |
-| `toutwaf-extras.tar.gz` | any | any | 47.6 MiB | `6f25a6ec1286556ffb37d2172c339b5cc4cd807fad8868c12254e9836bbbea56` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 68.5 MiB | `48a20a3f03113cd790275416eee7df32c4d2b68595f535a97942bdd63b203719` |
+| `toutwaf-extras.tar.gz` | any | any | 48.1 MiB | `30115e7997110f66d0ff84871e2092bd93c43077b0374bea2f0f915db46feccd` |
 
 The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows and the antivirus programs, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows nor the antivirus.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.4.3-dev` | 2026-11-02T03:45:25Z | **current** | `releases/0.4.3-dev/` |
+| `0.5.4-dev` | 2026-11-10T12:53:45Z | **current** | `releases/0.5.4-dev/` |
+| `0.4.3-dev` | 2026-11-02T03:45:25Z | available | `releases/0.4.3-dev/` |
 | `0.4.2-dev` | 2026-10-31T07:51:51Z | available | `releases/0.4.2-dev/` |
 | `0.4.1-dev` | 2026-10-27T19:00:54Z | available | `releases/0.4.1-dev/` |
 | `0.4.0-dev` | 2026-10-26T11:10:41Z | available | `releases/0.4.0-dev/` |
@@ -260,7 +262,7 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md).
 Every release directory has a `SHA256SUMS` file; `channel.json` repeats the hashes of the current release. The installer checks them automatically. To verify by hand:
 
 ```sh
-cd releases/0.4.3-dev && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.5.4-dev && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Verify a release
@@ -268,7 +270,7 @@ cd releases/0.4.3-dev && sha256sum -c SHA256SUMS --ignore-missing
 From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `ebd2a20ce5a5650f`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=`. To verify by hand (OpenSSL 3 or later):
 
 ```sh
-V=0.4.3-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
+V=0.5.4-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
