@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "version": "0.5.5-dev",
+  "build": "32e19349060b",
+  "channel": "dev",
+  "released_at": "2026-11-11T15:38:51Z",
+  "assets": [
+    {
+      "name": "toutwaf-linux-amd64.tar.gz",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 72074718,
+      "sha256": "91c91e33637734f4945dc69fa013b5b6a6ff59a68debbba6af59ace5b71c06f3"
+    },
+    {
+      "name": "toutwaf-extras.tar.gz",
+      "os": "any",
+      "arch": "any",
+      "size": 50678973,
+      "sha256": "a33468dffa7a426cce2e4d9fe1b1167e99c15ac30a47c44e5b313ebdd22a38dc",
+      "kind": "extras",
+      "part": 1,
+      "parts": 1
+    }
+  ],
+  "skipped": [
+    {
+      "target": "linux-arm64",
+      "reason": "disabled in settings"
+    },
+    {
+      "target": "windows-amd64",
+      "reason": "disabled in settings"
+    },
+    {
+      "target": "windows-arm64",
+      "reason": "disabled in settings"
+    }
+  ],
+  "notes": "- Staging build for internal verification. It is not a release and has not been published."
+}
