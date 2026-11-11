@@ -1,8 +1,8 @@
 {
   "channel": "dev",
-  "version": "0.5.4-dev",
-  "build": "a9c3290889a7",
-  "released_at": "2026-11-10T12:53:45Z",
+  "version": "0.5.5-dev",
+  "build": "32e19349060b",
+  "released_at": "2026-11-11T15:38:51Z",
   "min_installer": "2",
   "notes_url": "CHANGELOG.md",
   "assets": [
@@ -10,15 +10,15 @@
       "name": "toutwaf-linux-amd64.tar.gz",
       "os": "linux",
       "arch": "amd64",
-      "size": 71784954,
-      "sha256": "48a20a3f03113cd790275416eee7df32c4d2b68595f535a97942bdd63b203719"
+      "size": 72074718,
+      "sha256": "91c91e33637734f4945dc69fa013b5b6a6ff59a68debbba6af59ace5b71c06f3"
     },
     {
       "name": "toutwaf-extras.tar.gz",
       "os": "any",
       "arch": "any",
-      "size": 50437871,
-      "sha256": "30115e7997110f66d0ff84871e2092bd93c43077b0374bea2f0f915db46feccd",
+      "size": 50678973,
+      "sha256": "a33468dffa7a426cce2e4d9fe1b1167e99c15ac30a47c44e5b313ebdd22a38dc",
       "kind": "extras",
       "part": 1,
       "parts": 1
@@ -95,6 +95,11 @@
       "version": "0.5.4-dev",
       "released_at": "2026-11-10T12:53:45Z",
       "path": "releases/0.5.4-dev/"
+    },
+    {
+      "version": "0.5.5-dev",
+      "released_at": "2026-11-11T15:38:51Z",
+      "path": "releases/0.5.5-dev/"
     }
   ],
   "public_key": "gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=",

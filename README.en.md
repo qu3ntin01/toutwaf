@@ -8,7 +8,7 @@ WAF · API protection · anti-bot · layer-7 anti-DDoS · reverse proxy · encry
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.5.4-dev** · build `a9c3290889a7` · channel **dev (pre-release)** · 2026-11-10
+**Version 0.5.5-dev** · build `32e19349060b` · channel **dev (pre-release)** · 2026-11-11
 
 </div>
 
@@ -228,19 +228,20 @@ Targets not built for this release:
 
 ## Versions and downloads
 
-**Version 0.5.4-dev**
+**Version 0.5.5-dev**
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 68.5 MiB | `48a20a3f03113cd790275416eee7df32c4d2b68595f535a97942bdd63b203719` |
-| `toutwaf-extras.tar.gz` | any | any | 48.1 MiB | `30115e7997110f66d0ff84871e2092bd93c43077b0374bea2f0f915db46feccd` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 68.7 MiB | `91c91e33637734f4945dc69fa013b5b6a6ff59a68debbba6af59ace5b71c06f3` |
+| `toutwaf-extras.tar.gz` | any | any | 48.3 MiB | `a33468dffa7a426cce2e4d9fe1b1167e99c15ac30a47c44e5b313ebdd22a38dc` |
 
 The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows and the antivirus programs, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows nor the antivirus.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.5.4-dev` | 2026-11-10T12:53:45Z | **current** | `releases/0.5.4-dev/` |
+| `0.5.5-dev` | 2026-11-11T15:38:51Z | **current** | `releases/0.5.5-dev/` |
+| `0.5.4-dev` | 2026-11-10T12:53:45Z | available | `releases/0.5.4-dev/` |
 | `0.4.3-dev` | 2026-11-02T03:45:25Z | available | `releases/0.4.3-dev/` |
 | `0.4.2-dev` | 2026-10-31T07:51:51Z | available | `releases/0.4.2-dev/` |
 | `0.4.1-dev` | 2026-10-27T19:00:54Z | available | `releases/0.4.1-dev/` |
@@ -262,7 +263,7 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md).
 Every release directory has a `SHA256SUMS` file; `channel.json` repeats the hashes of the current release. The installer checks them automatically. To verify by hand:
 
 ```sh
-cd releases/0.5.4-dev && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.5.5-dev && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Verify a release
@@ -270,7 +271,7 @@ cd releases/0.5.4-dev && sha256sum -c SHA256SUMS --ignore-missing
 From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `ebd2a20ce5a5650f`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=`. To verify by hand (OpenSSL 3 or later):
 
 ```sh
-V=0.5.4-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
+V=0.5.5-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin

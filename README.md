@@ -8,7 +8,7 @@ WAF · protection API · anti-bot · anti-DDoS couche 7 · reverse proxy · sauv
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.5.4-dev** · build `a9c3290889a7` · canal **bêta (dev)** · 2026-11-10
+**Version 0.5.5-dev** · build `32e19349060b` · canal **bêta (dev)** · 2026-11-11
 
 </div>
 
@@ -227,19 +227,20 @@ Cibles non compilées pour cette version :
 
 ## Versions et téléchargements
 
-**Version 0.5.4-dev**
+**Version 0.5.5-dev**
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 68.5 MiB | `48a20a3f03113cd790275416eee7df32c4d2b68595f535a97942bdd63b203719` |
-| `toutwaf-extras.tar.gz` | any | any | 48.1 MiB | `30115e7997110f66d0ff84871e2092bd93c43077b0374bea2f0f915db46feccd` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 68.7 MiB | `91c91e33637734f4945dc69fa013b5b6a6ff59a68debbba6af59ace5b71c06f3` |
+| `toutwaf-extras.tar.gz` | any | any | 48.3 MiB | `a33468dffa7a426cce2e4d9fe1b1167e99c15ac30a47c44e5b313ebdd22a38dc` |
 
 Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows et les programmes de l'antivirus, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose ni Windows ni l'antivirus.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.5.4-dev` | 2026-11-10T12:53:45Z | **actuelle** | `releases/0.5.4-dev/` |
+| `0.5.5-dev` | 2026-11-11T15:38:51Z | **actuelle** | `releases/0.5.5-dev/` |
+| `0.5.4-dev` | 2026-11-10T12:53:45Z | disponible | `releases/0.5.4-dev/` |
 | `0.4.3-dev` | 2026-11-02T03:45:25Z | disponible | `releases/0.4.3-dev/` |
 | `0.4.2-dev` | 2026-10-31T07:51:51Z | disponible | `releases/0.4.2-dev/` |
 | `0.4.1-dev` | 2026-10-27T19:00:54Z | disponible | `releases/0.4.1-dev/` |
@@ -261,7 +262,7 @@ Les notes de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 Chaque dossier de version contient un fichier `SHA256SUMS` ; `channel.json` répète les empreintes de la version courante. L'installeur les vérifie automatiquement. Pour vérifier à la main :
 
 ```sh
-cd releases/0.5.4-dev && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.5.5-dev && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Vérifier une version
@@ -269,7 +270,7 @@ cd releases/0.5.4-dev && sha256sum -c SHA256SUMS --ignore-missing
 À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `ebd2a20ce5a5650f`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
 
 ```sh
-V=0.5.4-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
+V=0.5.5-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
