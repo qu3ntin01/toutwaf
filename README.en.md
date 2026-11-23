@@ -8,7 +8,7 @@ Firewall · WAF · WAAP · API protection · anti-bot · anti-DDoS · multi-node
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.7.2** · build `461f56fec0e9` · channel **stable** · 2026-11-22
+**Version 0.7.3** · build `8fa7b5bad72f` · channel **stable** · 2026-11-23
 
 </div>
 
@@ -227,7 +227,7 @@ Let's be transparent about what is not (yet) covered:
 - **Platforms**: installation validated end to end on AlmaLinux 10, Rocky Linux 9 and Debian 12 with the binaries of this release; AlmaLinux 9 and Ubuntu 24.04 passed earlier runs on a previous build. Other distributions are untested. **Windows**: the host agent (cluster) is tested on a real Windows Server 2025 (audit, telemetry, Microsoft Defender scan, terminal); the Windows installer script itself is not yet validated end to end on a real host. **ARM64 (Raspberry Pi, Graviton, Ampere)**: the release carries a linux-arm64 package, cross-compiled and checked only under emulation (QEMU): start, health checks, proxied request, blocked SQL injection. It has **not been tested on real ARM hardware** and no performance figure is given. A Raspberry Pi needs a **64-bit** OS (Raspberry Pi OS 64-bit, Ubuntu or Debian arm64); 32-bit ARM (armv7, 32-bit Raspberry Pi OS) is not supported and the installer stops with a message. **Windows on ARM64**: the release carries a windows-arm64 package (cross-compiled; only the PE machine type 0xAA64 was checked), it has never been run on Windows on ARM.
 - **Updates from the console** install on the server that runs the console, on Linux with systemd only (elsewhere, for example on Windows, the page shows the command to run); other nodes follow through update campaigns or the installer. **Firewall automation** covers firewalld and ufw (and Windows Defender Firewall rules created by the installer); with nftables or iptables you get the commands to run.
 - **Off by default**: HTTP/3 (QUIC, UDP; `--http3` at install time or `listen.h3`, with the UDP port open in the firewall).
-- **Not available yet**: PostgreSQL (SQLite only), inspection of gRPC message contents.
+- **Not available yet**: inspection of gRPC message contents.
 - **Lightly tested**: SAML SSO (OIDC tested), the automatic hourly download of the OWASP CRS releases from GitHub over several days (the full CRS 4.31 ruleset itself is tested in our test rig), DNS-01 certificates with Cloudflare/OVH/Route 53, third-party integrations (SIEM, ticketing).
 - **Detection**: measured with an independent tool (GoTestWAF: 673/673 attacks blocked, 0/141 false positives) and on a public payload set never seen during development (89.9 % raw; 99.95 % once non-attack fuzz fragments are removed, with the list of excluded fragments disclosed to our reviewers). No WAF catches everything: expect to tune exceptions for your applications. Known trade-offs: MongoDB-style operators (`$ne`, `$where`) in JSON/form fields and two or more `../` in a value are blocked.
 - **Performance**: measured on a shared test machine (a few thousand requests per second per instance). Measure on your own hardware before going to production.
@@ -237,26 +237,27 @@ Let's be transparent about what is not (yet) covered:
 
 Targets not built for this release:
 - `linux-arm64`: disabled in settings
-- `freebsd-amd64`: disabled in settings
 - `freebsd-arm64`: disabled in settings
 
 ## Versions and downloads
 
-**Version 0.7.2**
+**Version 0.7.3**
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 84.0 MiB | `5c652ac75d39d1e6ba3763b8531b3089c90550d0d7970aaf656c48d7f6bae59d` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 87.5 MiB | `02f80a4f9a93bfe26ab766bc70996a084e6053cedb24dbd315f33db5c3ca92ed` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 84.2 MiB | `02c6c908c4034f1c53f8494aa6a26208f857dfa5eb2f93cf2a0051c4780aff05` |
-| `toutwaf-extras.tar.gz` | any | any | 20.7 MiB | `648efe275242bf32882ca75d1ebf1cc15fc45e0767d368ec6f83f48733a85b91` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 85.6 MiB | `b000afc6500f7ed68d54a8d19558740953467937e49de7fbbfb4e71a4b7f2046` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 85.5 MiB | `fbe080e8fac5263ff66391d2c4e2ddd987a622ef5b8a37b811720ebf9d6c8d8f` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 89.1 MiB | `4c3bf1d9a3a7924ec3ff209007bc4455946d1c1965a8c15391005582e8f2299d` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 85.8 MiB | `c13d0b2cb8297d5057633a604874a7276323d5774c72b0db3596bdc8571bfdcb` |
+| `toutwaf-extras.tar.gz` | any | any | 21.0 MiB | `d18a249a6761ecfd7d1c698f68cb86649022244e6cc341f58a4450709ef66175` |
 
 The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.7.2` | 2026-11-22T04:36:24Z | **current** | `releases/0.7.2/` |
+| `0.7.3` | 2026-11-23T07:06:58Z | **current** | `releases/0.7.3/` |
+| `0.7.2` | 2026-11-22T04:36:24Z | available | `releases/0.7.2/` |
 | `0.7.0` | 2026-11-21T04:16:01Z | available | `releases/0.7.0/` |
 | `0.6.3` | 2026-11-20T10:09:17Z | available | `releases/0.6.3/` |
 | `0.6.2` | 2026-11-20T05:47:42Z | available | `releases/0.6.2/` |
@@ -288,7 +289,7 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md).
 Every release directory has a `SHA256SUMS` file; `channel.json` repeats the hashes of the current release. The installer checks them automatically. To verify by hand:
 
 ```sh
-cd releases/0.7.2 && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.7.3 && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Verify a release
@@ -296,7 +297,7 @@ cd releases/0.7.2 && sha256sum -c SHA256SUMS --ignore-missing
 From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `3fc61b30f128ff14`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=`. To verify by hand (OpenSSL 3 or later):
 
 ```sh
-V=0.7.2; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
+V=0.7.3; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
@@ -307,12 +308,13 @@ sha256sum -c SHA256SUMS --ignore-missing
 A release signed with another key, or modified after signing, fails with "Signature Verification Failure". To trust another key (private mirror), set `TOUTWAF_RELEASE_PUBKEY` or create `<home>/conf/release.pub` before installing.
 
 <!-- installer-fingerprints -->
-**SHA-256 fingerprints of the installers of release 0.7.2**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
+**SHA-256 fingerprints of the installers of release 0.7.3**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
 
 | File | SHA-256 |
 |---|---|
-| install.sh | `f553663b33a3be98596b5e47496b2322ff2c0a34524d59ed20659f5c96a5f1f6` |
+| install.sh | `301589ffbcfc4829ebff58d070034d527684b6c2a861fd3047326f2048a6bef2` |
 | install.ps1 | `cba3dde18811214cd196e674cd24feb3588fb9e949fbfc4bd99cfc202b027071` |
+| install-freebsd.sh | `7ab07a69e1ad8f2b236db7011a58f37d168fef4c6a08a54e08e722a7f39f8b90` |
 
 ```sh
 curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh

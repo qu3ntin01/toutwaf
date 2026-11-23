@@ -5976,6 +5976,15 @@ mirror_setup() {
       "$maj" "$base" "$maj" "$keydst" >"$(p "$cfg")" || { mirror_skip "cannot write $cfg"; return 1; }
     MIRROR_DNF_OPTS=(--setopt=skip_if_unavailable=1 --setopt=timeout=30)
   fi
+  # the second tree: the distribution / EPEL packages the ToutPanel web stack depends on (vendor/rpm-web, vendor/deb-web); only added when it is published for this system
+  if [ "$pm" = apt ]; then
+    if curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$TMP/mirror-probe2" "$base/vendor/deb-web/dists/$suite/InRelease" 2>>"$LOG"; then
+      printf 'deb [signed-by=%s] %s/vendor/deb-web %s main\n' "$keydst" "$base" "$suite" >>"$(p "$cfg")" || log "package mirror: cannot add the web tree"
+    fi
+  elif curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$TMP/mirror-probe2" "$base/vendor/rpm-web/el$maj/$rarch/repodata/repomd.xml" 2>>"$LOG"; then
+    printf '[toutwaf-mirror-web]\nname=ToutWAF mirror, web stack dependencies (EL%s)\nbaseurl=%s/vendor/rpm-web/el%s/$basearch/\nenabled=1\ngpgcheck=0\nrepo_gpgcheck=1\ngpgkey=file://%s\ncost=500\nskip_if_unavailable=1\ntimeout=15\nretries=1\nmetadata_expire=1h\n' \
+      "$maj" "$base" "$maj" "$keydst" >>"$(p "$cfg")" || log "package mirror: cannot add the web tree"
+  fi
   MIRROR_SOURCE="ToutWAF mirror ($pm), vendor repositories as fallback"
   say "  $BUL package source: $MIRROR_SOURCE"
   log "package mirror: $cfg written ($base/vendor, key $fpr)"

@@ -8,7 +8,7 @@ Pare-feu · WAF · WAAP · protection API · anti-bot · anti-DDoS · résilienc
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.7.2** · build `461f56fec0e9` · canal **stable** · 2026-11-22
+**Version 0.7.3** · build `8fa7b5bad72f` · canal **stable** · 2026-11-23
 
 </div>
 
@@ -226,7 +226,7 @@ Soyons transparents sur ce qui n'est pas (encore) couvert :
 - **Plateformes** : installation validée de bout en bout sur AlmaLinux 10, Rocky Linux 9 et Debian 12 avec les binaires de cette version ; AlmaLinux 9 et Ubuntu 24.04 ont passé les essais précédents sur une version antérieure. Les autres distributions ne sont pas testées. **Windows** : l'agent d'hôte (cluster) est testé sur un vrai Windows Server 2025 (audit, mesures, scan Microsoft Defender, terminal) ; le script d'installation Windows lui-même n'est pas encore validé de bout en bout sur un vrai poste. **ARM64 (Raspberry Pi, Graviton, Ampere)** : la release contient un paquet linux-arm64, compilé en croisé et vérifié uniquement sous émulation (QEMU) : démarrage, sondes de santé, requête proxifiée, injection SQL bloquée. Il n'a **pas été testé sur du vrai matériel ARM** et aucun chiffre de performance n'est donné. Un Raspberry Pi demande un OS **64 bits** (Raspberry Pi OS 64 bits, Ubuntu ou Debian arm64) ; l'ARM 32 bits (armv7, Raspberry Pi OS 32 bits) n'est pas pris en charge et l'installeur s'arrête avec un message. **Windows sur ARM64** : la release contient un paquet windows-arm64 (compilé en croisé ; seul le type de machine PE 0xAA64 a été vérifié), il n'a jamais été exécuté sous Windows sur ARM.
 - **Mises à jour depuis la console** : elles s'installent sur le serveur qui héberge la console, sous Linux avec systemd uniquement (ailleurs, par exemple sous Windows, la page affiche la commande à lancer) ; les autres nœuds suivent par les campagnes de mise à jour ou l'installeur. **Automatisation du pare-feu** : firewalld et ufw (et les règles du Pare-feu Windows Defender créées par l'installeur) ; avec nftables ou iptables, vous obtenez les commandes à lancer.
 - **Désactivé par défaut** : HTTP/3 (QUIC, UDP ; `--http3` à l'installation ou `listen.h3`, avec le port UDP ouvert dans le pare-feu).
-- **Pas encore disponible** : base de données PostgreSQL (SQLite uniquement), inspection du contenu des messages gRPC.
+- **Pas encore disponible** : inspection du contenu des messages gRPC.
 - **Peu éprouvé** : SSO SAML (OIDC testé), téléchargement automatique toutes les heures des versions d'OWASP CRS depuis GitHub sur plusieurs jours (le jeu CRS 4.31 complet est, lui, testé dans notre banc), certificats DNS-01 chez Cloudflare/OVH/Route 53, intégrations tierces (SIEM, tickets).
 - **Détection** : mesurée avec un outil indépendant (GoTestWAF : 673/673 attaques bloquées, 0/141 faux positifs) et sur un jeu de charges publiques jamais vu pendant le développement (89,9 % en brut ; 99,95 % une fois écartés les fragments de bruit qui ne sont pas des attaques, liste communiquée à nos relecteurs). Aucun WAF n'attrape tout : prévoyez d'ajuster des exceptions pour vos applications. Compromis connus : opérateurs de type MongoDB (`$ne`, `$where`) dans les champs JSON/formulaire et deux `../` ou plus dans une valeur sont bloqués.
 - **Performances** : mesurées sur une machine de test partagée (quelques milliers de requêtes par seconde par instance). Pour votre charge, mesurez sur votre matériel avant la mise en production.
@@ -236,26 +236,27 @@ Soyons transparents sur ce qui n'est pas (encore) couvert :
 
 Cibles non compilées pour cette version :
 - `linux-arm64` : disabled in settings
-- `freebsd-amd64` : disabled in settings
 - `freebsd-arm64` : disabled in settings
 
 ## Versions et téléchargements
 
-**Version 0.7.2**
+**Version 0.7.3**
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 84.0 MiB | `5c652ac75d39d1e6ba3763b8531b3089c90550d0d7970aaf656c48d7f6bae59d` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 87.5 MiB | `02f80a4f9a93bfe26ab766bc70996a084e6053cedb24dbd315f33db5c3ca92ed` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 84.2 MiB | `02c6c908c4034f1c53f8494aa6a26208f857dfa5eb2f93cf2a0051c4780aff05` |
-| `toutwaf-extras.tar.gz` | any | any | 20.7 MiB | `648efe275242bf32882ca75d1ebf1cc15fc45e0767d368ec6f83f48733a85b91` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 85.6 MiB | `b000afc6500f7ed68d54a8d19558740953467937e49de7fbbfb4e71a4b7f2046` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 85.5 MiB | `fbe080e8fac5263ff66391d2c4e2ddd987a622ef5b8a37b811720ebf9d6c8d8f` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 89.1 MiB | `4c3bf1d9a3a7924ec3ff209007bc4455946d1c1965a8c15391005582e8f2299d` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 85.8 MiB | `c13d0b2cb8297d5057633a604874a7276323d5774c72b0db3596bdc8571bfdcb` |
+| `toutwaf-extras.tar.gz` | any | any | 21.0 MiB | `d18a249a6761ecfd7d1c698f68cb86649022244e6cc341f58a4450709ef66175` |
 
 Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose pas Windows.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.7.2` | 2026-11-22T04:36:24Z | **actuelle** | `releases/0.7.2/` |
+| `0.7.3` | 2026-11-23T07:06:58Z | **actuelle** | `releases/0.7.3/` |
+| `0.7.2` | 2026-11-22T04:36:24Z | disponible | `releases/0.7.2/` |
 | `0.7.0` | 2026-11-21T04:16:01Z | disponible | `releases/0.7.0/` |
 | `0.6.3` | 2026-11-20T10:09:17Z | disponible | `releases/0.6.3/` |
 | `0.6.2` | 2026-11-20T05:47:42Z | disponible | `releases/0.6.2/` |
@@ -287,7 +288,7 @@ Les notes de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 Chaque dossier de version contient un fichier `SHA256SUMS` ; `channel.json` répète les empreintes de la version courante. L'installeur les vérifie automatiquement. Pour vérifier à la main :
 
 ```sh
-cd releases/0.7.2 && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.7.3 && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Vérifier une version
@@ -295,7 +296,7 @@ cd releases/0.7.2 && sha256sum -c SHA256SUMS --ignore-missing
 À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `3fc61b30f128ff14`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
 
 ```sh
-V=0.7.2; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
+V=0.7.3; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
@@ -306,12 +307,13 @@ sha256sum -c SHA256SUMS --ignore-missing
 Une version signée avec une autre clé, ou modifiée après la signature, échoue avec « Signature Verification Failure ». Pour faire confiance à une autre clé (miroir privé), définissez `TOUTWAF_RELEASE_PUBKEY` ou créez `<home>/conf/release.pub` avant l'installation.
 
 <!-- installer-fingerprints -->
-**Empreintes SHA-256 des installateurs de la version 0.7.2** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
+**Empreintes SHA-256 des installateurs de la version 0.7.3** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
 
 | Fichier | SHA-256 |
 |---|---|
-| install.sh | `f553663b33a3be98596b5e47496b2322ff2c0a34524d59ed20659f5c96a5f1f6` |
+| install.sh | `301589ffbcfc4829ebff58d070034d527684b6c2a861fd3047326f2048a6bef2` |
 | install.ps1 | `cba3dde18811214cd196e674cd24feb3588fb9e949fbfc4bd99cfc202b027071` |
+| install-freebsd.sh | `7ab07a69e1ad8f2b236db7011a58f37d168fef4c6a08a54e08e722a7f39f8b90` |
 
 ```sh
 curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh
