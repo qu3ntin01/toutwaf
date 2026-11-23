@@ -96,6 +96,11 @@ extras_key() { if [ "$AV_OFFERED" = 1 ]; then printf '%s' "$1"; else printf '%s_
 # The extras of a release (deploy/RELEASE-LAYOUT.md, "Extras"): the host agent for Windows (and, while AV_OFFERED=1, the antivirus programs), a second asset next to the archive of the platform.
 # --no-extras (or TOUTWAF_NO_EXTRAS=1) leaves them out; --extras FILE (repeatable, or TOUTWAF_EXTRAS=FILE:FILE) installs them from local files (offline).
 NO_EXTRAS=0; case "${TOUTWAF_NO_EXTRAS:-}" in 1|yes|true|on) NO_EXTRAS=1;; esac
+# The ToutWAF agent of a WAF node (owner decision, 0.7.4: every node must be eligible to the DNS role, whose server lives in the agent): a node that
+# reports to a console gets the agent too, enrolled with the trust the node already has (node_agent_step). --no-agent (or TOUTWAF_NO_AGENT=1) refuses
+# it, and the refusal is remembered for the updates (NO_AGENT=1 in installer.conf); --agent takes the refusal back.
+NO_AGENT=0; case "${TOUTWAF_NO_AGENT:-}" in 1|yes|true|on) NO_AGENT=1;; esac
+WITH_AGENT=0
 EXTRAS_LOCAL="${TOUTWAF_EXTRAS:-}"; EXTRAS_DIR=""; EXTRAS_RESULT=""; EXTRAS_COUNT=0; EXTRAS_VERSION=""; EXTRAS_BUILD=""; SIG_OK_FOR=""
 ACTION=""; PURGE=0; LANG_CODE="${TOUTWAF_LANG:-}"; NARGS=$#
 
@@ -6151,6 +6156,10 @@ Options:
                              archive, checked like it (SHA-256 and signature) and installed; a failure is a warning, the installation goes on
   --no-extras                do not download nor install the extras (also TOUTWAF_NO_EXTRAS=1): the console then offers neither Windows nor the antivirus
   --extras-only              install (or refresh) only the extras of the release that is installed, stopping nothing
+  --no-agent                 a WAF node that reports to a console (--cp-url) also gets the ToutWAF agent, enrolled by itself: it is what serves the
+                             DNS role when the console gives it to the node, and it opens no port and takes no role by itself. --no-agent (also
+                             TOUTWAF_NO_AGENT=1) installs the engine only; the refusal is remembered for the updates
+  --agent                    take a remembered --no-agent back: the agent is installed by this run
   --base-url URL             mirror of the release tree (expects <URL>/channel.json and <URL>/releases/<version>/..., see deploy/RELEASE-LAYOUT.md)
   --via-repo                 install from ToutWAF's own package repository (adds a signed dnf .repo / apt .list, installs the package \`toutwaf\`);
                              when it is unreachable or the system is not covered, falls back to the direct download (GitLab, then GitHub)
@@ -6279,7 +6288,7 @@ db_check_options() {
   case "$DB_ENGINE" in
     ""|sqlite|postgres) ;;
     postgresql|pg) DB_ENGINE=postgres;;
-    mysql|mariadb) die "the database engine \"$DB_ENGINE\" is not supported by this version: use postgres (recommended) or sqlite";;
+    mysql|mariadb) die "the database engine \"$DB_ENGINE\" is not supported by the installer (it installs PostgreSQL or SQLite; the control plane itself runs on MariaDB): install PostgreSQL or keep SQLite here, then move the control plane to a MariaDB server you run with toutwaf-cp db provision / db migrate (docs/install/base-de-donnees.md, part 6b)";;
     *) die "--db must be postgres or sqlite";;
   esac
   db_valid_ident "$DB_NAME" || die "--db-name: lower case letters, digits and underscores only"
@@ -6434,6 +6443,8 @@ while [ $# -gt 0 ]; do
     --tarball) TARBALL="$2"; shift 2;;
     --extras) EXTRAS_LOCAL="${EXTRAS_LOCAL:+$EXTRAS_LOCAL:}$2"; shift 2;;
     --no-extras) NO_EXTRAS=1; shift;;
+    --no-agent) NO_AGENT=1; WITH_AGENT=0; shift;;
+    --agent) WITH_AGENT=1; NO_AGENT=0; shift;;
     --extras-only) ACTION=extras; shift;;
     --base-url) BASE_URL="$2"; shift 2;;
     --via-repo) VIA_REPO=1; shift;;
@@ -6774,10 +6785,12 @@ write_installer_conf() {
   if [ "$STAGING" = 1 ] || [ "$DRY_RUN" = 1 ]; then return 0; fi
   [ -d "$(dirname "$INSTALLER_CONF")" ] || return 0
   local _rv _rb; _rv="$(conf_get INSTALLED_VERSION)"; _rb="$(conf_get INSTALLED_BUILD)"
+  local _na=0; if agent_refused; then _na=1; fi   # (read before the file is rewritten, like the two above)
   # CHANNEL: used by --update and by the control plane's "update available" check; BASE_URL only when a mirror was given
   { printf '# written by install.sh: release channel used by --update and by the console "update available" check (stable = branch main, dev = branch dev)\nCHANNEL=%s\n' "$CHANNEL"
     case "$BASE_URL" in http://*|https://*) printf 'BASE_URL=%s\n' "$BASE_URL";; esac
     [ "$SKIP_OS_CHECK" = 0 ] || printf '# the installation was made with --skip-os-check (unsupported system): updates keep skipping the compatibility check\nSKIP_OS_CHECK=1\n'
+    [ "$_na" = 0 ] || printf '# the installation was made with --no-agent: the ToutWAF agent is not installed on this node, also at an update (install.sh --update --agent takes it back)\nNO_AGENT=1\n'
     # what this installation runs (see record_installed): kept as it was until the new binaries are in service
     [ -z "$_rv" ] || printf '# version and build the installer put in service (read by the console when a binary cannot name its own build)\nINSTALLED_VERSION=%s\nINSTALLED_BUILD=%s\n' "$_rv" "${_rb:-unknown}"; } >"$INSTALLER_CONF" && chmod 0644 "$INSTALLER_CONF"
   return 0
@@ -7368,6 +7381,11 @@ cmd_uninstall() {
   if [ "$STAGING" = 0 ] && [ -x "$BIN_DIR/toutwaf-blocklist" ]; then run "$BIN_DIR/toutwaf-blocklist" clear >>"$LOG" 2>&1 || true; fi
   if [ "$STAGING" = 0 ] && [ -x "$BIN_DIR/toutwaf-firewall" ]; then run "$BIN_DIR/toutwaf-firewall" close >>"$LOG" 2>&1 || true; FW_CLOSED=1; fi
   dns_server_revert quiet   # the stub resolver and the port 53 rules this installer changed for the DNS server of the console
+  # the agent this installer put on the node with it (node_agent_step) leaves with the node; an agent installed by another way is not touched
+  if [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ] && [ -f "$CONF_DIR/agent-by-installer" ] && [ -x /usr/local/sbin/toutwaf-agent ]; then
+    if [ "$PURGE" = 1 ]; then /usr/local/sbin/toutwaf-agent uninstall --purge >>"$LOG" 2>&1 || true; else /usr/local/sbin/toutwaf-agent uninstall >>"$LOG" 2>&1 || true; fi
+    rm -f "$CONF_DIR/agent-by-installer"
+  fi
   for s in toutwaf-upgrade.path toutwaf-upgrade.service toutwaf-upgrade-guard.service toutwaf-firewall.path toutwaf-firewall.service toutwaf-blocklist.path toutwaf-blocklist.service toutwaf-vpn.path toutwaf-vpn.service toutwaf-fw.path toutwaf-fw.service toutwaf-fw-boot.service toutwaf-netif-boot.service toutwaf-jobs.path toutwaf-jobs.service toutwaf-time.path toutwaf-time.service toutwaf-sysupdate.path toutwaf-sysupdate.service toutwaf-relay.path toutwaf-relay.service toutwaf-cloudlink.service toutwaf-dp.service toutwaf-cp.service; do
     if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl disable --now "$s" >>"$LOG" 2>&1 || true; fi
     run rm -f "$(p /etc/systemd/system/$s)"
@@ -11709,6 +11727,106 @@ install_agent_dist() {
   done
   info "host agent builds installed in $DATA_DIR/agent-dist"
 }
+# ---- the ToutWAF agent of a WAF node -------------------------------------------------------------------------------------------------------
+# Every WAF node that reports to a console gets the ToutWAF agent of its machine (owner decision, 0.7.4): the agent is what serves the DNS role
+# when the console gives it to the node (DNS > Servers), and what runs the system updates and the audits. Nothing is typed: the node asks its
+# console for a one-time enrolment token with its own node token (POST /dp/v1/node/agent-enroll), over the connection it already verifies (the
+# certificate or the pin of toutwaf-dp.yaml), downloads the agent from the console like the installer of a node on a VPN does, checks its
+# SHA-256, and runs `toutwaf-agent install`. It runs at an installation AND at an update (so a node installed before 0.7.4 gets it when the
+# console updates it), does nothing when the agent is there, and NEVER fails the installation: every refusal is a line that says why.
+# What it does not do: open a port, give a role (the DNS role stays an action of the console), agree to signed actions (remote_actions stays off).
+agent_refused() { [ "$NO_AGENT" = 1 ] || { [ "$WITH_AGENT" = 0 ] && [ "$(conf_get NO_AGENT)" = 1 ]; }; }
+# dp_cp_get KEY: a scalar of the control_plane block of toutwaf-dp.yaml (url, token, ca_file)
+dp_cp_get() {
+  awk -v k="$1" '/^control_plane:/{c=1;next} c&&/^[^ \t#]/{c=0} c{line=$0; sub(/[ \t]+#.*$/,"",line); if (match(line,"^[ \t]+" k ":[ \t]*")) {v=substr(line,RSTART+RLENGTH); gsub(/^["\047]|["\047]$/,"",v); print v; exit}}' "$(p "$CONF_DIR/toutwaf-dp.yaml")" 2>/dev/null || true
+}
+# dp_cp_pins: the pins of the console's public key (control_plane.pin), joined the way curl reads them
+dp_cp_pins() {
+  awk '/^control_plane:/{c=1;next} c&&/^[^ \t#]/{c=0} c' "$(p "$CONF_DIR/toutwaf-dp.yaml")" 2>/dev/null | grep -o 'sha256//[A-Za-z0-9+/=]*' | paste -sd';' - 2>/dev/null || true
+}
+node_agent_step() {
+  want_dp || return 0
+  [ "$DRY_RUN" = 0 ] || return 0
+  if want_cp || [ -x "$(p "$BIN_DIR/toutwaf-cp")" ]; then return 0; fi   # the machine of the console: the console is a DNS server by itself
+  local url; url="$(dp_cp_get url)"
+  [ -n "$url" ] || return 0                                              # a node without a console (policy file): nothing to enrol with
+  case "$url" in https://*) ;; *) return 0;; esac
+  if [[ "$url" =~ ^https://(127\.0\.0\.1|localhost|\[::1\])([:/]|$) ]]; then return 0; fi
+  [ ! -f "$(p "$DATA_DIR/cloudlink/link.json")" ] || return 0            # ToutWAF Cloud: the hosted console does not enrol agents this way
+  if agent_refused; then info "the ToutWAF agent is not installed on this node (--no-agent): it cannot take the DNS role until you run install.sh --update --agent"; return 0; fi
+  if [ -x "$(p /usr/local/sbin/toutwaf-agent)" ] && [ -s "$(p /etc/toutwaf-agent/agent.json)" ]; then info "the ToutWAF agent is already installed on this machine: left as it is"; return 0; fi
+  if [ "$STAGING" = 1 ] && [ "${TOUTWAF_AGENT_STAGING:-0}" != 1 ]; then return 0; fi   # a staged tree is not a machine to enrol (the tests ask for it)
+  if [ "$STAGING" = 0 ] && [ "$HAS_SYSTEMD" = 0 ]; then warn "the ToutWAF agent was not installed: its service needs systemd (the node works; it cannot take the DNS role)"; return 0; fi
+  progress "ToutWAF agent of this node"
+  local why=""
+  if why="$(node_agent_install "$url")"; then
+    progress "ToutWAF agent installed and enrolled as '$why'"; log "ToutWAF agent installed and enrolled as '$why'"
+    say "  $(paint "$GRN" "$OKM") ToutWAF agent installed and enrolled as '$why': it opens no port and has no role; the console gives it one (DNS > Servers)"
+  else
+    warn "the ToutWAF agent was not installed on this node: ${why:-unknown reason}. The node works as before; run 'install.sh --update' on it to try again, or use DNS > Servers > 'Install the DNS server on this node' in the console"
+  fi
+  return 0
+}
+# node_agent_install URL: prints the name the agent was enrolled under (status 0), or the reason nothing was installed (status 1). Leaves nothing behind on a failure.
+node_agent_install() {
+  local url="${1%/}" tokf tok="" ca pins w code etok name want got bin had=0 i=0 file tls=() agtls=() k
+  for k in curl sha256sum awk; do have "$k" || { printf '%s is not installed' "$k"; return 1; }; done
+  tokf="$(p "$DATA_DIR/node-token")"
+  # a new node enrols at its first start: its token appears a moment after the service is started
+  while [ ! -s "$tokf" ] && [ "$STAGING" = 0 ] && [ "$NO_START" = 0 ] && [ "$i" -lt "${TOUTWAF_AGENT_WAIT:-45}" ]; do sleep 1; i=$((i + 1)); done
+  if [ -s "$tokf" ]; then tok="$(sed -n 's/.*"node_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$tokf" | head -n1)"; fi
+  [ -n "$tok" ] || tok="$(dp_cp_get token)"
+  [[ "$tok" =~ ^[A-Za-z0-9_.-]{16,200}$ ]] || { printf 'the node has not enrolled with its console yet (no node token in %s)' "$DATA_DIR/node-token"; return 1; }
+  # the console is verified the way the node verifies it: by the pinned key, else by the certificate file, else by the system trust store
+  ca="$(dp_cp_get ca_file)"; [ -n "$ca" ] || { [ ! -r "$(p "$DATA_DIR/cp-ca.pem")" ] || ca="$DATA_DIR/cp-ca.pem"; }
+  pins="$(dp_cp_pins)"
+  if [ -n "$pins" ]; then tls=(--insecure --pinnedpubkey "$pins"); agtls=(--pin "${pins%%;*}")
+  elif [ -n "$ca" ]; then
+    [ -r "$(p "$ca")" ] || { printf 'the certificate of the console (%s) cannot be read' "$ca"; return 1; }
+    tls=(--cacert "$(p "$ca")"); agtls=(--ca "$(p "$ca")")
+    # a console reached by an address its certificate does not name is verified by its key (what the node itself does with ca_file)
+    if have openssl && k="$(openssl x509 -in "$(p "$ca")" -noout -pubkey 2>/dev/null | openssl pkey -pubin -outform DER 2>/dev/null | openssl dgst -sha256 -binary 2>/dev/null | base64 2>/dev/null)" && [ -n "$k" ]; then
+      tls=(--insecure --pinnedpubkey "sha256//$k")
+    fi
+  fi
+  w="$(mktemp -d)" || { printf 'no temporary directory'; return 1; }
+  ( umask 077; printf 'Authorization: Bearer %s\n' "$tok" >"$w/h" )
+  code="$(curl_s -sS -o "$w/enrol.json" -w '%{http_code}' --connect-timeout 15 --max-time 60 "${tls[@]+"${tls[@]}"}" -X POST -H "@$w/h" "$url/dp/v1/node/agent-enroll" 2>"$w/err")" || code=000
+  case "$code" in
+    200) ;;
+    404) rm -rf "$w"; printf 'the console does not offer it yet (update the console to 0.7.4 or later first)'; return 1;;
+    401|403) rm -rf "$w"; printf 'the console refused the token of this node (HTTP %s)' "$code"; return 1;;
+    409) k="$(sed -n 's/.*"reason"[[:space:]]*:[[:space:]]*"\([a-z_]*\)".*/\1/p' "$w/enrol.json" 2>/dev/null | head -n1)"; rm -rf "$w"
+         case "$k" in agent_build_missing) printf 'the console holds no agent build (its agent-dist folder is empty)';; disabled) printf 'this node is disabled in the console';; *) printf 'the console refused (HTTP 409 %s)' "$k";; esac; return 1;;
+    429) rm -rf "$w"; printf 'the console was asked a moment ago: try again in a minute'; return 1;;
+    000) k="$(head -c 200 "$w/err" 2>/dev/null | tr '\n' ' ')"; rm -rf "$w"; printf 'the console %s cannot be reached (%s)' "$url" "${k:-no answer}"; return 1;;
+    *) rm -rf "$w"; printf 'the console answered HTTP %s' "$code"; return 1;;
+  esac
+  etok="$(sed -n 's/.*"token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$w/enrol.json" | head -n1)"
+  name="$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$w/enrol.json" | head -n1)"
+  file="toutwaf-agent-linux-$ARCH"
+  want="$(grep -o "\"$file\"[[:space:]]*:[[:space:]]*\"[0-9a-f]\{64\}\"" "$w/enrol.json" | grep -o '[0-9a-f]\{64\}' | head -n1 || true)"
+  [[ "$etok" =~ ^twe_[A-Za-z0-9_-]{16,100}$ ]] || { rm -rf "$w"; printf 'the console gave an answer this installer does not read (no enrolment token)'; return 1; }
+  [[ "$name" =~ ^[A-Za-z0-9._\ -]{1,80}$ ]] || name="$(hostname 2>/dev/null || echo node)"
+  [ -n "$want" ] || { rm -rf "$w"; printf 'the console holds no agent build for this machine (%s)' "$file"; return 1; }
+  ( umask 077; printf 'Authorization: Bearer %s\n' "$etok" >"$w/h" )
+  curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 300 "${tls[@]+"${tls[@]}"}" -H "@$w/h" -o "$w/toutwaf-agent" "$url/dp/v1/agent/download/$file" 2>"$w/err" || { rm -rf "$w"; printf 'the agent could not be downloaded from the console'; return 1; }
+  got="$(sha256sum "$w/toutwaf-agent" | cut -d' ' -f1)"
+  [ "$got" = "$want" ] || { rm -rf "$w"; printf 'the agent downloaded does not match the SHA-256 the console announced: nothing was installed'; return 1; }
+  bin="$(p /usr/local/sbin/toutwaf-agent)"; [ ! -e "$bin" ] || had=1
+  install -d -m 0755 "$(dirname "$bin")" && install -m 0755 "$w/toutwaf-agent" "$bin.new" && mv -f "$bin.new" "$bin" || { rm -rf "$w"; rm -f "$bin.new"; printf 'the agent could not be written to %s' "$bin"; return 1; }
+  if ! "$bin" install --server "$url" --token "$etok" --name "$name" "${agtls[@]+"${agtls[@]}"}" >"$w/out" 2>&1 </dev/null; then
+    k="$(tail -n 3 "$w/out" 2>/dev/null | tr '\n' ' ' | head -c 300)"; log "agent install: $(cat "$w/out" 2>/dev/null)"
+    [ "$had" = 1 ] || rm -f "$bin"
+    rm -rf "$w"; printf 'the agent could not enrol or start (%s)' "${k:-no output}"; return 1
+  fi
+  log "agent install: $(cat "$w/out" 2>/dev/null)"
+  rm -rf "$w"
+  # remembered for the uninstall: this installer put the agent there, it takes it away with the node
+  printf 'installed by install.sh with the node (name %s)\n' "$name" >"$(p "$CONF_DIR/agent-by-installer")" 2>/dev/null || true
+  printf '%s' "$name"
+  return 0
+}
 # ---- ToutWAF Cloud (--cloud-url): the node connects OUTBOUND to the hosted control plane through toutwaf-cloudlink --------------------------
 # The link enrols the node (its key pair is made here, only the public key leaves), keeps one HTTPS connection to the account, and gives the data plane a
 # control-plane address on the loopback interface (http://127.0.0.1:$CLOUDLINK_PORT). The data plane keeps filtering with its last policy if the cloud is
@@ -12163,6 +12281,7 @@ sysupdate_run        # then the system packages (an installation or an update; T
 if want_cp && [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ]; then detect_public_ip; fi
 AF_FLOW=1; autofix_preflight    # from here a failure is diagnosed and corrected; --autofix-dry-run: what the corrections would do now
 do_install_flow
+if [ "$ACTION" = install ] || [ "$ACTION" = update ]; then node_agent_step; fi   # the agent of a WAF node (never fatal; --no-agent refuses it)
 autofix_report_success   # a new attempt that went through: each correction of the earlier attempts says so
 if [ "$RESTORE" = 1 ]; then restore_fresh; fi
 
