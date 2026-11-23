@@ -2,13 +2,13 @@
 
 # ToutWAF
 
-**Self-hosted web application and API protection (WAAP): shields your sites and APIs, with a web console in 10 languages.**
+**Self-hosted security platform: network firewall, web application firewall (WAF) and web application and API protection (WAAP), with a web console in 10 languages.**
 
-WAF · API protection · anti-bot · layer-7 anti-DDoS · reverse proxy · encrypted backups
+Firewall · WAF · WAAP · API protection · anti-bot · anti-DDoS · multi-node resilience · reverse proxy · VPN · encrypted backups
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.5.5-dev** · build `32e19349060b` · channel **dev (pre-release)** · 2026-11-11
+**Version 0.7.4-dev** · build `9e6ed980cb75` · channel **dev (pre-release)** · 2026-11-23
 
 </div>
 
@@ -19,6 +19,8 @@ WAF · API protection · anti-bot · layer-7 anti-DDoS · reverse proxy · encry
 ## What is ToutWAF?
 
 ToutWAF sits **in front of your websites and APIs** and inspects every request before it reaches your application: SQL injection, XSS, command execution, malicious bots, volumetric attacks, data leaks in responses... Clean requests go through, the others are blocked, and every decision is **explained** in the console with the rule that fired.
+
+ToutWAF combines three protections: a **network firewall** (interfaces, zones, NAT, routes, VPN) that filters traffic at machine level; a **WAF** that reads every web request; and a **WAAP** that adds API protection (Observation / Balanced / Strict profiles, OpenAPI import), bot management and resistance to volumetric attacks. It replaces neither a dedicated border firewall nor an upstream anti-DDoS service.
 
 It installs on **your own server** (Linux or Windows), with no cloud service: your traffic data stays with you.
 
@@ -53,8 +55,19 @@ It installs on **your own server** (Linux or Windows), with no cloud service: yo
 - **Product updates from the console**: pick the `stable` or `dev` channel, get an instant notice (top-bar pill, banner, toast) as soon as a version is published (checked about every 5 minutes), read the release notes and click **Update now** to follow a live progress; if the new version does not start, the previous one is restored automatically.
 - **First-run wizard** you can skip, with help next to the origin URL field and a **stack detection** that shows the layers found (web server, language, framework, CMS...), a confidence level and the evidence behind each guess.
 
+**Network firewall and VPN** (modules on by default)
+- Network interfaces (VLAN, bridge, bond, address, MTU) with a trial and automatic rollback, kept across reboots; zones, NAT, static routes, DHCP and DNS, captive portal, gateway groups, URL and country aliases; open ports on this server and on all nodes in one click.
+- IPsec, L2TP/IPsec and SSL VPN. What was tried on a real kernel and what was not is detailed in the documentation.
+
+**Attack resilience and cluster**
+- Five independent solutions, chosen by the administrator, with advantages and drawbacks written in the console: reserve nodes, load shedding through DNS, layer-7 escalation, volumetric help (Cloudflare only), overflow forwarding between nodes (optional, off by default). General kill switch and "undo everything".
+- Node zones, nodes x servers matrix, per-site fallback between zones; a bounded, audited relay to a server only a node can see.
+- **Architecture** page: the network and software stack of your installation, simple or detailed down to the site.
+
 **Operations**
 - **Encrypted backups** with off-site copies (S3-compatible, SFTP, WebDAV), retention and automatic restore tests.
+- **Backup and restore area** (manual backup, restore points, fresh-server restore with `install.sh --restore`): available only when ToutWAF Backup is activated.
+- **Mail gateway**: optional automatic updates with a stored, encrypted access; **free public certificate for the console** with the same key (pinned fingerprints stay valid); node updates from the console with live progress.
 - Alerts and integrations (SIEM, Slack, Teams, e-mail, PagerDuty...), Prometheus metrics, multi-organisation.
 - **Host firewall**: on Linux the installer opens the ports ToutWAF needs when firewalld or ufw is active, and **Settings → Firewall** shows the state of each port and opens the missing ones.
 
@@ -204,7 +217,7 @@ The **Updates** page (Administration menu) shows the installed version, the late
 
 Without a licence or a sign-up ToutWAF runs as the **free edition (Free)**, free, professional use included: **up to 3 protected sites, 1 node, 2 users, 1 organisation and 5 million authorised requests per month** (blocked attacks are not counted). An optional free sign-up (confirmed e-mail address, Administration > Licence) moves the installation to **Free+**: **5 sites and 15 million authorised requests per month** (the other limits are the same; the quotas are not added). The ceilings apply to the whole installation, not to each server. The monthly volume is announced, never enforced by a cut: a warning at 80 % then at 100 %, then, if the overrun lasts, a request to move to a paid offer with an announced grace period (30 days by default). Traffic, protection and the console are never interrupted; only the creation of a new site beyond the ceiling is refused, with the limit and the number in use. WAF protection, two-factor authentication and security updates are in every offer.
 
-More sites or nodes (Pro: 15 sites and 2 nodes; Agency: 50 sites and 5 nodes; Enterprise: ceilings by quote) and the advanced features are under licence: advanced load balancing, several organisations (tenants, MSSP), enterprise sign-in (OIDC, SAML, SCIM), SIEM / SOAR / ticketing / threat-intelligence integrations and off-site backups. They stay visible in the console, locked, with a link to the offers; they are never hidden. When a paid licence expires there are 48 hours of grace (everything works, with warnings), then 48 hours of read-only (traffic and protection continue, nothing can be created or changed), then WAF protection is switched off: traffic keeps flowing, unprotected, and only renewal remains possible in the panel; renewing restores everything at once. Free and Free + are not concerned. Everything else described here is the same product; for larger limits or the advanced features, contact your ToutWAF vendor.
+More sites or nodes (Pro: 15 sites and 2 nodes; Agency: 50 sites and 5 nodes; Enterprise: ceilings by quote) and the advanced features are under licence: advanced load balancing, several organisations (tenants, MSSP), enterprise sign-in (OIDC, SAML, SCIM), SIEM / SOAR / ticketing / threat-intelligence integrations and off-site backups. They stay visible in the console, locked, with a link to the offers; they are never hidden. When a paid licence expires there is a 7-day grace period (everything works, with warnings before and after the expiry), then the rights of the free edition apply, with no cut: your sites stay protected, the last safe policy and the base protection are kept, ToutWAF never switches the WAF off and never cuts traffic; only new configuration and the advanced functions are limited, and sites beyond the free quota are frozen; renewing restores everything at once. Free and Free + are not concerned. Everything else described here is the same product; for larger limits or the advanced features, contact your ToutWAF vendor.
 
 
 ## Known limitations
@@ -214,33 +227,37 @@ Let's be transparent about what is not (yet) covered:
 - **Platforms**: installation validated end to end on AlmaLinux 10, Rocky Linux 9 and Debian 12 with the binaries of this release; AlmaLinux 9 and Ubuntu 24.04 passed earlier runs on a previous build. Other distributions are untested. **Windows**: the host agent (cluster) is tested on a real Windows Server 2025 (audit, telemetry, Microsoft Defender scan, terminal); the Windows installer script itself is not yet validated end to end on a real host. **ARM64 (Raspberry Pi, Graviton, Ampere)**: the release carries a linux-arm64 package, cross-compiled and checked only under emulation (QEMU): start, health checks, proxied request, blocked SQL injection. It has **not been tested on real ARM hardware** and no performance figure is given. A Raspberry Pi needs a **64-bit** OS (Raspberry Pi OS 64-bit, Ubuntu or Debian arm64); 32-bit ARM (armv7, 32-bit Raspberry Pi OS) is not supported and the installer stops with a message. **Windows on ARM64**: the release carries a windows-arm64 package (cross-compiled; only the PE machine type 0xAA64 was checked), it has never been run on Windows on ARM.
 - **Updates from the console** install on the server that runs the console, on Linux with systemd only (elsewhere, for example on Windows, the page shows the command to run); other nodes follow through update campaigns or the installer. **Firewall automation** covers firewalld and ufw (and Windows Defender Firewall rules created by the installer); with nftables or iptables you get the commands to run.
 - **Off by default**: HTTP/3 (QUIC, UDP; `--http3` at install time or `listen.h3`, with the UDP port open in the firewall).
-- **Not available yet**: PostgreSQL (SQLite only), inspection of gRPC message contents.
+- **Not available yet**: inspection of gRPC message contents.
 - **Lightly tested**: SAML SSO (OIDC tested), the automatic hourly download of the OWASP CRS releases from GitHub over several days (the full CRS 4.31 ruleset itself is tested in our test rig), DNS-01 certificates with Cloudflare/OVH/Route 53, third-party integrations (SIEM, ticketing).
 - **Detection**: measured with an independent tool (GoTestWAF: 673/673 attacks blocked, 0/141 false positives) and on a public payload set never seen during development (89.9 % raw; 99.95 % once non-attack fuzz fragments are removed, with the list of excluded fragments disclosed to our reviewers). No WAF catches everything: expect to tune exceptions for your applications. Known trade-offs: MongoDB-style operators (`$ne`, `$where`) in JSON/form fields and two or more `../` in a value are blocked.
 - **Performance**: measured on a shared test machine (a few thousand requests per second per instance). Measure on your own hardware before going to production.
 - Console and error-message translations were written with the help of automated tools and have not yet been reviewed by native speakers.
+- **Little tried on real hardware**: network interfaces (VLAN, bond, IPv6), resilience (tried on several simulated nodes, no real attack, no real Cloudflare account), TLS between nodes for overflow forwarding, restore on a real fresh server. Details in the documentation.
 - No certification (ANSSI, PCI DSS, ISO 27001) is claimed.
 
 Targets not built for this release:
 - `linux-arm64`: disabled in settings
-- `windows-amd64`: disabled in settings
-- `windows-arm64`: disabled in settings
+- `freebsd-arm64`: disabled in settings
 
 ## Versions and downloads
 
-**Version 0.5.5-dev**
+**Version 0.7.4-dev**
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 68.7 MiB | `91c91e33637734f4945dc69fa013b5b6a6ff59a68debbba6af59ace5b71c06f3` |
-| `toutwaf-extras.tar.gz` | any | any | 48.3 MiB | `a33468dffa7a426cce2e4d9fe1b1167e99c15ac30a47c44e5b313ebdd22a38dc` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 86.2 MiB | `755d61659025fad0f6eeeabfc5fdfa5fb40374aca4f1b2220cec09aec9fdb81a` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 86.1 MiB | `e0e1b72c1e01048929b9be8e469e925626872fa3ab5da5f6d7238a25d85f3f50` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 89.8 MiB | `7330fd963003fb33fe36132ca5d4dcc7ad25ffe1771e8e92e60db11405e7e79b` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 86.4 MiB | `b123a8f23c7c76803e90a544af87c00b08bd3bd96f2dff510f319284b6df226a` |
+| `toutwaf-extras.tar.gz` | any | any | 21.3 MiB | `85f1752a5396a9216a52c5fa5f71527d2ed5027ca59910797e3185288b429d5e` |
 
-The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows and the antivirus programs, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows nor the antivirus.
+The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.5.5-dev` | 2026-11-11T15:38:51Z | **current** | `releases/0.5.5-dev/` |
+| `0.7.4-dev` | 2026-11-23T14:09:42Z | **current** | `releases/0.7.4-dev/` |
+| `0.5.5-dev` | 2026-11-11T15:38:51Z | available | `releases/0.5.5-dev/` |
 | `0.5.4-dev` | 2026-11-10T12:53:45Z | available | `releases/0.5.4-dev/` |
 | `0.4.3-dev` | 2026-11-02T03:45:25Z | available | `releases/0.4.3-dev/` |
 | `0.4.2-dev` | 2026-10-31T07:51:51Z | available | `releases/0.4.2-dev/` |
@@ -263,17 +280,17 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md).
 Every release directory has a `SHA256SUMS` file; `channel.json` repeats the hashes of the current release. The installer checks them automatically. To verify by hand:
 
 ```sh
-cd releases/0.5.5-dev && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.7.4-dev && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Verify a release
 
-From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `ebd2a20ce5a5650f`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=`. To verify by hand (OpenSSL 3 or later):
+From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `3fc61b30f128ff14`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=`. To verify by hand (OpenSSL 3 or later):
 
 ```sh
-V=0.5.5-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
+V=0.7.4-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
-{ printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
+{ printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
 openssl pkeyutl -verify -pubin -inkey release.pem -rawin -in SHA256SUMS -sigfile sig.bin   # "Signature Verified Successfully"
 sha256sum -c SHA256SUMS --ignore-missing
@@ -282,6 +299,25 @@ sha256sum -c SHA256SUMS --ignore-missing
 A release signed with another key, or modified after signing, fails with "Signature Verification Failure". To trust another key (private mirror), set `TOUTWAF_RELEASE_PUBKEY` or create `<home>/conf/release.pub` before installing.
 
 **Key change (2026-10-12).** Releases 0.2.0-dev.7 to 0.2.0-dev.9 were signed with the first key (id `f8fc98e4c6e364fa`, public key `PAevMh9+at71+DR2Tnmo2raHB5mgvltMCUds8nevudo=`), which is no longer used. From 0.3.0-dev on, releases are signed with the key above; installers carry only one, so to install one of those three older releases, supply the old key with `TOUTWAF_RELEASE_PUBKEY`.
+
+<!-- installer-fingerprints -->
+**SHA-256 fingerprints of the installers of release 0.7.4-dev**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
+
+| File | SHA-256 |
+|---|---|
+| install.sh | `8e76ceb96f917a72ce45f993f8094c9faaac69dbe649a7692b4522283db432d2` |
+| install.ps1 | `dfdcda8b1e8d0f014216ed50c0fe4c1bd1a14151dd270429c90f095b19e7c658` |
+| install-freebsd.sh | `889190f09b9d88f13752d1be2b5f02847e940af43454cbbf576ec48eeb97cbc2` |
+
+```sh
+curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh
+sha256sum install.sh        # compare with the table above (and with the website)
+bash install.sh --verify-self   # checks the file against the signed SHA256SUMS
+sudo bash install.sh
+```
+
+On Windows: `install.ps1 -VerifySelf`.
+<!-- /installer-fingerprints -->
 
 ## License and support
 

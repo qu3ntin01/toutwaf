@@ -2,13 +2,13 @@
 
 # ToutWAF
 
-**Pare-feu applicatif web (WAAP) auto-hébergé : protège vos sites et vos API, avec une console web en 10 langues.**
+**Plateforme de sécurité auto-hébergée : pare-feu réseau, pare-feu applicatif web (WAF) et protection des applications et des API (WAAP), avec une console web en 10 langues.**
 
-WAF · protection API · anti-bot · anti-DDoS couche 7 · reverse proxy · sauvegardes chiffrées
+Pare-feu · WAF · WAAP · protection API · anti-bot · anti-DDoS · résilience multi-nœuds · reverse proxy · VPN · sauvegardes chiffrées
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.5.5-dev** · build `32e19349060b` · canal **bêta (dev)** · 2026-11-11
+**Version 0.7.4-dev** · build `9e6ed980cb75` · canal **bêta (dev)** · 2026-11-23
 
 </div>
 
@@ -19,6 +19,8 @@ WAF · protection API · anti-bot · anti-DDoS couche 7 · reverse proxy · sauv
 ## C'est quoi ToutWAF ?
 
 ToutWAF se place **devant vos sites web et vos API** et examine chaque requête avant qu'elle n'atteigne votre application : injections SQL, XSS, exécution de commandes, robots malveillants, attaques par volume, fuites de données dans les réponses… Les requêtes saines passent, les autres sont bloquées, et chaque décision est **expliquée** dans la console avec la règle déclenchée.
+
+ToutWAF réunit trois protections : un **pare-feu réseau** (interfaces, zones, NAT, routes, VPN) qui filtre le trafic au niveau des machines ; un **WAF** qui lit chaque requête web ; un **WAAP** qui y ajoute la protection des API (profils Observation / Équilibré / Strict, import OpenAPI), la gestion des robots et la résistance aux attaques par volume. Il ne remplace ni un pare-feu de bordure dédié ni un service anti-DDoS en amont.
 
 Il s'installe sur **votre propre serveur** (Linux ou Windows), sans service cloud : vos données de trafic restent chez vous.
 
@@ -53,8 +55,19 @@ Il s'installe sur **votre propre serveur** (Linux ou Windows), sans service clou
 - **Mises à jour du produit depuis la console** : choix du canal `stable` ou `dev`, avertissement immédiat (pastille de la barre du haut, bandeau, notification) dès qu'une version est publiée (vérification toutes les 5 minutes environ), notes de version, bouton **Mettre à jour maintenant** avec progression en direct ; si la nouvelle version ne démarre pas, la précédente est restaurée automatiquement.
 - **Assistant de premier lancement** que l'on peut passer, avec une aide à côté du champ URL de l'origine et une **détection de la technologie** qui montre les couches trouvées (serveur web, langage, framework, CMS…), un niveau de confiance et les indices relevés pour chaque hypothèse.
 
+**Pare-feu réseau et VPN** (modules activés par défaut)
+- Interfaces réseau (VLAN, pont, agrégat, adresse, MTU) avec essai et retour arrière automatique, conservées au redémarrage ; zones, NAT, routes statiques, DHCP et DNS, portail captif, groupes de passerelles, alias d'URL et de pays ; ouverture des ports sur ce serveur et sur tous les nœuds en un clic.
+- VPN IPsec, L2TP/IPsec et SSL VPN. Ce qui a été essayé sur un vrai noyau et ce qui ne l'a pas été est détaillé dans la documentation.
+
+**Résilience aux attaques et cluster**
+- Cinq solutions indépendantes, au choix de l'administrateur, avec leurs avantages et inconvénients écrits dans la console : nœuds de réserve, délestage par le DNS, escalade en couche 7, aide volumétrique (Cloudflare uniquement), transfert du débordement entre nœuds (facultatif, éteint par défaut). Interrupteur général et « tout annuler ».
+- Zones de nœuds, matrice nœuds × serveurs, secours entre zones par site ; relais borné et audité vers un serveur que seul un nœud voit.
+- Page **Architecture** : la pile réseau et logicielle de votre installation, version simple ou détaillée jusqu'au site.
+
 **Exploitation**
 - **Sauvegardes chiffrées** avec copies hors site (S3 compatible, SFTP, WebDAV), rétention et test de restauration automatique.
+- **Espace sauvegarde et restauration** (sauvegarde manuelle, points de restauration, restauration d'un serveur neuf avec `install.sh --restore`) : disponible uniquement quand ToutWAF Backup est activé.
+- **Passerelle courrier** : mises à jour automatiques facultatives avec un accès mémorisé et chiffré ; **certificat public gratuit pour la console** avec la même clé (les empreintes épinglées restent valides) ; mises à jour des nœuds depuis la console avec suivi.
 - Alertes et intégrations (SIEM, Slack, Teams, e-mail, PagerDuty…), métriques Prometheus, multi-organisations.
 - **Pare-feu de l'hôte** : sous Linux, l'installeur ouvre les ports dont ToutWAF a besoin quand firewalld ou ufw est actif, et **Réglages → Pare-feu** affiche l'état de chaque port et ouvre ceux qui manquent.
 
@@ -204,7 +217,7 @@ La page **Mises à jour** (menu Administration) affiche la version installée, l
 
 Sans licence ni inscription, ToutWAF fonctionne en **édition gratuite (Free)**, gratuite, y compris à titre professionnel : **jusqu'à 3 sites protégés, 1 nœud, 2 utilisateurs, 1 organisation et 5 millions de requêtes autorisées par mois** (les attaques bloquées ne sont pas comptées). Une inscription gratuite, **facultative** (adresse e-mail confirmée, Administration > Licence), fait passer l'installation en **Free+** : **5 sites et 15 millions de requêtes autorisées par mois** (mêmes autres limites ; les quotas ne s'additionnent pas). Les plafonds s'appliquent à l'ensemble de l'installation, pas à chaque serveur. Le volume mensuel est annoncé, jamais appliqué par une coupure : avertissement à 80 % puis à 100 %, puis, si le dépassement dure, demande de passage à une offre payante avec une période de grâce annoncée (30 jours par défaut). Le trafic, la protection et la console ne sont jamais interrompus ; seule la création d'un nouveau site au-delà du plafond est refusée, avec la limite et le nombre utilisé. La protection WAF, l'authentification à deux facteurs et les mises à jour de sécurité sont dans toutes les offres.
 
-Plus de sites ou de nœuds (Pro : 15 sites et 2 nœuds ; Agency : 50 sites et 5 nœuds ; Enterprise : plafonds selon devis) et les fonctions avancées sont sous licence : équilibrage de charge avancé, plusieurs organisations (locataires, MSSP), connexion d'entreprise (OIDC, SAML, SCIM), intégrations SIEM / SOAR / tickets / renseignement sur les menaces et sauvegardes hors site. Elles restent visibles dans la console, verrouillées, avec un lien vers les offres ; elles ne sont jamais cachées. À l'expiration d'une licence payante : 48 h de grâce (tout fonctionne, avec des avertissements), puis 48 h de lecture seule (le trafic et la protection continuent, rien ne peut être créé ni modifié), puis la protection WAF est désactivée : le trafic continue de passer, non sécurisé, et seul le renouvellement reste possible dans le panel ; le renouvellement rétablit tout immédiatement. Free et Free + ne sont pas concernées. Tout le reste décrit ici est le même produit ; pour des limites plus élevées ou les fonctions avancées, contactez votre fournisseur ToutWAF.
+Plus de sites ou de nœuds (Pro : 15 sites et 2 nœuds ; Agency : 50 sites et 5 nœuds ; Enterprise : plafonds selon devis) et les fonctions avancées sont sous licence : équilibrage de charge avancé, plusieurs organisations (locataires, MSSP), connexion d'entreprise (OIDC, SAML, SCIM), intégrations SIEM / SOAR / tickets / renseignement sur les menaces et sauvegardes hors site. Elles restent visibles dans la console, verrouillées, avec un lien vers les offres ; elles ne sont jamais cachées. À l'expiration d'une licence payante : 7 jours de grâce (tout fonctionne, avec des avertissements avant et après l'échéance), puis retour aux droits de l'édition gratuite, sans aucune coupure : vos sites restent protégés, la dernière politique sûre et la protection de base sont conservées, le WAF n'est jamais désactivé et le trafic n'est jamais coupé ; seules les nouvelles configurations et les fonctions avancées sont limitées, et les sites au-delà du quota gratuit sont figés ; le renouvellement rétablit tout immédiatement. Free et Free + ne sont pas concernées. Tout le reste décrit ici est le même produit ; pour des limites plus élevées ou les fonctions avancées, contactez votre fournisseur ToutWAF.
 
 ## Limites connues
 
@@ -213,33 +226,37 @@ Soyons transparents sur ce qui n'est pas (encore) couvert :
 - **Plateformes** : installation validée de bout en bout sur AlmaLinux 10, Rocky Linux 9 et Debian 12 avec les binaires de cette version ; AlmaLinux 9 et Ubuntu 24.04 ont passé les essais précédents sur une version antérieure. Les autres distributions ne sont pas testées. **Windows** : l'agent d'hôte (cluster) est testé sur un vrai Windows Server 2025 (audit, mesures, scan Microsoft Defender, terminal) ; le script d'installation Windows lui-même n'est pas encore validé de bout en bout sur un vrai poste. **ARM64 (Raspberry Pi, Graviton, Ampere)** : la release contient un paquet linux-arm64, compilé en croisé et vérifié uniquement sous émulation (QEMU) : démarrage, sondes de santé, requête proxifiée, injection SQL bloquée. Il n'a **pas été testé sur du vrai matériel ARM** et aucun chiffre de performance n'est donné. Un Raspberry Pi demande un OS **64 bits** (Raspberry Pi OS 64 bits, Ubuntu ou Debian arm64) ; l'ARM 32 bits (armv7, Raspberry Pi OS 32 bits) n'est pas pris en charge et l'installeur s'arrête avec un message. **Windows sur ARM64** : la release contient un paquet windows-arm64 (compilé en croisé ; seul le type de machine PE 0xAA64 a été vérifié), il n'a jamais été exécuté sous Windows sur ARM.
 - **Mises à jour depuis la console** : elles s'installent sur le serveur qui héberge la console, sous Linux avec systemd uniquement (ailleurs, par exemple sous Windows, la page affiche la commande à lancer) ; les autres nœuds suivent par les campagnes de mise à jour ou l'installeur. **Automatisation du pare-feu** : firewalld et ufw (et les règles du Pare-feu Windows Defender créées par l'installeur) ; avec nftables ou iptables, vous obtenez les commandes à lancer.
 - **Désactivé par défaut** : HTTP/3 (QUIC, UDP ; `--http3` à l'installation ou `listen.h3`, avec le port UDP ouvert dans le pare-feu).
-- **Pas encore disponible** : base de données PostgreSQL (SQLite uniquement), inspection du contenu des messages gRPC.
+- **Pas encore disponible** : inspection du contenu des messages gRPC.
 - **Peu éprouvé** : SSO SAML (OIDC testé), téléchargement automatique toutes les heures des versions d'OWASP CRS depuis GitHub sur plusieurs jours (le jeu CRS 4.31 complet est, lui, testé dans notre banc), certificats DNS-01 chez Cloudflare/OVH/Route 53, intégrations tierces (SIEM, tickets).
 - **Détection** : mesurée avec un outil indépendant (GoTestWAF : 673/673 attaques bloquées, 0/141 faux positifs) et sur un jeu de charges publiques jamais vu pendant le développement (89,9 % en brut ; 99,95 % une fois écartés les fragments de bruit qui ne sont pas des attaques, liste communiquée à nos relecteurs). Aucun WAF n'attrape tout : prévoyez d'ajuster des exceptions pour vos applications. Compromis connus : opérateurs de type MongoDB (`$ne`, `$where`) dans les champs JSON/formulaire et deux `../` ou plus dans une valeur sont bloqués.
 - **Performances** : mesurées sur une machine de test partagée (quelques milliers de requêtes par seconde par instance). Pour votre charge, mesurez sur votre matériel avant la mise en production.
 - Les traductions de la console et des messages d'erreur ont été rédigées avec l'aide d'outils automatiques et n'ont pas encore été relues par des locuteurs natifs.
+- **Peu éprouvé sur du vrai matériel** : interfaces réseau (VLAN, agrégat, IPv6), résilience (essais sur plusieurs nœuds simulés, aucune vraie attaque, aucun vrai compte Cloudflare), TLS entre nœuds du débordement, restauration sur un vrai serveur neuf. Détails dans la documentation.
 - Aucune certification (ANSSI, PCI DSS, ISO 27001) n'est revendiquée.
 
 Cibles non compilées pour cette version :
 - `linux-arm64` : disabled in settings
-- `windows-amd64` : disabled in settings
-- `windows-arm64` : disabled in settings
+- `freebsd-arm64` : disabled in settings
 
 ## Versions et téléchargements
 
-**Version 0.5.5-dev**
+**Version 0.7.4-dev**
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 68.7 MiB | `91c91e33637734f4945dc69fa013b5b6a6ff59a68debbba6af59ace5b71c06f3` |
-| `toutwaf-extras.tar.gz` | any | any | 48.3 MiB | `a33468dffa7a426cce2e4d9fe1b1167e99c15ac30a47c44e5b313ebdd22a38dc` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 86.2 MiB | `755d61659025fad0f6eeeabfc5fdfa5fb40374aca4f1b2220cec09aec9fdb81a` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 86.1 MiB | `e0e1b72c1e01048929b9be8e469e925626872fa3ab5da5f6d7238a25d85f3f50` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 89.8 MiB | `7330fd963003fb33fe36132ca5d4dcc7ad25ffe1771e8e92e60db11405e7e79b` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 86.4 MiB | `b123a8f23c7c76803e90a544af87c00b08bd3bd96f2dff510f319284b6df226a` |
+| `toutwaf-extras.tar.gz` | any | any | 21.3 MiB | `85f1752a5396a9216a52c5fa5f71527d2ed5027ca59910797e3185288b429d5e` |
 
-Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows et les programmes de l'antivirus, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose ni Windows ni l'antivirus.
+Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose pas Windows.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.5.5-dev` | 2026-11-11T15:38:51Z | **actuelle** | `releases/0.5.5-dev/` |
+| `0.7.4-dev` | 2026-11-23T14:09:42Z | **actuelle** | `releases/0.7.4-dev/` |
+| `0.5.5-dev` | 2026-11-11T15:38:51Z | disponible | `releases/0.5.5-dev/` |
 | `0.5.4-dev` | 2026-11-10T12:53:45Z | disponible | `releases/0.5.4-dev/` |
 | `0.4.3-dev` | 2026-11-02T03:45:25Z | disponible | `releases/0.4.3-dev/` |
 | `0.4.2-dev` | 2026-10-31T07:51:51Z | disponible | `releases/0.4.2-dev/` |
@@ -262,17 +279,17 @@ Les notes de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 Chaque dossier de version contient un fichier `SHA256SUMS` ; `channel.json` répète les empreintes de la version courante. L'installeur les vérifie automatiquement. Pour vérifier à la main :
 
 ```sh
-cd releases/0.5.5-dev && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.7.4-dev && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Vérifier une version
 
-À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `ebd2a20ce5a5650f`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
+À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `3fc61b30f128ff14`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
 
 ```sh
-V=0.5.5-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
+V=0.7.4-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
-{ printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'V7tJBQsSrIsDTGIqlFhJZ8q4t/Fc8iNvg/cKkfRDATA=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
+{ printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
 openssl pkeyutl -verify -pubin -inkey release.pem -rawin -in SHA256SUMS -sigfile sig.bin   # « Signature Verified Successfully »
 sha256sum -c SHA256SUMS --ignore-missing
@@ -280,7 +297,26 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 Une version signée avec une autre clé, ou modifiée après la signature, échoue avec « Signature Verification Failure ». Pour faire confiance à une autre clé (miroir privé), définissez `TOUTWAF_RELEASE_PUBKEY` ou créez `<home>/conf/release.pub` avant l'installation.
 
-**Changement de clé (2026-10-12).** Les versions 0.2.0-dev.7 à 0.2.0-dev.9 ont été signées avec la première clé (identifiant `f8fc98e4c6e364fa`, clé publique `PAevMh9+at71+DR2Tnmo2raHB5mgvltMCUds8nevudo=`), qui n'est plus utilisée. À partir de la 0.3.0-dev, les versions sont signées avec la clé ci-dessus ; les installeurs n'en portent qu'une, donc pour installer une des trois anciennes versions, fournissez l'ancienne clé avec `TOUTWAF_RELEASE_PUBKEY`.
+**Changement de clé (2026-10-12).** Les versions 0.2.0-dev.7 à 0.2.0-dev.9 ont été signées avec la première clé (identifiant `3fc61b30f128ff14`, clé publique `PAevMh9+at71+DR2Tnmo2raHB5mgvltMCUds8nevudo=`), qui n'est plus utilisée. À partir de la 0.3.0-dev, les versions sont signées avec la clé ci-dessus ; les installeurs n'en portent qu'une, donc pour installer une des trois anciennes versions, fournissez l'ancienne clé avec `TOUTWAF_RELEASE_PUBKEY`.
+
+<!-- installer-fingerprints -->
+**Empreintes SHA-256 des installateurs de la version 0.7.4-dev** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
+
+| Fichier | SHA-256 |
+|---|---|
+| install.sh | `8e76ceb96f917a72ce45f993f8094c9faaac69dbe649a7692b4522283db432d2` |
+| install.ps1 | `dfdcda8b1e8d0f014216ed50c0fe4c1bd1a14151dd270429c90f095b19e7c658` |
+| install-freebsd.sh | `889190f09b9d88f13752d1be2b5f02847e940af43454cbbf576ec48eeb97cbc2` |
+
+```sh
+curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh
+sha256sum install.sh        # à comparer avec la table ci-dessus (et avec le site)
+bash install.sh --verify-self   # vérifie le fichier contre le SHA256SUMS signé
+sudo bash install.sh
+```
+
+Sous Windows : `-VerifySelf` (`install.ps1 -VerifySelf`).
+<!-- /installer-fingerprints -->
 
 ## Licence et support
 
