@@ -6384,6 +6384,16 @@ svc_stale() {
   [ -n "$a" ] && [ -n "$b" ] && [ "$a" != "$b" ]
 }
 cp_exe() { printf '%s' "${CP_BIN:-$(p "$BIN_DIR/toutwaf-cp")}"; }
+node_agent_restart_stale() {
+  [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ] && [ "$HAS_SYSTEMD" = 1 ] || return 0
+  local bin; bin="$(p /usr/local/sbin/toutwaf-agent)"
+  [ -x "$bin" ] && [ -e "$(p /etc/systemd/system/toutwaf-agent.service)" ] || return 0
+  if svc_stale toutwaf-agent "$bin"; then
+    log "(Re)starting toutwaf-agent: the program on disk is not the one that runs"
+    systemctl restart toutwaf-agent >>"$LOG" 2>&1 || warn "toutwaf-agent did not restart (journalctl -u toutwaf-agent)"
+  fi
+  return 0
+}
 
 INST_DP=0; INST_CP=0
 detect_installed() {
@@ -7050,15 +7060,15 @@ cmd_uninstall() {
     if [ "$PURGE" = 1 ]; then /usr/local/sbin/toutwaf-agent uninstall --purge >>"$LOG" 2>&1 || true; else /usr/local/sbin/toutwaf-agent uninstall >>"$LOG" 2>&1 || true; fi
     rm -f "$CONF_DIR/agent-by-installer"
   fi
-  for s in toutwaf-upgrade.path toutwaf-upgrade.service toutwaf-upgrade-guard.service toutwaf-firewall.path toutwaf-firewall.service toutwaf-blocklist.path toutwaf-blocklist.service toutwaf-vpn.path toutwaf-vpn.service toutwaf-fw.path toutwaf-fw.service toutwaf-fw-boot.service toutwaf-netif-boot.service toutwaf-jobs.path toutwaf-jobs.service toutwaf-time.path toutwaf-time.service toutwaf-sysupdate.path toutwaf-sysupdate.service toutwaf-relay.path toutwaf-relay.service toutwaf-cloudlink.service toutwaf-dp.service toutwaf-cp.service; do
+  for s in toutwaf-upgrade.path toutwaf-upgrade.service toutwaf-upgrade-guard.service toutwaf-firewall.path toutwaf-firewall.service toutwaf-blocklist.path toutwaf-blocklist.service toutwaf-vpn.path toutwaf-vpn.service toutwaf-fw.path toutwaf-fw.service toutwaf-fw-boot.service toutwaf-netif-boot.service toutwaf-jobs.path toutwaf-jobs.service toutwaf-time.path toutwaf-time.service toutwaf-sysupdate.path toutwaf-sysupdate.service toutwaf-relay.path toutwaf-relay.service toutwaf-patch.timer toutwaf-patch.service toutwaf-cloudlink.service toutwaf-dp.service toutwaf-cp.service; do
     if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl disable --now "$s" >>"$LOG" 2>&1 || true; fi
     run rm -f "$(p /etc/systemd/system/$s)"
   done
   if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl stop toutwaf-upgrade-rollback.timer toutwaf-upgrade-rollback.service >>"$LOG" 2>&1 || true; fi
   if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl daemon-reload; fi
-  for b in toutwaf-dp toutwaf-cp toutwafctl toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay toutwaf-cloudlink toutwaf-install; do run rm -f "$(p "$BIN_DIR/$b")" "$(p "$BIN_DIR/$b.prev")"; done
+  for b in toutwaf-dp toutwaf-cp toutwafctl toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay toutwaf-patch toutwaf-cloudlink toutwaf-install; do run rm -f "$(p "$BIN_DIR/$b")" "$(p "$BIN_DIR/$b.prev")"; done
   run rm -f "$(p /etc/logrotate.d/toutwaf)" "$(p /etc/sysctl.d/90-toutwaf.conf)" "$(p /usr/lib/sysusers.d/toutwaf.conf)" "$(p /usr/lib/tmpfiles.d/toutwaf.conf)" "$(p /etc/firewalld/services/toutwaf-dp.xml)"
-  for b in toutwafctl toutwaf-cp toutwaf-dp toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay; do
+  for b in toutwafctl toutwaf-cp toutwaf-dp toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay toutwaf-patch; do
     for d in /usr/local/bin "$(secure_link_dir)"; do
       [ -n "$d" ] || continue
       l="$(p "$d/$b")"; if [ -L "$l" ] && [ "$(readlink "$l")" = "$BIN_DIR/$b" ]; then run rm -f "$l"; fi
@@ -7645,7 +7655,7 @@ link_cli() {
   if [ -n "$sd" ] && [ "$sd" != "$BIN_DIR" ] && [ "$sd" != /usr/local/bin ]; then dirs="$dirs $sd"; fi
   for d in $dirs; do
     run install -d -m 0755 "$(p "$d")"
-    for b in toutwafctl toutwaf-cp toutwaf-dp toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay; do
+    for b in toutwafctl toutwaf-cp toutwaf-dp toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay toutwaf-patch; do
       [ -e "$(p "$BIN_DIR/$b")" ] || continue
       l="$(p "$d/$b")"
       if [ -L "$l" ] || [ ! -e "$l" ]; then run ln -sfn "$BIN_DIR/$b" "$l"; fi
@@ -9361,6 +9371,484 @@ case "${1:-}" in
   *) echo "usage: toutwaf-sysupdate apply" >&2; exit 2;;
 esac
 TW_SYSUPDATE_TPL
+  emit_helper toutwaf-patch <<'TW_PATCH_TPL'
+#!/usr/bin/env bash
+# toutwaf-patch-proto: 1
+set -uo pipefail
+DATA_DIR='@DATA_DIR@'; CONF_DIR='@CONF_DIR@'; BIN_DIR='@BIN_DIR@'; RELEASE_PUBKEY='@RELEASE_PUBKEY@'
+RELEASE_PUBKEY="${TOUTWAF_RELEASE_PUBKEY:-$RELEASE_PUBKEY}"
+SD="${TOUTWAF_SYSTEMD_DIR:-/etc/systemd/system}"; AGENT_BIN="${TOUTWAF_AGENT_BIN:-/usr/local/sbin/toutwaf-agent}"
+STATE="$CONF_DIR/patch-state"; STATUS="$DATA_DIR/patch-status"; DEFER="$DATA_DIR/patch-defer"
+ROOTS="${TOUTWAF_PATCH_ROOTS:-https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw https://raw.githubusercontent.com/qu3ntin01/toutwaf}"
+HEALTH_URL="${TOUTWAF_PATCH_HEALTH_URL:-http://127.0.0.1:9101/healthz}"
+TRIAL_SECS="${TOUTWAF_PATCH_TRIAL:-900}"
+MAX_META=262144; MAX_BLOB=20971520; MAX_TOTAL=104857600; MAX_FILES=4000
+HELPERS="toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay toutwaf-patch"
+have() { command -v "$1" >/dev/null 2>&1; }
+_dd_nofollow() {
+  [ -n "${_DD_NF:-}" ] || { dd iflag=nofollow,nonblock if=/dev/null of=/dev/null count=0 2>/dev/null && _DD_NF=1 || _DD_NF=0; }
+  [ "$_DD_NF" = 1 ]
+}
+_bounded() { local s="$1"; shift; if command -v timeout >/dev/null 2>&1; then timeout "$s" "$@"; else "$@"; fi; }
+copy_safe() {
+  local src="$1" dst="$2" max="$3" dir m1 m2 type uid nlink mode size
+  [ -e "$src" ] || [ -L "$src" ] || return 1
+  dir="$(dirname -- "$src")"
+  m1="$(LC_ALL=C stat -c '%F|%u|%h|%a|%s|%i|%Y' -- "$src" 2>/dev/null)" || return 2
+  IFS='|' read -r type uid nlink mode size _ <<<"$m1"
+  case "$type" in "regular file"|"regular empty file") ;; *) return 2;; esac
+  [ "$uid" = "$(stat -c %u -- "$dir" 2>/dev/null)" ] && [ "$nlink" = 1 ] || return 2
+  [[ "$mode" =~ ^[0-7]{3,4}$ ]] && [[ "$size" =~ ^[0-9]+$ ]] && [ "$size" -le "$max" ] && [ $(( 8#$mode & 8#022 )) -eq 0 ] || return 2
+  if _dd_nofollow; then
+    _bounded 10 dd if="$src" of="$dst" iflag=nofollow,nonblock bs=65536 count=$(( max / 65536 + 2 )) 2>/dev/null || { rm -f -- "$dst"; return 2; }
+  else
+    _bounded 10 cat -- "$src" >"$dst" 2>/dev/null || { rm -f -- "$dst"; return 2; }
+  fi
+  m2="$(LC_ALL=C stat -c '%F|%u|%h|%a|%s|%i|%Y' -- "$src" 2>/dev/null)"
+  if [ "$m1" != "$m2" ] || [ ! -f "$dst" ] || [ -L "$dst" ] || [ "$(stat -c %s -- "$dst" 2>/dev/null || echo 999999999999)" -gt "$max" ]; then rm -f -- "$dst"; return 2; fi
+  return 0
+}
+take_request() {
+  local rc
+  copy_safe "$1" "$2" "$3"; rc=$?
+  [ "$rc" -eq 1 ] || rm -f -- "$1"
+  return "$rc"
+}
+put_file() {
+  local dest="$1" tmp
+  tmp="$(mktemp -u -- "$dest.XXXXXX")" || return 1
+  ( umask 022; set -C; cat >"$tmp" ) 2>/dev/null || { rm -f -- "$tmp"; return 1; }
+  mv -fT -- "$tmp" "$dest" 2>/dev/null || { [ -L "$dest" ] && rm -f -- "$dest"; mv -f -- "$tmp" "$dest"; } || { rm -f -- "$tmp"; return 1; }
+}
+rv_pem() {
+  local k="$1" out="$2" raw
+  if [ -f "$k" ]; then raw="$(cat "$k")"; else raw="$k"; fi
+  case "$raw" in
+    *"BEGIN PUBLIC KEY"*) printf '%s\n' "$raw" >"$out";;
+    *) { printf -- '-----BEGIN PUBLIC KEY-----\n'; { printf '\060\052\060\005\006\003\053\145\160\003\041\000'; printf '%s' "$raw" | tr -d '[:space:]' | base64 -d; } | base64 -w64; printf -- '-----END PUBLIC KEY-----\n'; } >"$out";;
+  esac
+}
+rv_openssl_ok() {
+  command -v openssl >/dev/null 2>&1 || return 1
+  local w="$1" pk="3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+  local sg="92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
+  rv_hx() { printf "$(printf '%s' "$1" | sed 's/../\\x&/g')"; }
+  { printf -- '-----BEGIN PUBLIC KEY-----\n'; { printf '\060\052\060\005\006\003\053\145\160\003\041\000'; rv_hx "$pk"; } | base64 -w64; printf -- '-----END PUBLIC KEY-----\n'; } >"$w/rv-probe.pem"
+  rv_hx "$sg" >"$w/rv-probe.sig"; printf '\x72' >"$w/rv-probe.msg"
+  openssl pkeyutl -verify -pubin -inkey "$w/rv-probe.pem" -rawin -in "$w/rv-probe.msg" -sigfile "$w/rv-probe.sig" >/dev/null 2>&1
+}
+rv_python3() {
+  local c
+  for c in python3 /usr/libexec/platform-python python; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)' >/dev/null 2>&1; then command -v "$c"; return 0; fi
+  done
+  return 0
+}
+rv_py() {
+  cat >"$1" <<'TW_ED25519_PY'
+import sys, hashlib, base64
+P = 2**255 - 19
+L = 2**252 + 27742317777372353535851937790883648493
+D = -121665 * pow(121666, P - 2, P) % P
+SQRT_M1 = pow(2, (P - 1) // 4, P)
+
+def recover_x(y, sign):
+    if y >= P:
+        return None
+    x2 = (y * y - 1) * pow(D * y * y + 1, P - 2, P) % P
+    if x2 == 0:
+        return None if sign else 0
+    x = pow(x2, (P + 3) // 8, P)
+    if (x * x - x2) % P:
+        x = x * SQRT_M1 % P
+    if (x * x - x2) % P:
+        return None
+    return x if (x & 1) == sign else P - x
+
+def add(p, q):
+    a = (p[1] - p[0]) * (q[1] - q[0]) % P
+    b = (p[1] + p[0]) * (q[1] + q[0]) % P
+    c = 2 * p[3] * q[3] * D % P
+    d = 2 * p[2] * q[2] % P
+    e, f, g, h = b - a, d - c, d + c, b + a
+    return (e * f % P, g * h % P, f * g % P, e * h % P)
+
+def mul(k, p):
+    r = (0, 1, 1, 0)
+    while k:
+        if k & 1:
+            r = add(r, p)
+        p = add(p, p)
+        k >>= 1
+    return r
+
+def decode(b):
+    n = int.from_bytes(b, "little")
+    y = n & ((1 << 255) - 1)
+    x = recover_x(y, n >> 255)
+    return None if x is None else (x, y, 1, x * y % P)
+
+BY = 4 * pow(5, P - 2, P) % P
+BASE = (recover_x(BY, 0), BY, 1, recover_x(BY, 0) * BY % P)
+
+def verify(pub, sig, msg):
+    if len(pub) != 32 or len(sig) != 64:
+        return False
+    s = int.from_bytes(sig[32:], "little")
+    if s >= L:
+        return False
+    a, r = decode(pub), decode(sig[:32])
+    if a is None or r is None:
+        return False
+    h = int.from_bytes(hashlib.sha512(sig[:32] + pub + msg).digest(), "little") % L
+    lhs, rhs = mul(s, BASE), add(r, mul(h, a))
+    return (lhs[0] * rhs[2] - rhs[0] * lhs[2]) % P == 0 and (lhs[1] * rhs[2] - rhs[1] * lhs[2]) % P == 0
+
+try:
+    pub = base64.b64decode(sys.argv[1], validate=True)
+    sig = open(sys.argv[2], "rb").read()
+    msg = open(sys.argv[3], "rb").read()
+except Exception:
+    sys.exit(2)
+sys.exit(0 if verify(pub, sig, msg) else 1)
+TW_ED25519_PY
+}
+rv_verify() {
+  local key="$1" sums="$2" sigf="$3" w="$4" pem="$4/rv-key.pem" bin="$4/rv-sig.bin" py
+  rv_pem "$key" "$pem" || return 1
+  tr -d '[:space:]' <"$sigf" | base64 -d >"$bin" 2>/dev/null || return 1
+  [ "$(wc -c <"$bin" | tr -d ' ')" = 64 ] || return 1
+  if rv_openssl_ok "$w"; then
+    openssl pkeyutl -verify -pubin -inkey "$pem" -rawin -in "$sums" -sigfile "$bin" >/dev/null 2>&1 && return 0
+    return 1
+  fi
+  py="$(rv_python3)"; [ -n "$py" ] || return 2
+  rv_py "$w/rv-ed25519.py"
+  "$py" "$w/rv-ed25519.py" "$(sed '/-----/d' "$pem" | tr -d '[:space:]' | base64 -d | tail -c 32 | base64 -w0)" "$bin" "$sums"
+}
+
+one_line() { printf '%s' "$1" | tr -d '\000-\037\177' | cut -c1-200; }
+S_STATE=idle; S_PATCH=0; S_SERIAL=0; S_WAIT=""; S_CODE=""; S_MSG=""; S_AVAIL=0; S_SRC=""; S_FILES=0
+write_status() {
+  { printf 'PROTO=1\nSTATE=%s\nPATCH=%s\nSERIAL=%s\nAVAILABLE=%s\nWAITING=%s\nFILES=%s\nCODE=%s\nMESSAGE=%s\nSOURCE=%s\nCHECKED=%s\n' \
+      "$S_STATE" "$S_PATCH" "$S_SERIAL" "$S_AVAIL" "$S_WAIT" "$S_FILES" "$S_CODE" "$(one_line "$S_MSG")" "$S_SRC" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } | put_file "$STATUS" || true
+}
+log() { printf 'toutwaf-patch: %s\n' "$*"; }
+
+st_get() { sed -n "s/^$1=//p" "$STATE/state" 2>/dev/null | tail -n1 | tr -d '\r'; }
+st_set() {
+  local tmp="$STATE/state.new"
+  { grep -v "^$1=" "$STATE/state" 2>/dev/null; printf '%s=%s\n' "$1" "$2"; } >"$tmp" && mv -f "$tmp" "$STATE/state"
+}
+num() { case "${1:-}" in ''|*[!0-9]*) echo 0;; *) echo "$1";; esac; }
+
+jstr() { sed -n "s/^  \"$2\": \"\\(.*\\)\",\\{0,1\\}\$/\\1/p" "$1" | head -n1; }
+jnum() { sed -n "s/^  \"$2\": \\([0-9-]*\\),\\{0,1\\}\$/\\1/p" "$1" | head -n1; }
+jlist() { awk -v k="$2" '$0 ~ "^  \"" k "\": \\[" {on=1; next} on && /^  \]/ {exit} on {gsub(/^ *"|",? *$|"$/, ""); print}' "$1"; }
+jfiles() {
+  awk '/^  "files": \[\]/ {exit} /^  "files": \[/ {on=1; next} on && /^  \]/ {exit}
+       on && /"path":/ {gsub(/.*"path": "|",? *$/, ""); p=$0}
+       on && /"sha256":/ {gsub(/.*"sha256": "|",? *$/, ""); h=$0}
+       on && /"size":/ {gsub(/.*"size": |,? *$/, ""); print p "|" h "|" $0}' "$1"
+}
+epoch() { date -u -d "$1" +%s 2>/dev/null || echo 0; }
+ABSENT=0
+fetch() {
+  local name="$1" max="$2" dest="$3" r code rc absent=1
+  for r in $ROOTS; do
+    code="$(curl -sS -L --proto '=https,file' --max-redirs 3 --max-filesize "$max" --connect-timeout 15 --max-time 120 -A 'patch-fetcher/1' -o "$dest" -w '%{http_code}' "${r%/}/patches/current/$name" 2>/dev/null)"; rc=$?
+    if [ "$rc" = 0 ] && { [ "$code" = 200 ] || [ "$code" = 000 ]; } && [ -s "$dest" ]; then
+      S_SRC="$(printf '%s' "$r" | sed 's#^https\{0,1\}://##; s#^file://.*#local#; s#/.*##')"; ABSENT=0; return 0
+    fi
+    if [ "$code" != 404 ] && [ "$rc" != 37 ] && [ "$rc" != 0 ]; then absent=0; fi
+    if [ "$rc" = 0 ] && [ "$code" != 404 ] && [ "$code" != 000 ]; then absent=0; fi
+  done
+  ABSENT="$absent"; rm -f "$dest"; return 1
+}
+sha_of() { sha256sum "$1" 2>/dev/null | cut -c1-64; }
+
+arch_name() { case "$(uname -m)" in x86_64|amd64) echo amd64;; aarch64|arm64) echo arm64;; *) echo "";; esac; }
+applied_live() {
+  [ -f "$STATE/applied.list" ] && awk -F'\t' -v d="$1" -v s="$(sha_of "$1")" '$1 == d && $2 == s {f = 1} END {exit !f}' "$STATE/applied.list"
+}
+dp_identity() {
+  local v b
+  v="$(st_get BASE_VERSION)"; b="$(st_get BASE_BUILD)"
+  if [ -z "$v" ] || ! applied_live "$BIN_DIR/toutwaf-dp"; then
+    v="$("$BIN_DIR/toutwaf-dp" --version 2>/dev/null | awk 'NR==1{print $2}')"
+    b="$("$BIN_DIR/toutwaf-dp" --version 2>/dev/null | sed -n 's/.*(build \([^) ]*\)).*/\1/p' | head -n1)"
+    [ -n "$b" ] || b=unknown
+    st_set BASE_VERSION "$v"; st_set BASE_BUILD "$b"
+  fi
+  printf '%s|%s' "$v" "$b"
+}
+
+dest_of() {
+  local p="$1" arch name rest
+  case "$p" in
+    node/helpers/*) name="${p#node/helpers/}"; case " $HELPERS " in *" $name "*) printf 'helper|%s/%s|0755' "$BIN_DIR" "$name";; esac;;
+    node/bin/*) arch="$(arch_name)"; rest="${p#node/bin/}"
+      case "$rest" in "linux-$arch/"*) name="${rest#linux-$arch/}"
+      case "$name" in
+        toutwaf-agent) printf 'program|%s|0755' "$AGENT_BIN";;
+        toutwafctl|toutwaf-dp) printf 'program|%s/%s|0755' "$BIN_DIR" "$name";;
+      esac;; esac;;
+    node/units/*) name="${p#node/units/}"; case "$name" in toutwaf-[a-z0-9-]*.service|toutwaf-[a-z0-9-]*.path|toutwaf-[a-z0-9-]*.timer) printf 'unit|%s/%s|0644' "$SD" "$name";; esac;;
+    node/conf/*) name="${p#node/conf/}"; case "$name" in *[!A-Za-z0-9._-]*|.*|'') ;; *) printf 'conf|%s/managed/%s|0644' "$CONF_DIR" "$name";; esac;;
+  esac
+}
+
+restore_to() {
+  local dest="$1" saved="$2"
+  if [ "$saved" = "-" ]; then rm -f -- "$dest"; return 0; fi
+  [ -f "$saved" ] || return 1
+  install -m "$(stat -c %a -- "$saved")" "$saved" "$dest.new" && mv -f "$dest.new" "$dest"
+}
+snap_take() {
+  local d="$1" f i=0; shift
+  rm -rf "$d"; mkdir -p "$d"; : >"$d/list"
+  for f in "$@"; do
+    i=$((i + 1))
+    if [ -f "$f" ]; then cp -p -- "$f" "$d/$i"; printf '%s\t%s\n' "$f" "$d/$i" >>"$d/list"; else printf '%s\t-\n' "$f" >>"$d/list"; fi
+  done
+  [ ! -f "$STATE/applied.list" ] || cp -p "$STATE/applied.list" "$d/applied.list"
+  [ ! -d "$STATE/orig" ] || { mkdir -p "$d/orig"; cp -p "$STATE/orig"/* "$d/orig/" 2>/dev/null; }
+  return 0
+}
+snap_restore() {
+  local d="$1" f s
+  [ -f "$d/list" ] || return 0
+  while IFS=$'\t' read -r f s; do [ -n "$f" ] && restore_to "$f" "$s"; done <"$d/list"
+  if [ -f "$d/applied.list" ]; then cp -p "$d/applied.list" "$STATE/applied.list"; else rm -f "$STATE/applied.list"; fi
+  rm -rf "$STATE/orig"; [ ! -d "$d/orig" ] || { mkdir -p "$STATE/orig"; cp -p "$d/orig"/* "$STATE/orig/" 2>/dev/null; }
+  return 0
+}
+service_do() {
+  [ -z "${TOUTWAF_PATCH_NOSVC:-}" ] || return 0
+  have systemctl || return 0
+  systemctl "$@" >/dev/null 2>&1
+}
+dp_healthy() {
+  [ -z "${TOUTWAF_PATCH_NOSVC:-}" ] || return 0
+  local i
+  for i in $(seq 1 "${TOUTWAF_PATCH_HEALTH_TRIES:-12}"); do
+    if systemctl is-active --quiet toutwaf-dp 2>/dev/null && curl -fsS --max-time 5 -o /dev/null "$HEALTH_URL" 2>/dev/null; then return 0; fi
+    sleep "${TOUTWAF_PATCH_HEALTH_WAIT:-5}"
+  done
+  return 1
+}
+reload_after() {
+  local restart_dp="$1" units="$2" restart_agent="$3" u
+  if [ -n "$units" ]; then service_do daemon-reload; for u in $units; do case "$u" in *.path|*.timer) service_do restart "$u";; esac; done; fi
+  if [ "$restart_agent" = 1 ] && [ -e "$SD/toutwaf-agent.service" ]; then service_do restart toutwaf-agent.service; fi
+  if [ "$restart_dp" = 1 ]; then service_do restart toutwaf-dp; fi
+  return 0
+}
+check_file() {
+  local kind="$1" f="$2"
+  case "$kind" in
+    helper) bash -n "$f" 2>/dev/null && head -c 2 "$f" | grep -q '#!' || return 1;;
+    program) "$f" --version >/dev/null 2>&1 || "$f" version >/dev/null 2>&1 || return 1;;
+    unit) grep -q '^\[' "$f" || return 1;;
+  esac
+  return 0
+}
+
+converge() {
+  local kind dest mode sha size live name saved e_dest e_sha e_saved touched=() reverts=() nlist="$W/applied.new" units="" rdp=0 ragent=0 f
+  : >"$nlist"
+  : >"$W/applied.valid"
+  if [ -f "$STATE/applied.list" ]; then
+    while IFS=$'\t' read -r e_dest e_sha e_saved; do
+      [ -n "$e_dest" ] || continue
+      if [ "$(sha_of "$e_dest")" = "$e_sha" ]; then printf '%s\t%s\t%s\n' "$e_dest" "$e_sha" "$e_saved" >>"$W/applied.valid"
+      else [ "$e_saved" = "-" ] || rm -f -- "$e_saved"; fi
+    done <"$STATE/applied.list"
+  fi
+  while IFS='|' read -r kind dest mode sha size; do
+    [ -n "$dest" ] || continue
+    live="$(sha_of "$dest")"
+    saved="$(awk -F'\t' -v d="$dest" '$1==d {print $3}' "$W/applied.valid")"
+    if [ "$live" = "$sha" ]; then
+      [ -z "$saved" ] || printf '%s\t%s\t%s\n' "$dest" "$sha" "$saved" >>"$nlist"
+      continue
+    fi
+    touched+=("$kind|$dest|$mode|$sha|$size|$saved")
+  done <"$W/desired"
+  while IFS=$'\t' read -r e_dest e_sha e_saved; do
+    [ -n "$e_dest" ] || continue
+    grep -q "^[a-z]*|$e_dest|" "$W/desired" || reverts+=("$e_dest|$e_saved")
+  done <"$W/applied.valid"
+  if [ "${#touched[@]}" = 0 ] && [ "${#reverts[@]}" = 0 ]; then
+    cp "$nlist" "$STATE/applied.list"
+    return 0
+  fi
+  local all=() item
+  for item in "${touched[@]+"${touched[@]}"}"; do all+=("$(printf '%s' "$item" | cut -d'|' -f2)"); done
+  for item in "${reverts[@]+"${reverts[@]}"}"; do all+=("${item%%|*}"); done
+  snap_take "$STATE/prev" "${all[@]}"
+  mkdir -p "$STATE/orig"
+  local ok=1 why=""
+  for item in "${touched[@]+"${touched[@]}"}"; do
+    IFS='|' read -r kind dest mode sha size saved <<<"$item"
+    if [ ! -s "$W/blobs/$sha" ]; then
+      mkdir -p "$W/blobs"
+      fetch "blobs/$sha" "$MAX_BLOB" "$W/blobs/$sha" || { ok=0; why="the file $(basename "$dest") could not be downloaded"; break; }
+    fi
+    if [ "$(sha_of "$W/blobs/$sha")" != "$sha" ] || [ "$(stat -c %s "$W/blobs/$sha")" != "$size" ]; then ok=0; why="the file $(basename "$dest") does not match the signed index"; S_CODE="hash"; break; fi
+    if [ -z "$saved" ]; then
+      if [ -f "$dest" ]; then saved="$STATE/orig/o$(printf '%s' "$dest" | sha256sum | cut -c1-16)"; cp -p -- "$dest" "$saved" || { ok=0; why="the original of $(basename "$dest") could not be kept"; break; }
+      else saved="-"; fi
+    fi
+    mkdir -p "$(dirname "$dest")"
+    if ! { install -m "$mode" "$W/blobs/$sha" "$dest.new" && mv -f "$dest.new" "$dest"; }; then ok=0; why="$(basename "$dest") could not be written"; break; fi
+    if ! check_file "$kind" "$dest"; then ok=0; why="$(basename "$dest") does not work on this machine"; S_CODE=check; break; fi
+    printf '%s\t%s\t%s\n' "$dest" "$sha" "$saved" >>"$nlist"
+    name="$(basename "$dest")"
+    case "$kind:$name" in program:toutwaf-dp) rdp=1;; program:toutwaf-agent) ragent=1;; unit:*) units="$units $name";; esac
+  done
+  if [ "$ok" = 1 ]; then
+    for item in "${reverts[@]+"${reverts[@]}"}"; do
+      dest="${item%%|*}"; saved="${item#*|}"
+      restore_to "$dest" "$saved" || { ok=0; why="the original of $(basename "$dest") could not be put back"; break; }
+      [ "$saved" = "-" ] || rm -f -- "$saved"
+      case "$(basename "$dest")" in toutwaf-dp) rdp=1;; toutwaf-agent) ragent=1;; toutwaf-*.service|toutwaf-*.path|toutwaf-*.timer) units="$units $(basename "$dest")";; esac
+    done
+  fi
+  if [ "$ok" = 1 ]; then
+    cp "$nlist" "$STATE/applied.list"
+    reload_after "$rdp" "$units" "$ragent"
+    if [ "$rdp" = 1 ] && ! dp_healthy; then ok=0; why="the data plane did not answer its health check with this patch"; S_CODE=health; fi
+  fi
+  if [ "$ok" = 0 ]; then
+    snap_restore "$STATE/prev"
+    reload_after "$rdp" "$units" "$ragent"
+    S_MSG="$why"; [ -n "$S_CODE" ] || S_CODE=apply
+    return 1
+  fi
+  st_set TRIAL_SINCE "$(date +%s)"
+  return 0
+}
+
+trial_guard() {
+  local since now
+  since="$(num "$(st_get TRIAL_SINCE)")"; [ "$since" -gt 0 ] || return 0
+  now="$(date +%s)"
+  if [ $((now - since)) -ge "$TRIAL_SECS" ]; then rm -rf "$STATE/prev"; st_set TRIAL_SINCE 0; return 0; fi
+  if applied_live "$BIN_DIR/toutwaf-dp" && ! dp_healthy; then
+    log "the data plane is not healthy while the patch is on trial: the patch is taken back"
+    snap_restore "$STATE/prev"; reload_after 1 "" 1
+    local p; p="$(st_get APPLIED_PATCH)"; st_set REFUSED "$(st_get REFUSED),$p"; st_set APPLIED_PATCH 0; st_set APPLIED_SERIAL 0
+    st_set TRIAL_SINCE 0; rm -rf "$STATE/prev"
+    S_STATE=rolled_back; S_CODE=boot; S_MSG="the data plane was not healthy with patch $p: it was taken back"; S_PATCH=0; S_SERIAL=0
+    write_status
+  fi
+  return 0
+}
+
+refused_here() { case ",$(st_get REFUSED)," in *",$1,"*) return 0;; esac; return 1; }
+
+do_run() {
+  local id ver build now
+  [ -x "$BIN_DIR/toutwaf-dp" ] || { S_STATE=idle; S_MSG="no data plane on this machine"; write_status; return 0; }
+  have curl && have sha256sum && { have openssl || [ -n "$(rv_python3)" ]; } || { S_STATE=error; S_CODE=tools; S_MSG="curl, sha256sum and openssl (or python3) are needed"; write_status; return 1; }
+  umask 077
+  mkdir -p "$STATE/orig" || return 1
+  [ -n "$(st_get SALT)" ] || st_set SALT "$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  S_PATCH="$(num "$(st_get APPLIED_PATCH)")"; S_SERIAL="$(num "$(st_get APPLIED_SERIAL)")"
+  trial_guard
+  S_PATCH="$(num "$(st_get APPLIED_PATCH)")"; S_SERIAL="$(num "$(st_get APPLIED_SERIAL)")"
+  mkdir -p "$W/blobs"
+  now="$(date +%s)"
+  local rc=0
+  fetch patchkey.json "$MAX_META" "$W/patchkey.json" && fetch patchkey.json.sig "$MAX_META" "$W/patchkey.json.sig" \
+    && fetch index.json "$MAX_META" "$W/index.json" && fetch index.json.sig "$MAX_META" "$W/index.json.sig" || rc=1
+  if [ "$rc" = 1 ]; then
+    if [ "$ABSENT" = 1 ]; then withdraw_all "no patch is published"; return $?; fi
+    S_STATE=error; S_CODE=fetch; S_MSG="the patch branch could not be read (network)"; write_status; return 1
+  fi
+  rv_verify "$RELEASE_PUBKEY" "$W/patchkey.json" "$W/patchkey.json.sig" "$W" || { refuse signature "patchkey.json is not signed by the release key"; return 1; }
+  [ "$(jstr "$W/patchkey.json" type)" = toutwaf-patch-key-delegation ] && [ "$(jnum "$W/patchkey.json" format)" = 1 ] || { refuse type "patchkey.json is not a delegation of format 1"; return 1; }
+  local pkey pkid ds nb
+  pkey="$(jstr "$W/patchkey.json" key)"; pkid="$(jstr "$W/patchkey.json" key_id)"; ds="$(num "$(jnum "$W/patchkey.json" serial)")"; nb="$(epoch "$(jstr "$W/patchkey.json" not_after)")"
+  [ "$(printf '%s' "$pkey" | base64 -d 2>/dev/null | wc -c | tr -d ' ')" = 32 ] || { refuse format "patchkey.json: bad key"; return 1; }
+  [ "$(printf '%s' "$pkey" | base64 -d | sha256sum | cut -c1-16)" = "$pkid" ] || { refuse format "patchkey.json: key_id does not match the key"; return 1; }
+  [ "$ds" -ge "$(num "$(st_get DELEG_SERIAL)")" ] || { refuse replay "delegation $ds is older than the one accepted"; return 1; }
+  [ "$now" -lt "$nb" ] || { refuse expired "the delegation of the patch key has ended"; return 1; }
+  local revoked; revoked="$(st_get REVOKED),$(jlist "$W/patchkey.json" revoked | tr '\n' ',')"
+  case ",$revoked," in *",$pkid,"*) refuse revoked "the patch key $pkid is revoked"; return 1;; esac
+  st_set DELEG_SERIAL "$ds"; st_set REVOKED "$revoked"
+  rv_verify "$pkey" "$W/index.json" "$W/index.json.sig" "$W" || { refuse signature "index.json is not signed by the patch key"; return 1; }
+  [ "$(jstr "$W/index.json" type)" = toutwaf-patch-index ] && [ "$(jnum "$W/index.json" format)" = 1 ] || { refuse type "index.json is not a patch index of format 1"; return 1; }
+  id="$(dp_identity)"; ver="${id%%|*}"; build="${id##*|}"
+  if [ "$(jstr "$W/index.json" version)" != "$ver" ]; then withdraw_all "the patch branch is for another version"; return $?; fi
+  local builds; builds="$(jlist "$W/index.json" builds)"
+  if [ -n "$builds" ] && ! printf '%s\n' "$builds" | grep -qxF -- "$build"; then withdraw_all "the patch branch is for other builds"; return $?; fi
+  local ser patch roll exp
+  ser="$(num "$(jnum "$W/index.json" serial)")"; patch="$(num "$(jnum "$W/index.json" patch)")"; roll="$(num "$(jnum "$W/index.json" rollout)")"; exp="$(epoch "$(jstr "$W/index.json" expires)")"
+  [ "$ser" -ge 1 ] && [ "$ser" -ge "$(num "$(st_get SEEN_SERIAL)")" ] || { refuse replay "index $ser is older than the last one seen"; return 1; }
+  [ "$now" -lt "$exp" ] || { refuse expired "the index has expired"; return 1; }
+  if [ "$patch" -gt 0 ] && { [ "$roll" -lt 1 ] || [ "$roll" -gt 100 ]; }; then refuse format "rollout $roll"; return 1; fi
+  jfiles "$W/index.json" >"$W/files.all"
+  local nfiles total; nfiles="$(wc -l <"$W/files.all" | tr -d ' ')"
+  [ "$patch" -gt 0 ] || [ "$nfiles" = 0 ] || { refuse format "a withdrawal lists files"; return 1; }
+  [ "$nfiles" -le "$MAX_FILES" ] || { refuse size "$nfiles files"; return 1; }
+  total="$(awk -F'|' '{s+=$3} END {print s+0}' "$W/files.all")"
+  [ "$total" -le "$MAX_TOTAL" ] || { refuse size "$total bytes in all"; return 1; }
+  : >"$W/desired"; local p h s d
+  while IFS='|' read -r p h s; do
+    case "$p" in console/*) continue;; node/*) ;; *) refuse path "path $p is not allowed"; return 1;; esac
+    printf '%s' "$h" | grep -Eq '^[0-9a-f]{64}$' && [ "$s" -ge 0 ] 2>/dev/null && [ "$s" -le "$MAX_BLOB" ] || { refuse format "$p: bad SHA-256 or size"; return 1; }
+    case "$p" in *..*|*//*|*[!A-Za-z0-9._@+/-]*) refuse path "path $p is not allowed"; return 1;; esac
+    case "$p" in node/bin/linux-*) case "${p#node/bin/linux-}" in "$(arch_name)/"*) ;; amd64/*|arm64/*) continue;; esac;; esac
+    d="$(dest_of "$p")"
+    [ -n "$d" ] || { refuse path "path $p is not one a node installs"; return 1; }
+    printf '%s|%s|%s\n' "$d" "$h" "$s" >>"$W/desired"
+  done <"$W/files.all"
+  st_set SEEN_SERIAL "$ser"
+  S_AVAIL="$patch"; S_FILES="$(wc -l <"$W/desired" | tr -d ' ')"
+  local cur; cur="$(num "$(st_get APPLIED_PATCH)")"
+  local withdraw=0; [ "$patch" -lt "$cur" ] && withdraw=1
+  if [ "$withdraw" = 0 ] && [ "$patch" -gt "$cur" ]; then
+    if refused_here "$patch"; then S_STATE=waiting; S_WAIT=refused_here; write_status; return 0; fi
+    local dfr; dfr="$(num "$(sed -n '1p' "$DEFER" 2>/dev/null | tr -cd '0-9')")"
+    if [ "$dfr" -gt "$now" ] && [ "$dfr" -le $((now + 86400 + 60)) ]; then S_STATE=waiting; S_WAIT=deferred; write_status; return 0; fi
+    local pos; pos="$(printf '%s:%s' "$(st_get SALT)" "$patch" | sha256sum | cut -c1-15)"
+    if [ "$roll" -lt 100 ] && [ $((16#$pos % 100)) -ge "$roll" ]; then S_STATE=waiting; S_WAIT=rollout; write_status; return 0; fi
+  fi
+  if [ "$patch" = 0 ]; then : >"$W/desired"; fi
+  if converge; then
+    st_set APPLIED_PATCH "$patch"; st_set APPLIED_SERIAL "$ser"
+    S_PATCH="$patch"; S_SERIAL="$ser"; S_STATE=applied; [ "$patch" -gt 0 ] || S_STATE=idle
+    S_MSG=""; S_WAIT=""; S_CODE=""
+    write_status; return 0
+  fi
+  if [ "$patch" -gt 0 ] && [ "$withdraw" = 0 ]; then st_set REFUSED "$(st_get REFUSED),$patch"; fi
+  S_STATE=rolled_back; S_PATCH="$(num "$(st_get APPLIED_PATCH)")"
+  write_status; return 1
+}
+refuse() {
+  S_STATE=refused; S_CODE="$1"; S_MSG="$2"; write_status; log "refused ($1): $2"
+}
+withdraw_all() {
+  local cur; cur="$(num "$(st_get APPLIED_PATCH)")"
+  S_AVAIL=0
+  if [ "$cur" -gt 0 ]; then
+    : >"$W/desired"
+    if converge; then st_set APPLIED_PATCH 0; st_set APPLIED_SERIAL 0; S_PATCH=0; S_SERIAL=0
+    else S_STATE=rolled_back; write_status; return 1; fi
+  fi
+  S_STATE=idle; S_MSG="$1"; S_CODE=""; write_status; return 0
+}
+
+[ "$(id -u)" -eq 0 ] || { echo "toutwaf-patch must run as root" >&2; exit 1; }
+W=""
+case "${1:-}" in
+  run) W="$(mktemp -d "${TMPDIR:-/tmp}/toutwaf-patch.XXXXXX")" || exit 1; do_run; rc=$?; rm -rf "$W"; exit "$rc";;
+  status) cat "$STATUS" 2>/dev/null;;
+  *) echo "usage: toutwaf-patch run|status" >&2; exit 2;;
+esac
+TW_PATCH_TPL
   emit_helper toutwaf-relay <<'TW_RELAY_TPL'
 #!/usr/bin/env bash
 # toutwaf-relay-proto: 1
@@ -9687,11 +10175,38 @@ ProtectHome=yes
 NoNewPrivileges=yes
 $(sd_helper_sandbox small)
 EOF
+    cat >"$sd/toutwaf-patch.service" <<EOF
+[Unit]
+Description=ToutWAF signed hot patch of this node (toutwaf-patch)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$BIN_DIR/toutwaf-patch run
+TimeoutStartSec=15min
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes
+EOF
+    cat >"$sd/toutwaf-patch.timer" <<EOF
+[Unit]
+Description=ToutWAF signed hot patch of this node, every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
+EOF
   fi
-  if want_cp; then
+  if want_cp || want_dp; then
     cat >"$sd/toutwaf-firewall.path" <<EOF
 [Unit]
-Description=ToutWAF firewall requests (console Settings > Firewall)
+Description=ToutWAF firewall requests (console Settings > Firewall, and the node itself)
 
 [Path]
 PathExists=$DATA_DIR/firewall-request
@@ -9711,6 +10226,8 @@ TimeoutStartSec=2min
 PrivateTmp=yes
 ProtectHome=yes
 EOF
+  fi
+  if want_cp; then
     cat >"$sd/toutwaf-blocklist.path" <<EOF
 [Unit]
 Description=ToutWAF kernel blocklist requests (console Lists > Kernel blocking)
@@ -10980,8 +11497,11 @@ node_agent_step() {
   if [[ "$url" =~ ^https://(127\.0\.0\.1|localhost|\[::1\])([:/]|$) ]]; then return 0; fi
   [ ! -f "$(p "$DATA_DIR/cloudlink/link.json")" ] || return 0
   if agent_refused; then info "the ToutWAF agent is not installed on this node (--no-agent): it cannot take the DNS role until you run install.sh --update --agent"; return 0; fi
-  if [ -x "$(p /usr/local/sbin/toutwaf-agent)" ] && [ -s "$(p /etc/toutwaf-agent/agent.json)" ]; then info "the ToutWAF agent is already installed on this machine: left as it is"; return 0; fi
   if [ "$STAGING" = 1 ] && [ "${TOUTWAF_AGENT_STAGING:-0}" != 1 ]; then return 0; fi
+  if [ -x "$(p /usr/local/sbin/toutwaf-agent)" ] && [ -s "$(p /etc/toutwaf-agent/agent.json)" ]; then
+    local r; r="$(node_agent_install "$url" refresh)" && info "the ToutWAF agent: $r" || warn "the ToutWAF agent could not be refreshed: $r. It keeps running as it is; the console updates it by itself (it asks the agent to update)"
+    return 0
+  fi
   if [ "$STAGING" = 0 ] && [ "$HAS_SYSTEMD" = 0 ]; then warn "the ToutWAF agent was not installed: its service needs systemd (the node works; it cannot take the DNS role)"; return 0; fi
   progress "ToutWAF agent of this node"
   local why=""
@@ -10993,8 +11513,32 @@ node_agent_step() {
   fi
   return 0
 }
+node_agent_swap() {
+  local new="$1" cur="$2" nv cv i=0
+  nv="$("$new" version 2>/dev/null | head -n1)"
+  case "$nv" in "toutwaf-agent "*) ;; *) printf 'the build of the console does not start on this machine, the installed one is kept'; return 1;; esac
+  if [ "$(sha256sum <"$new" | cut -d' ' -f1)" = "$(sha256sum <"$cur" | cut -d' ' -f1)" ]; then printf 'already the build of the console (%s)' "$nv"; return 0; fi
+  cv="$("$cur" version 2>/dev/null | head -n1)"
+  if [ -n "$cv" ] && semver_lt "$(printf '%s' "$nv" | awk '{print $2}')" "$(printf '%s' "$cv" | awk '{print $2}')" && [ "$FORCE" = 0 ]; then printf 'left as it is (%s is newer than the build of the console, %s)' "$cv" "$nv"; return 0; fi
+  cp -p "$cur" "$cur.prev" || { printf 'the old agent could not be saved'; return 1; }
+  install -m 0755 "$new" "$cur.new" && mv -f "$cur.new" "$cur" || { rm -f "$cur.new"; printf 'the agent could not be written to %s' "$cur"; return 1; }
+  if [ "$STAGING" = 0 ] || [ "${TOUTWAF_AGENT_STAGING:-0}" = 1 ]; then
+    systemctl restart toutwaf-agent.service >/dev/null 2>&1 || true
+    while ! systemctl is-active --quiet toutwaf-agent.service 2>/dev/null; do
+      i=$((i + 1))
+      if [ "$i" -gt "${TOUTWAF_AGENT_WAIT:-20}" ]; then
+        mv -f "$cur.prev" "$cur"; systemctl restart toutwaf-agent.service >/dev/null 2>&1 || true
+        printf 'the new agent did not start: the previous one was put back'; return 1
+      fi
+      sleep 1
+    done
+  fi
+  rm -f "$cur.prev"
+  printf 'replaced (%s to %s) and restarted' "${cv:-?}" "$nv"
+  return 0
+}
 node_agent_install() {
-  local url="${1%/}" tokf tok="" ca pins w code etok name want got bin had=0 i=0 file tls=() agtls=() k
+  local url="${1%/}" refresh="${2:-}" tokf tok="" ca pins w code etok name want got bin had=0 i=0 file tls=() agtls=() k
   for k in curl sha256sum awk; do have "$k" || { printf '%s is not installed' "$k"; return 1; }; done
   tokf="$(p "$DATA_DIR/node-token")"
   while [ ! -s "$tokf" ] && [ "$STAGING" = 0 ] && [ "$NO_START" = 0 ] && [ "$i" -lt "${TOUTWAF_AGENT_WAIT:-45}" ]; do sleep 1; i=$((i + 1)); done
@@ -11031,11 +11575,13 @@ node_agent_install() {
   [[ "$etok" =~ ^twe_[A-Za-z0-9_-]{16,100}$ ]] || { rm -rf "$w"; printf 'the console gave an answer this installer does not read (no enrolment token)'; return 1; }
   [[ "$name" =~ ^[A-Za-z0-9._\ -]{1,80}$ ]] || name="$(hostname 2>/dev/null || echo node)"
   [ -n "$want" ] || { rm -rf "$w"; printf 'the console holds no agent build for this machine (%s)' "$file"; return 1; }
+  if [ "$refresh" = refresh ] && [ "$(sha256sum <"$(p /usr/local/sbin/toutwaf-agent)" 2>/dev/null | cut -d' ' -f1)" = "$want" ]; then rm -rf "$w"; printf 'already the build of the console'; return 0; fi
   ( umask 077; printf 'Authorization: Bearer %s\n' "$etok" >"$w/h" )
   curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 300 "${tls[@]+"${tls[@]}"}" -H "@$w/h" -o "$w/toutwaf-agent" "$url/dp/v1/agent/download/$file" 2>"$w/err" || { rm -rf "$w"; printf 'the agent could not be downloaded from the console'; return 1; }
   got="$(sha256sum "$w/toutwaf-agent" | cut -d' ' -f1)"
   [ "$got" = "$want" ] || { rm -rf "$w"; printf 'the agent downloaded does not match the SHA-256 the console announced: nothing was installed'; return 1; }
   bin="$(p /usr/local/sbin/toutwaf-agent)"; [ ! -e "$bin" ] || had=1
+  if [ "$refresh" = refresh ]; then k="$(node_agent_swap "$w/toutwaf-agent" "$bin")"; code=$?; rm -rf "$w"; printf '%s' "$k"; return "$code"; fi
   install -d -m 0755 "$(dirname "$bin")" && install -m 0755 "$w/toutwaf-agent" "$bin.new" && mv -f "$bin.new" "$bin" || { rm -rf "$w"; rm -f "$bin.new"; printf 'the agent could not be written to %s' "$bin"; return 1; }
   if ! "$bin" install --server "$url" --token "$etok" --name "$name" "${agtls[@]+"${agtls[@]}"}" >"$w/out" 2>&1 </dev/null; then
     k="$(tail -n 3 "$w/out" 2>/dev/null | tr '\n' ' ' | head -c 300)"; log "agent install: $(cat "$w/out" 2>/dev/null)"
@@ -11166,9 +11712,11 @@ phase_binaries() {
       if install_binary toutwaf-cloudlink; then CHANGED=1; fi
     fi
   fi
+  if want_cp || want_dp; then
+    if install_binary toutwafctl; then CHANGED=1; fi
+  fi
   if want_cp; then
     if install_binary toutwaf-cp; then CHANGED=1; fi
-    if install_binary toutwafctl; then CHANGED=1; fi
     keep_installer_copy
     install_agent_dist
     install_extras
@@ -11189,7 +11737,8 @@ start_services() {
   if want_dp || want_cp; then systemctl enable --now toutwaf-upgrade.path >/dev/null 2>&1 || warn "could not enable toutwaf-upgrade.path"; fi
   if want_dp || want_cp; then systemctl enable toutwaf-upgrade-guard.service >/dev/null 2>&1 || warn "could not enable toutwaf-upgrade-guard.service"; fi
   if want_dp; then systemctl enable --now toutwaf-relay.path >/dev/null 2>&1 || warn "could not enable toutwaf-relay.path"; fi
-  if want_cp; then systemctl enable --now toutwaf-firewall.path >/dev/null 2>&1 || warn "could not enable toutwaf-firewall.path"; fi
+  if want_dp; then systemctl enable --now toutwaf-patch.timer >/dev/null 2>&1 || warn "could not enable toutwaf-patch.timer"; fi
+  if want_cp || want_dp; then systemctl enable --now toutwaf-firewall.path >/dev/null 2>&1 || warn "could not enable toutwaf-firewall.path"; fi
   if want_cp; then systemctl enable --now toutwaf-blocklist.path >/dev/null 2>&1 || warn "could not enable toutwaf-blocklist.path"; fi
   if want_cp; then systemctl enable --now toutwaf-vpn.path >/dev/null 2>&1 || warn "could not enable toutwaf-vpn.path"; fi
   if want_cp; then systemctl enable --now toutwaf-fw.path >/dev/null 2>&1 || warn "could not enable toutwaf-fw.path"; fi
@@ -11221,6 +11770,7 @@ start_services() {
       wait_healthy || autofix_unhealthy toutwaf-dp wait_healthy || rollback_dp
     fi
   fi
+  if want_dp; then node_agent_restart_stale; fi
   update_confirmed_cleanup
   return 0
 }
@@ -11255,6 +11805,7 @@ noop_refresh() {
   return 0
 }
 
+ctl_wanted_missing() { { want_cp || want_dp; } && [ "$DRY_RUN" = 0 ] && [ ! -x "$(p "$BIN_DIR/toutwafctl")" ]; }
 update_verdict() {
   local b v bb st res=same
   for b in toutwaf-dp toutwaf-cp; do
@@ -11287,7 +11838,7 @@ do_install_flow() {
   if [ "$ACTION" = update ] && [ -z "$TARBALL" ] && [ "$FORCE" = 0 ]; then
     local ust; ust="$(update_verdict "$RESOLVED_VERSION" "$NEW_BUILD")"
     case "$ust" in
-      same) if [ -n "$NEW_BUILD" ] && [ "$CHANGED" = 0 ]; then say "  $(paint "$GRN" "$OKM") $(t up_to_date "$(ver_short "$RESOLVED_VERSION" "$NEW_BUILD")")"; UPDATE_NOOP=1; noop_refresh; extras_maintain "$RESOLVED_VERSION" "$NEW_BUILD"; return 0; fi;;
+      same) if [ -n "$NEW_BUILD" ] && [ "$CHANGED" = 0 ] && ! ctl_wanted_missing; then say "  $(paint "$GRN" "$OKM") $(t up_to_date "$(ver_short "$RESOLVED_VERSION" "$NEW_BUILD")")"; UPDATE_NOOP=1; noop_refresh; extras_maintain "$RESOLVED_VERSION" "$NEW_BUILD"; return 0; fi;;
       rebuilt) say "  $BUL $(t up_rebuilt "$(installed_identity_label)" "$(ver_label "$RESOLVED_VERSION" "$NEW_BUILD")")";;
     esac
   fi
@@ -11299,7 +11850,7 @@ do_install_flow() {
     if want_dp && [ "$INST_DP" = 1 ]; then cur="$(installed_version "$(p "$BIN_DIR/toutwaf-dp")")"; curb="$(inst_build "$(p "$BIN_DIR/toutwaf-dp")" "$cur")"; fi
     if [ -z "$cur" ] && want_cp && [ "$INST_CP" = 1 ]; then cur="$(installed_version "$(p "$BIN_DIR/toutwaf-cp")")"; curb="$(inst_build "$(p "$BIN_DIR/toutwaf-cp")" "$cur")"; fi
     for b in toutwaf-dp toutwaf-cp toutwafctl; do
-      case "$b" in toutwaf-dp) want_dp || continue;; *) want_cp || continue;; esac
+      case "$b" in toutwaf-dp) want_dp || continue;; toutwafctl) want_cp || want_dp || continue;; *) want_cp || continue;; esac
       same_file "$SRC_DIR/$b" "$(p "$BIN_DIR/$b")" || same=0
     done
     if [ -n "$cur" ] && [ "$RESOLVED_VERSION" != local ] && [ "$RESOLVED_VERSION" != source ] && semver_lt "$RESOLVED_VERSION" "$cur" && [ "$FORCE" = 0 ]; then die "$(t e_downgrade "$RESOLVED_VERSION" "$CHANNEL" "$cur")"; fi
