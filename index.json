@@ -1,28 +1,28 @@
 {
   "type": "toutwaf-patch-index",
   "format": 1,
-  "version": "0.7.5",
+  "version": "0.7.6",
   "builds": [
-    "0c2cf2342ecc"
+    "8e448dc75aa9"
   ],
-  "serial": 1,
-  "issued": "2026-11-28T08:38:47Z",
-  "expires": "2026-12-28T08:38:47Z",
+  "serial": 2,
+  "issued": "2026-11-28T21:23:29Z",
+  "expires": "2026-12-28T21:23:29Z",
   "patch": 1,
   "rollout": 100,
   "title": {
-    "en": "Test patch, no visible effect",
-    "fr": "Correctif de test, sans effet visible"
+    "en": "Console: pages blank or loading forever",
+    "fr": "Console : pages blanches ou chargement sans fin"
   },
   "notes": {
-    "en": "No visible change.",
-    "fr": "Aucun changement visible."
+    "en": "The start page of the console of the 0.7.6 pointed to files that are not in the program. This patch replaces the start page (index.html) by the one that matches the program.",
+    "fr": "La page de démarrage de la console de la 0.7.6 pointait vers des fichiers absents du programme. Ce correctif remplace la page de démarrage (index.html) par celle qui correspond au programme."
   },
   "files": [
     {
-      "path": "console/patch-probe.txt",
-      "sha256": "d6f4ebe238395de06e7e7b6a6ece112813fac0916610837f680dcb537c359c18",
-      "size": 33
+      "path": "console/index.html",
+      "sha256": "af3b27fb4e262d78ed29435858eba68e3ac612082f25eaa144b4bba6da05410c",
+      "size": 7479
     }
   ]
 }

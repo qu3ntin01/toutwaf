@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr" dir="ltr" data-theme="aurora" data-mode="light">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#075aff" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="ToutWAF" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+		<link rel="mask-icon" href="/safari-pinned-tab.svg" color="#075aff" />
+		<link rel="manifest" href="/site.webmanifest" />
+		<noscript
+			><style>
+				.tw-boot {
+					display: none;
+				}
+			</style></noscript
+		>
+		<script>
+			// Paint the right look before the first frame: language/direction and the theme record mirrored by
+			// src/lib/theme/engine.ts in localStorage `tw.ui` (resolved mode, density, motion, accent variables).
+			// Plain, self-contained inline script (hashed by the server for the CSP).
+			(function () {
+				try {
+					var d = document.documentElement;
+					var l = localStorage.getItem('tw.lang') || 'fr';
+					d.lang = l;
+					d.dir = l === 'ar' ? 'rtl' : 'ltr';
+					var s = null;
+					try {
+						s = JSON.parse(localStorage.getItem('tw.ui'));
+					} catch (e) {}
+					var th = 'aurora';
+					var mo = 'light';
+					var rm = 'ld';
+					var vars = null;
+					if (s && typeof s === 'object') {
+						if (s.loader === 'off') d.dataset.loader = 'off';
+						th = s.theme || th;
+						// The mode is what the user (o) or the administrator (d) chose, else LIGHT: never the system scheme unless
+						// `auto` was chosen explicitly. A record written by an older build may mirror a resolved default
+						// (s.mode) that nobody chose; the engine (theme/engine.ts) recomputes from o/d, so the script does too.
+						// A record without o/d (very old format) keeps its own mode.
+						if (s.o || s.d) mo = (s.o && s.o.mode) || (s.d && s.d.mode) || mo;
+						else mo = s.mode || mo;
+						rm = s.rm || rm;
+						vars = s.vars;
+						if (s.density === 'compact') d.dataset.density = 'compact';
+						if (s.motion === 'reduce') d.dataset.motion = 'reduce';
+					} else {
+						var lt = localStorage.getItem('tw.theme');
+						if (localStorage.getItem('tw.glass') === '1') th = 'glass';
+						mo = lt === 'light' ? 'light' : lt === 'system' ? 'auto' : lt === 'dark' ? 'dark' : 'light';
+					}
+					var dark =
+						rm === 'd' ||
+						(rm === 'ld' &&
+							(mo === 'dark' || (mo !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
+					d.dataset.theme = th;
+					d.dataset.mode = dark ? 'dark' : 'light';
+					var v = vars && vars[dark ? 'dark' : 'light'];
+					if (v) for (var k in v) if (k.indexOf('--accent') === 0) d.style.setProperty(k, v[k]);
+				} catch (e) {}
+			})();
+		</script>
+		<link href="/_app/immutable/entry/start.CATj3dYv.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DGoPAeoe.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/tw1YL8fo.js" rel="modulepreload">
+		<link href="/_app/immutable/entry/app.CXmMjgGe.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DNfUmrV2.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DsnmJJEf.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/-YfSffFO.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DtMFKmCb.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/0.DAzx2dPP.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DEuGX7KB.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BtXqWm7T.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DL6pZe2Y.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CEziy2Am.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BPhr6T0x.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CgHnTKtT.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BzZu7Bmq.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/C5m1lwMf.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CaqdSxft.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/D30JtT7u.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BOeActzD.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/qOglnlGp.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CvJUQd7n.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/D2my8w1f.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/g7auaCzg.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BP24V-43.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/1WmI_H5x.js" rel="modulepreload">
+		
+		<link href="/_app/immutable/assets/0.ByFyVRxy.css" rel="stylesheet">
+	</head>
+	<body data-sveltekit-preload-data="hover" aria-busy="true">
+		<div id="tw-boot" class="tw-boot" role="status" aria-live="polite" aria-atomic="true">
+			<div class="tw-loader">
+				<svg
+					class="tw-logo tw-logo--busy tw-loader__logo"
+					viewBox="0 0 400 400"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<g class="tw-mark">
+						<path
+							class="lt"
+							d="M110 28H290C337 28 376 65 376 104V132L242 103V177C226 142 174 142 158 177V103L24 132V104C24 65 63 28 110 28Z"
+						/>
+						<path
+							class="lw"
+							d="M24 154L94 136V318L200 253L306 318V136L376 154V280C376 325 358 348 328 365L300 380L200 322L100 380L72 365C42 348 24 325 24 280Z"
+						/>
+						<path class="lk" d="M186 202A22 22 0 1 1 214 202L224 239H176Z" />
+					</g>
+				</svg>
+				<div class="tw-loader__track" aria-hidden="true"></div>
+				<p class="tw-loader__label" id="tw-boot-label">Chargement de ToutWAF…</p>
+			</div>
+		</div>
+		<script>
+			// Boot veil: gone at once when the loading animation is off; otherwise the label in the language of the console
+			// (the catalogs are not loaded yet) and a safety net that reveals the page after 12 s whatever happens.
+			(function () {
+				var d = document;
+				var b = d.getElementById('tw-boot');
+				if (!b) return;
+				if (d.documentElement.dataset.loader === 'off') {
+					b.remove();
+					d.body.removeAttribute('aria-busy');
+					return;
+				}
+				var L = {
+					fr: 'Chargement de ToutWAF…',
+					en: 'Loading ToutWAF…',
+					es: 'Cargando ToutWAF…',
+					de: 'ToutWAF wird geladen …',
+					it: 'Caricamento di ToutWAF…',
+					pt: 'A carregar o ToutWAF…',
+					nl: 'ToutWAF wordt geladen…',
+					ru: 'Загрузка ToutWAF…',
+					zh: '正在加载 ToutWAF…',
+					ar: 'جارٍ تحميل ToutWAF…'
+				};
+				var p = d.getElementById('tw-boot-label');
+				if (p) p.textContent = L[d.documentElement.lang] || L.en;
+				setTimeout(function () {
+					var e = d.getElementById('tw-boot');
+					if (e) {
+						e.remove();
+						d.body.removeAttribute('aria-busy');
+					}
+				}, 12000);
+			})();
+		</script>
+		<div style="display: contents">
+			<script>
+				{
+					__sveltekit_cfjpgy = {
+						base: ""
+					};
+
+					const element = document.currentScript.parentElement;
+
+					Promise.all([
+						import("/_app/immutable/entry/start.CATj3dYv.js"),
+						import("/_app/immutable/entry/app.CXmMjgGe.js")
+					]).then(([kit, app]) => {
+						kit.start(app, element);
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>
