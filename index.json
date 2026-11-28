@@ -1,0 +1,28 @@
+{
+  "type": "toutwaf-patch-index",
+  "format": 1,
+  "version": "0.7.5",
+  "builds": [
+    "0c2cf2342ecc"
+  ],
+  "serial": 1,
+  "issued": "2026-11-28T08:38:47Z",
+  "expires": "2026-12-28T08:38:47Z",
+  "patch": 1,
+  "rollout": 100,
+  "title": {
+    "en": "Test patch, no visible effect",
+    "fr": "Correctif de test, sans effet visible"
+  },
+  "notes": {
+    "en": "No visible change.",
+    "fr": "Aucun changement visible."
+  },
+  "files": [
+    {
+      "path": "console/patch-probe.txt",
+      "sha256": "d6f4ebe238395de06e7e7b6a6ece112813fac0916610837f680dcb537c359c18",
+      "size": 33
+    }
+  ]
+}
