@@ -1,113 +1,59 @@
 #!/usr/bin/env bash
-# ToutWAF installer for Linux x86_64 or arm64 with systemd: Red Hat family (Alma, Rocky, RHEL, CentOS Stream, Oracle, Fedora), Amazon Linux 2023, Debian family
-# (Debian 11+, Ubuntu 20.04+, Mint, ...; arm64 with a 64-bit OS, e.g. Raspberry Pi OS 64-bit, emulation-tested only), SUSE (Leap 15.6+/16, Tumbleweed, SLES), Arch family. Full list + status: docs/install/platforms.md
-# (generated from deploy/platforms.json). The system is checked BEFORE anything is changed: --check-compat, --skip-os-check.
-#
-#   curl -fsSL https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh | sudo bash
-#       -> interactive menu (reads the keyboard from /dev/tty, so it works when piped)
-#   curl -fsSL <url> | sudo bash -s -- --install --yes --public-host example.com
-#       -> unattended "direct" install (see --help for every option)
-#
-# What it does (idempotent: re-run to upgrade, existing configuration is never overwritten):
-#   * installs toutwaf-dp (data plane) and/or toutwaf-cp + toutwafctl (control plane) from a signed release
-#     verifying SHA-256 and the Ed25519 signature (built-in trust anchor)
-#   * creates the unprivileged `toutwaf` system user and one installation home, /var/toutwaf by default (bin/ conf/ data/ logs/; --home DIR);
-#     an installation made before this layout keeps /etc/toutwaf, /var/lib/toutwaf, /var/log/toutwaf and is never moved
-#   * installs hardened systemd units (NoNewPrivileges, ProtectSystem=strict, seccomp SystemCallFilter, ...)
-#   * grants CAP_NET_BIND_SERVICE (ambient + setcap) so ports 80/443 work without root
-#   * opens the firewall by default when firewalld or ufw is active (80/443 + console port; --console-from, --no-firewall), labels files for SELinux, installs logrotate + sysctl tuning
-#   * prepares the panel (`toutwaf-cp bootstrap`) and prints the panel links, the one-time setup link and the ports to open
-#   * upgrades with automatic rollback when the new version fails its health check
-#
-# A node reached through a WireGuard tunnel to the main ToutWAF is NOT installed with this script by hand: the console (VPN > Add a WAF node) serves
-# a node installer (node-install.sh / node-install.ps1) that sets the tunnel up, then runs THIS script with `--component dp --cp-url <control plane in
-# the tunnel> --enroll-token <one-time token> --no-firewall` (it opens the ports itself, according to the traffic mode). See docs/vpn/noeuds-waf.md.
 set -Eeuo pipefail
 IFS=$'\n\t'
-umask 022      # files we create must not inherit a permissive/odd caller umask (secrets are chmod-ed explicitly)
+umask 022
 
 INSTALLER_VERSION="2"
-REPO="${TOUTWAF_REPO:-qu3ntin01/toutwaf}"                  # public binaries-only repository (see deploy/RELEASE-LAYOUT.md)
-DEFAULT_CHANNEL="stable"                                   # the copy of this script published on the dev branch has: DEFAULT_CHANNEL="dev"
+REPO="${TOUTWAF_REPO:-qu3ntin01/toutwaf}"
+DEFAULT_CHANNEL="stable"
 VERSION="${TOUTWAF_VERSION:-latest}"
-COMPONENT="${TOUTWAF_COMPONENT:-all}"          # dp | cp | all
-# Layout: one installation HOME (default /var/toutwaf) holding bin/ conf/ data/ logs/. An existing installation keeps its own paths
-# (the legacy /usr/local/bin + /etc/toutwaf + /var/lib/toutwaf + /var/log/toutwaf, or any HOME chosen earlier): see resolve_layout.
+COMPONENT="${TOUTWAF_COMPONENT:-all}"
 HOME_DIR="${TOUTWAF_HOME:-}"; HOME_EXPLICIT=0; [ -z "$HOME_DIR" ] || HOME_EXPLICIT=1
 BIN_EXPLICIT=0; [ -z "${TOUTWAF_BIN_DIR:-}" ] || BIN_EXPLICIT=1
-LAYOUT=""; LAYOUT_NOTE=""                       # home | existing
+LAYOUT=""; LAYOUT_NOTE=""
 BIN_DIR="${TOUTWAF_BIN_DIR:-/usr/local/bin}"
 CONF_DIR="/etc/toutwaf"
 DATA_DIR="/var/lib/toutwaf"
 LOG_DIR="/var/log/toutwaf"
 SVC_USER="toutwaf"
-DESTDIR="${DESTDIR:-}"                          # staging root (packaging / tests): no system changes at all
-BASE_URL="${TOUTWAF_BASE_URL:-}"                # mirror, default: the project's own GitLab, GitHub as a fallback
-# Where releases are read: the project's own GitLab first (public project, raw files), the GitHub copy of the same signed channel when it is unreachable.
-# Release archives stay verified by the signature key of this installer, whichever source served them. TOUTWAF_REPO (another GitHub repository) disables both.
+DESTDIR="${DESTDIR:-}"
+BASE_URL="${TOUTWAF_BASE_URL:-}"
 SRC_PRIMARY="${TOUTWAF_SRC_PRIMARY:-https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw}"; SRC_FALLBACK="https://raw.githubusercontent.com/$REPO"; SRC_ROOT=""
 if [ -n "${TOUTWAF_REPO:-}" ]; then SRC_PRIMARY="$SRC_FALLBACK"; SRC_FALLBACK=""; fi
-CP_BIN="${TOUTWAF_CP_BIN:-}"                    # override of the toutwaf-cp used for `bootstrap` (tests)
-TARBALL=""                                      # local tarball instead of download
+CP_BIN="${TOUTWAF_CP_BIN:-}"
+TARBALL=""
 CP_URL=""; NODE_TOKEN=""; ENROLL_TOKEN=""; NODE_GROUP=""; CP_CA=""
-CLOUD_URL=""; CLOUD_PINS=""; CLOUD_CA=""; CLOUD_ENROL_TOKEN=""   # ToutWAF Cloud: the node connects OUTBOUND to the hosted control plane (toutwaf-cloudlink)
+CLOUD_URL=""; CLOUD_PINS=""; CLOUD_CA=""; CLOUD_ENROL_TOKEN=""
 CLOUDLINK_PORT=9544
 CP_PORT=9443; HTTP_PORT=80; HTTPS_PORT=443; PUBLIC_HOST=""; PRIVATE_HOST=""; CHANNEL="${TOUTWAF_CHANNEL:-}"
-HTTP3="${TOUTWAF_HTTP3:-}"                      # "" = keep what toutwaf-dp.yaml says (default OFF); 1 = --http3 (HTTP/3 over UDP, opens UDP on the HTTPS port); 0 = --no-http3
+HTTP3="${TOUTWAF_HTTP3:-}"
 case "$HTTP3" in 1|true|yes|on) HTTP3=1;; 0|false|no|off) HTTP3=0;; *) HTTP3="";; esac
-# The authoritative DNS server of the console (port 53, docs/design/dns-autoritatif.md): "" = keep what the installation says (default OFF: nothing changes
-# for an existing or unattended installation); 1 = --dns-server (the cp unit may bind port 53 without root, the systemd-resolved stub is freed when it is the only
-# thing in the way, port 53 is opened in firewalld / ufw); 0 = --no-dns-server (what this installer did for it is undone). The role itself is given in the console.
 DNS_SERVER="${TOUTWAF_DNS_SERVER:-}"; DNS_FREE=1
 case "$DNS_SERVER" in 1|true|yes|on) DNS_SERVER=1;; 0|false|no|off) DNS_SERVER=0;; *) DNS_SERVER="";; esac
-OPEN_FW=""                                      # "" = default: open what is needed when firewalld / ufw is active; 1 = same, explicit; 0 = never touch the firewall
-CONSOLE_FROM=""                                 # restrict the console port to this address / CIDR ("" = reachable from anywhere)
-# The firewall MODULE (ToutWAF manages this machine's nftables rules) is NOT the system-firewall option above (OPEN_FW opens the ports ToutWAF needs
-# in firewalld / ufw). "" = not decided (asked in the interactive mode, default NO); 1 = switch the module on at the end of the installation
-# (no rule is applied: every change goes through the trial with automatic rollback in the console); 0 = explicitly not.
+OPEN_FW=""
+CONSOLE_FROM=""
 FW_MODULE=""; case "${TOUTWAF_WITH_FIREWALL:-}" in 1|yes|true|on) FW_MODULE=1;; 0|no|false|off) FW_MODULE=0;; esac
-# The ToutWAF Backup client (the program that backs this machine up to a ToutWAF Backup server, see docs/backup/toutwaf-backup.md): installed only on request,
-# from the release channel of that product, after the Ed25519 signature of its SHA256SUMS and the SHA-256 of the archive have been verified. The public
-# key is the release key of the publisher (the one the products of this repository are signed with), built in as the default; another key can be given with
-# --backup-client-pubkey, TOUTWAF_BACKUP_PUBKEY or $CONF_DIR/backup-release.pub. The client comes from the `toutwaf-backup` branch of the public repository.
 BACKUP_CLIENT=""; case "${TOUTWAF_WITH_BACKUP_CLIENT:-}" in 1|yes|true|on) BACKUP_CLIENT=1;; esac
 BACKUP_CLIENT_BASE="${TOUTWAF_BACKUP_BASE_URL:-https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/toutwaf-backup}"
 BACKUP_CLIENT_PUBKEY="${TOUTWAF_BACKUP_PUBKEY:-gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=}"; BACKUP_CLIENT_VERSION=""; BACKUP_CLIENT_RESULT=""
-# Telemetry to the publisher space is OPT-IN (owner decision of 2026-11-20, GDPR: consent before any sending): a new installation sends NOTHING until
-# an administrator accepts it (unchecked box in the first-run wizard of the console, or Settings > Privacy and telemetry). --no-telemetry or
-# TOUTWAF_TELEMETRY=0 writes "enabled: false" (zero telemetry, the console shows it); --telemetry or TOUTWAF_TELEMETRY=1 writes "enabled: true",
-# the consent of whoever runs the installer; without either, the key is NOT written and the answer is asked in the console.
 NO_TELEMETRY=0; TELEMETRY_OPTIN=0
 case "$(printf '%s' "${TOUTWAF_TELEMETRY:-}" | tr 'A-Z' 'a-z')" in 0|false|off|no|none|zero) NO_TELEMETRY=1;; 1|true|on|yes) TELEMETRY_OPTIN=1;; esac
-# The database (--db): empty = ask in the interactive mode; SQLite (unchanged behaviour) otherwise. See the db-setup block.
-# common licence (ToutPanel + ToutWAF): address of the licence site and its pinned public key(s), written to the configuration before the first start
 LICENCE_API_URL="${TOUTWAF_LICENCE_API_URL:-}"; LICENCE_PINS=""; LICENCE_PIN_FILE="${TOUTWAF_LICENCE_PIN_FILE:-}"; LICENCE_PINNED=""
 DB_ENGINE="${TOUTWAF_DB:-}"; DB_DSN="${TOUTWAF_DB_DSN:-}"; DB_DSN_FILE="${TOUTWAF_DB_DSN_FILE:-}"; DB_LOCAL=""; case "${TOUTWAF_DB_INSTALL_LOCAL:-}" in 1|yes|true|on) DB_LOCAL=1;; esac
 DB_HOST=""; DB_PORT=""; DB_NAME="toutwaf"; DB_USER="toutwaf"; DB_PASSWORD_FILE="${TOUTWAF_DB_PASSWORD_FILE:-}"; DB_TLS_MODE=""; DB_CA=""
 DB_ADMIN_DSN_FILE=""; DB_BACKUP_TIMER=1; DB_SERVER_LOCAL=0; DB_RESULT=""; DB_SECRET_WRITTEN=0; DB_ASKED=0; DB_SCHEMA_LINE=""; DB_BACKUP_SCHEDULED=0
 OPEN_CP_PORT=0; NO_SELINUX=0; case "${TOUTWAF_NO_SELINUX:-}" in 1|yes|true|on) NO_SELINUX=1;; esac; NO_SYSCTL=0; NO_START=0; NO_ENABLE=0; FORCE=0; DRY_RUN=0; ASSUME_YES=0
 QUIET=0; NO_COLOR_FLAG=0; ACCEPT_DEFAULTS=0
-CHECK_COMPAT=0                                  # --check-compat: print the compatibility verdict, change nothing (exit 0 compatible, 3 not)
-# THE ANTIVIRUS SWITCH (ToutWAF Antivirus, Horizon). 0 in version 0.5.7 (owner's decision of 2026-11-14: disabled everywhere, to be reworked): the installer does not look for the
-# antivirus programs (av-dist/toutwaf-av-*), does not create <data>/av-dist, ignores them when an extras file happens to carry them, and never fails without them. Set it to 1 (with
-# controlplane/internal/avoffer, publisher/internal/pipeline/avoffer.go, docs/ANTIVIRUS-RETRAIT.md "2026-11-14") to bring them back; nothing else has to change.
+CHECK_COMPAT=0
 AV_OFFERED=0
-extras_key() { if [ "$AV_OFFERED" = 1 ]; then printf '%s' "$1"; else printf '%s_noav' "$1"; fi; }   # the message of the extras: with the antivirus, or the Windows agent only
-# The extras of a release (deploy/RELEASE-LAYOUT.md, "Extras"): the host agent for Windows (and, while AV_OFFERED=1, the antivirus programs), a second asset next to the archive of the platform.
-# --no-extras (or TOUTWAF_NO_EXTRAS=1) leaves them out; --extras FILE (repeatable, or TOUTWAF_EXTRAS=FILE:FILE) installs them from local files (offline).
+extras_key() { if [ "$AV_OFFERED" = 1 ]; then printf '%s' "$1"; else printf '%s_noav' "$1"; fi; }
 NO_EXTRAS=0; case "${TOUTWAF_NO_EXTRAS:-}" in 1|yes|true|on) NO_EXTRAS=1;; esac
-# The ToutWAF agent of a WAF node (owner decision, 0.7.4: every node must be eligible to the DNS role, whose server lives in the agent): a node that
-# reports to a console gets the agent too, enrolled with the trust the node already has (node_agent_step). --no-agent (or TOUTWAF_NO_AGENT=1) refuses
-# it, and the refusal is remembered for the updates (NO_AGENT=1 in installer.conf); --agent takes the refusal back.
 NO_AGENT=0; case "${TOUTWAF_NO_AGENT:-}" in 1|yes|true|on) NO_AGENT=1;; esac
 WITH_AGENT=0
 EXTRAS_LOCAL="${TOUTWAF_EXTRAS:-}"; EXTRAS_DIR=""; EXTRAS_RESULT=""; EXTRAS_COUNT=0; EXTRAS_VERSION=""; EXTRAS_BUILD=""; SIG_OK_FOR=""
 ACTION=""; PURGE=0; LANG_CODE="${TOUTWAF_LANG:-}"; NARGS=$#
 
-# ------------------------------------------------------------------------------------------------ message catalog
-# 10 languages (en fr es de it pt nl ru zh ar). Generated: edit deploy/tools/gen-installer-i18n.py, not these lines.
 read_catalog() { cat <<'TW_CATALOG'
-# BEGIN CATALOG (generated by tools/gen-installer-i18n.py)
 en|tagline|Web application & API protection
 fr|tagline|Protection des applications web et des API
 es|tagline|Protección de aplicaciones web y API
@@ -4028,25 +3974,18 @@ nl|af_a_slow|%s s langer gewacht
 ru|af_a_slow|ожидание продлено на %s с
 zh|af_a_slow|多等待了 %s 秒
 ar|af_a_slow|تم الانتظار %s ثانية إضافية
-# END CATALOG
 TW_CATALOG
 }
 CATALOG="$(read_catalog)"
 
-# t KEY [args...]: localized text with printf-style %s placeholders (falls back to English, then to the key)
 t() {
   local key="$1" line fmt; shift
   line="$(printf '%s\n' "$CATALOG" | grep -m1 "^${LANG_CODE:-en}|$key|" || true)"
   [ -n "$line" ] || line="$(printf '%s\n' "$CATALOG" | grep -m1 "^en|$key|" || true)"
   fmt="${line#*|*|}"; [ -n "$line" ] || fmt="$key"
-  # shellcheck disable=SC2059
   printf -- "$fmt" "$@"
 }
 
-# ------------------------------------------------------------------------------------------------ platform data
-# Distributions, versions and their status come from deploy/platforms.json (single source of truth, also rendered to
-# docs/install/platforms.md). Generated: edit deploy/platforms.json and run deploy/tools/gen-platforms.py, not these lines.
-# BEGIN PLATFORMS (generated by tools/gen-platforms.py)
 read_platforms() { cat <<'TW_PLATFORMS'
 req|glibc|2.28
 req|systemd|239
@@ -4212,17 +4151,13 @@ distro|nixos|-|NixOS|-|major|-
 ver|nixos|*|unsupported|layout|-|-
 TW_PLATFORMS
 }
-# END PLATFORMS
 PLATFORMS="$(read_platforms)"
 
-# ------------------------------------------------------------------------------------------------ UI helpers
 UI_COLOR=0; UI_UTF=0; UI_TRUECOLOR=0; BANNER_DONE=0
 SPIN_PID=""; LOG=""; CUR_STEP=""; WARNINGS=()
-# TMP is the work directory that `cleanup` (EXIT trap, below) removes with rm -rf: it is ours only once mktemp made it. Never take it from the environment
-# (TMP=/tmp, TMP=/home/me/data are common): an early exit (--help, an unknown option, --check-compat, a refusal) would remove that directory as root.
 TMP=""
 R=""; B=""; D=""; RED=""; GRN=""; YLW=""; ACC=""; VIO=""
-exec 3>&2                                       # original stderr (die/warn must stay visible while steps are redirected)
+exec 3>&2
 
 detect_ui() {
   if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] && [ "$NO_COLOR_FLAG" = 0 ]; then UI_COLOR=1; fi
@@ -4240,13 +4175,11 @@ detect_ui() {
     OKM="[ok]"; ERM="[x]"; WRM="[!]"; BUL="*"; H="-"; V="|"; TL="+"; BL="+"; ARW=">"
     SPIN_FRAMES=('|' '/' '-' '\')
   fi
-  # accents and non-Latin scripts need a UTF-8 terminal: otherwise fall back to English
   if [ "$UI_UTF" = 0 ] && [ "${LANG_CODE:-en}" != en ]; then LANG_CODE=en; fi
   return 0
 }
 
 detect_lang() {
-  # order: --fr / --lang fr, then TOUTWAF_LANG, then the system language (LANG), then English
   if [ -z "$LANG_CODE" ]; then
     local l="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"; LANG_CODE="${l%%[_.@-]*}"
   fi
@@ -4254,7 +4187,7 @@ detect_lang() {
 }
 
 paint() { printf '%s%s%s' "$1" "$2" "$R"; }
-say()  { local IFS=' '; if [ "$QUIET" = 0 ]; then printf '%s\n' "$*"; fi; return 0; }   # ("$*" joins on the first character of IFS: a newline in this script, hence the local IFS)
+say()  { local IFS=' '; if [ "$QUIET" = 0 ]; then printf '%s\n' "$*"; fi; return 0; }
 rule() { local n="${1:-60}" i s=""; for ((i = 0; i < n; i++)); do s+="$H"; done; printf '%s' "$s"; }
 
 banner() {
@@ -4281,19 +4214,18 @@ banner() {
   echo
   pal=(27 33 69 105 141 135)
   for row in "${rows[@]}"; do
-    # a UTF-8 terminal with a locale bash does not have counts bytes, not characters: no per-character gradient then
     if [ "$UI_COLOR" = 1 ] && [ "$UI_UTF" = 1 ] && [ "${#row}" -eq "$(printf '%s' "$row" | wc -c)" ]; then printf '  %s%s%s\n' "$VIO" "$row" "$R"
     elif [ "$UI_COLOR" = 1 ]; then
       w=${#row}; out="  "; lastidx=""
       for ((i = 0; i < w; i++)); do
         ch="${row:i:1}"
         if [ "$ch" = " " ]; then out+=" "; continue; fi
-        if [ "$UI_TRUECOLOR" = 1 ]; then   # blue (59,130,246) -> violet (139,92,246)
+        if [ "$UI_TRUECOLOR" = 1 ]; then
           r=$((59 + (139 - 59) * i / w)); g=$((130 + (92 - 130) * i / w)); b=246
           printf -v idx '\033[38;2;%d;%d;%dm' "$r" "$g" "$b"
         else
           printf -v idx '\033[38;5;%dm' "${pal[$((i * 6 / w))]}"
-          if [ "$idx" = "$lastidx" ]; then idx=""; else lastidx="$idx"; fi    # emit a colour code only when it changes
+          if [ "$idx" = "$lastidx" ]; then idx=""; else lastidx="$idx"; fi
         fi
         out+="$idx$ch"
       done
@@ -4310,9 +4242,7 @@ box_line()   { [ "$QUIET" = 1 ] || printf '%s%s%s %s\n' "$ACC" "$V" "$R" "$1"; }
 box_bottom() { [ "$QUIET" = 1 ] || printf '%s%s%s%s\n' "$ACC" "$BL" "$(rule $((FRAME_W - 1)))" "$R"; }
 
 log()  { local IFS=' '; printf '%s\n' "$*" >>"${LOG:-/dev/null}" 2>/dev/null || true; return 0; }
-# progress: when the control plane's update helper runs us (TOUTWAF_PROGRESS_FILE), every step is appended there for the console
 progress() { local IFS=' '; if [ -n "${TOUTWAF_PROGRESS_FILE:-}" ]; then printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >>"$TOUTWAF_PROGRESS_FILE" 2>/dev/null || true; fi; return 0; }
-# info: detail line; shown on plain (non-TTY / --no-color) output, kept in the log only while a spinner runs
 info() {
   local IFS=' '
   log "$*"
@@ -4326,26 +4256,23 @@ warn() {
   return 0
 }
 spin_kill() { if [ -n "$SPIN_PID" ]; then kill "$SPIN_PID" 2>/dev/null || true; wait "$SPIN_PID" 2>/dev/null || true; SPIN_PID=""; printf '\r\033[K'; fi; return 0; }
-fail_report() {   # message
+fail_report() {
   progress "ERROR $1${2:+ ($2)}"
   spin_kill
   [ "$UI_COLOR" = 1 ] && printf '\033[?25h'
   printf '%s%s %s%s%s\n' "$RED" "$ERM" "$1" "$R" "${2:+ ($2)}" >&3
   if [ -n "$LOG" ] && [ -s "$LOG" ]; then tail -n 15 "$LOG" | sed 's/^/    /' >&3; printf '    %s\n' "$(t log_hint "$LOG")" >&3; fi
-  if declare -F autofix_report_tail >/dev/null 2>&1; then autofix_report_tail || true; fi   # the corrections tried and the diagnostic to send (autofix block)
+  if declare -F autofix_report_tail >/dev/null 2>&1; then autofix_report_tail || true; fi
 }
-die() { local _m; _m="$(IFS=' '; printf '%s' "$*")"; if declare -F autofix_failure >/dev/null 2>&1; then autofix_failure "$_m" || true; fi; fail_report "$_m"; exit 1; }   # (the report itself keeps the strict IFS)
-# jn ARGS...: the words joined with a blank ("${arr[*]}" would join them with a newline under the IFS of this script)
+die() { local _m; _m="$(IFS=' '; printf '%s' "$*")"; if declare -F autofix_failure >/dev/null 2>&1; then autofix_failure "$_m" || true; fi; fail_report "$_m"; exit 1; }
 jn() { local IFS=' '; printf '%s' "$*"; }
 on_err() { local rc=$?; trap - ERR; if declare -F autofix_failure >/dev/null 2>&1; then autofix_failure "${CUR_STEP:-$(t failed)} rc=$rc" || true; fi; fail_report "${CUR_STEP:-$(t failed)}" "$(t failed) rc=$rc"; exit "$rc"; }
 cleanup() {
-  # the spinner runs in a background subshell that may inherit this EXIT trap: only the main shell may clean up
   [ "${BASHPID:-$$}" = "$$" ] || return 0
   spin_kill; [ -n "${TMP:-}" ] && rm -rf "$TMP"; [ "$UI_COLOR" = 1 ] && printf '\033[?25h'; return 0; }
 trap cleanup EXIT
 trap on_err ERR
 
-# step "message" cmd args...: spinner (TTY) or bullet, output of the command goes to the log; a failure aborts (ERR trap)
 step() {
   CUR_STEP="$1"; shift; progress "$CUR_STEP"
   if [ "$DRY_RUN" = 1 ]; then printf '  %s %s\n' "$BUL" "$CUR_STEP"; "$@"; return 0; fi
@@ -4364,24 +4291,18 @@ step() {
 
 run()  { if [ "$DRY_RUN" = 1 ]; then local IFS=' '; printf '%s[dry-run]%s %s\n' "$D" "$R" "$*"; else "$@" </dev/null; fi; }
 have() { command -v "$1" >/dev/null 2>&1; }
-# firewalld_running: true only when the daemon is really up. "firewall-cmd --state" alone is not a safe probe: with firewalld installed but stopped it
-# triggers D-Bus activation (starts the daemon as a side effect, or blocks ~50 s when it cannot start, e.g. in a container)
 firewalld_running() {
   have firewall-cmd || return 1
   if [ -d /run/systemd/system ] && have systemctl; then systemctl is-active --quiet firewalld 2>/dev/null || return 1
   elif have pgrep; then pgrep -x firewalld >/dev/null 2>&1 || return 1; fi
   if have timeout; then timeout 20 firewall-cmd --state >/dev/null 2>&1; else firewall-cmd --state >/dev/null 2>&1; fi
 }
-p()    { printf '%s%s' "$DESTDIR" "$1"; }       # path inside DESTDIR
-same_file() { [ -f "$1" ] && [ -f "$2" ] && [ "$(sha256sum <"$1" | cut -d' ' -f1)" = "$(sha256sum <"$2" | cut -d' ' -f1)" ]; }   # cmp(1) (diffutils) is absent on minimal images
-fqdn() { hostname -f 2>/dev/null || hostname 2>/dev/null || uname -n 2>/dev/null || echo localhost; }   # hostname(1) is absent on minimal images
+p()    { printf '%s%s' "$DESTDIR" "$1"; }
+same_file() { [ -f "$1" ] && [ -f "$2" ] && [ "$(sha256sum <"$1" | cut -d' ' -f1)" = "$(sha256sum <"$2" | cut -d' ' -f1)" ]; }
+fqdn() { hostname -f 2>/dev/null || hostname 2>/dev/null || uname -n 2>/dev/null || echo localhost; }
 port_listening() { (exec 4<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
-# ------------------------------------------------------------------------------------------------ compatibility check
-# Pre-flight verdict, computed before anything is changed (install / update / --dry-run / --check-compat).
-# The pre-flight runs BEFORE the prerequisites are installed and must work on a bare image: bash + coreutils + grep + sed only (no awk).
-pf_lines() { local l; while IFS= read -r l; do case "$l" in "$1|"*) printf '%s\n' "$l";; esac; done <<<"$PLATFORMS"; }   # every line of one kind
-# pf_get KIND MATCHCOL MATCHVALUE OUTCOL: field OUTCOL of the first KIND line whose field MATCHCOL equals MATCHVALUE ("kind" is field 0)
+pf_lines() { local l; while IFS= read -r l; do case "$l" in "$1|"*) printf '%s\n' "$l";; esac; done <<<"$PLATFORMS"; }
 pf_get() {
   local l pa
   while IFS= read -r l; do
@@ -4390,15 +4311,14 @@ pf_get() {
   return 0
 }
 pf_req() { pf_get req 1 "$1" 2; }
-pf_fam() { pf_get family 1 "$1" "$2"; }                                       # pf_fam FAMILY COL: 2 name, 3 package manager, 4 firewall, 5 MAC (fields counted from 0 = "family")
-pf_pkg() {                                                                    # pf_pkg FAMILY LOGICAL-NAME -> package name ("-" = none)
+pf_fam() { pf_get family 1 "$1" "$2"; }
+pf_pkg() {
   local l pa
   while IFS= read -r l; do
     case "$l" in "pkg|$1|$2|"*) IFS='|' read -r -a pa <<<"$l"; printf '%s' "${pa[3]}"; return 0;; esac
   done <<<"$PLATFORMS"
   return 0
 }
-# vcmp A B: -1 / 0 / 1 for dotted numeric versions (non-numeric characters are ignored)
 vcmp() {
   local IFS=. va=() vb=() i x y
   read -ra va <<<"$1"; read -ra vb <<<"$2"
@@ -4420,7 +4340,6 @@ compat_eval() {
   local IFS=' ' line l id al fam name min key flags ver wild entry k max st code tok v1 s1 c1
   local aid ast archok un m gl sv kv ub pim
   CP_REASONS=(); CP_NOTES=(); CP_STATUS=expected; CP_FAMILY=""; CP_NAME="${OS_NAME:-$OS_ID}"; CP_LABEL="$CP_NAME"
-  # ---- distribution and version
   if [ "$OS_RELEASE_MISSING" = 1 ]; then
     CP_STATUS=unsupported; cp_reason cp_r_noosr
   else
@@ -4434,17 +4353,16 @@ compat_eval() {
       case ",$flags," in *,derived,*) CP_LABEL="${OS_NAME:-$name}";; *,rolling,*) CP_LABEL="$name";; esac
       st=""; code="-"; wild=0; entry=0; max=""; k=""; tx="-"; tl="-"
       case "$key" in minor) k="$(printf '%s' "$ver" | cut -d. -f1-2)";; *) k="${ver%%.*}";; esac
-      while IFS= read -r l; do                                  # the version lines of this distribution
+      while IFS= read -r l; do
         case "$l" in "ver|$id|"*) ;; *) continue;; esac
         IFS='|' read -r _ _ v1 s1 c1 x1 l1 <<<"$l"
         if [ "$v1" = "*" ]; then st="$s1"; code="$c1"; wild=1
         elif [ -n "$ver" ] && [ "$v1" = "$k" ]; then st="$s1"; code="$c1"; entry=1; tx="${x1:--}"; tl="${l1:--}"; fi
         if [ "$s1" != unsupported ] && [ "$v1" != "*" ] && { [ -z "$max" ] || vlt "$max" "$v1"; }; then max="$v1"; fi
       done <<<"$PLATFORMS"
-      if [ "$wild" = 1 ]; then :                                 # derived / rolling / one status for every version
+      if [ "$wild" = 1 ]; then :
       elif [ -z "$ver" ]; then st=expected; cp_note cp_w_nover "$name"
       elif [ "$entry" = 1 ]; then
-        # one version of this major branch ran (a derivative: tested_exact): another version of the branch is told so, honestly, and goes on
         if [ "$st" = tested ] && [ "$tx" != "-" ] && [ "$ver" != "$tx" ]; then st=branch; CP_TESTED_ON="$tl"; fi
       elif [ "$min" != "-" ] && vlt "$k" "$min"; then st=unsupported; code=old
       else
@@ -4465,7 +4383,6 @@ compat_eval() {
         esac
       else CP_STATUS="$st"; fi
     else
-      # unknown identifier: a known family in ID_LIKE is enough (derivative), otherwise refuse
       fam=""
       for tok in $OS_LIKE; do
         fam="$(pf_get like 2 "$tok" 1)"; [ -z "$fam" ] || break
@@ -4474,7 +4391,6 @@ compat_eval() {
       else CP_STATUS=unsupported; cp_reason cp_r_unknown "$OS_ID" "$OS_LIKE"; fi
     fi
   fi
-  # ---- architecture
   m="${TEST_ARCH:-$(uname -m)}"; CP_ARCHRAW="$m"; ARCH="$m"
   ast=unknown; archok=""
   while IFS= read -r l; do
@@ -4483,17 +4399,16 @@ compat_eval() {
     [ "$s1" != supported ] || archok="$archok${archok:+ }$aid"
     case " $un " in *" $m "*) ARCH="$aid"; ast="$s1";; esac
   done <<<"$PLATFORMS"
-  if [ "$ARCH" = arm32 ]; then cp_reason cp_r_arm32; CP_HARD=1                       # no binary exists: --skip-os-check cannot help
+  if [ "$ARCH" = arm32 ]; then cp_reason cp_r_arm32; CP_HARD=1
   elif [ "$ast" != supported ]; then cp_reason cp_r_arch "$m" "$archok"
-  elif [ "$ARCH" = arm64 ]; then                                                  # a 64-bit kernel can run a 32-bit userland (32-bit Raspberry Pi OS on a Pi 4 / 5)
+  elif [ "$ARCH" = arm64 ]; then
     ub="${TEST_USERLAND_BITS:-$(getconf LONG_BIT 2>/dev/null || true)}"
     if [ -z "$ub" ] && have dpkg; then case "$(dpkg --print-architecture 2>/dev/null || true)" in armhf|armel) ub=32;; esac; fi
     if [ "$ub" = 32 ]; then cp_reason cp_r_arm_userland32; CP_HARD=1; fi
     pim=""; if [ -r "${TEST_DT_MODEL:-/proc/device-tree/model}" ]; then pim="$(tr -d '\0' <"${TEST_DT_MODEL:-/proc/device-tree/model}" 2>/dev/null || true)"; fi
-    case "$CP_STATUS" in tested|branch) CP_STATUS=expected;; esac        # arm64 is only emulation-tested: never "tested"
+    case "$CP_STATUS" in tested|branch) CP_STATUS=expected;; esac
     case "$pim" in "Raspberry Pi"*) cp_note cp_w_pi;; esac
   fi
-  # ---- glibc
   gl="${TEST_GLIBC:-}"
   if [ -z "$gl" ]; then
     gl="$(getconf GNU_LIBC_VERSION 2>/dev/null || true)"; case "$gl" in glibc\ *) gl="${gl#glibc }";; *) gl="";; esac
@@ -4507,9 +4422,8 @@ compat_eval() {
     CP_GLIBC="$gl"
     if vlt "$gl" "$(pf_req glibc)"; then cp_reason cp_r_glibc "$gl" "$(pf_req glibc)"; fi
   else cp_note cp_w_glibc; fi
-  # ---- systemd (running as init, version)
   sv="${TEST_SYSTEMD:-}"
-  if [ "$STAGING" = 1 ] && [ -z "$sv" ]; then sv="?"            # staging (--destdir) does not use the running systemd
+  if [ "$STAGING" = 1 ] && [ -z "$sv" ]; then sv="?"
   elif [ -z "$sv" ]; then
     if [ -d /run/systemd/system ] && have systemctl; then sv="$(systemctl --version 2>/dev/null | head -n1 || true)"; sv="${sv#systemd }"; sv="${sv%%[!0-9]*}"; [ -n "$sv" ] || sv="?"
     else sv=none; fi
@@ -4519,7 +4433,6 @@ compat_eval() {
     CP_SYSTEMD="$sv"
     if [ "$sv" != "?" ] && vlt "$sv" "$(pf_req systemd)"; then cp_reason cp_r_systemd_old "$sv" "$(pf_req systemd)"; fi
   fi
-  # ---- kernel
   kv="${TEST_KERNEL:-$(uname -r)}"; kv="$(printf '%s' "$kv" | grep -Eo '^[0-9]+(\.[0-9]+)*' || true)"
   if [ -n "$kv" ]; then
     CP_KERNEL="$kv"
@@ -4529,12 +4442,10 @@ compat_eval() {
   return 0
 }
 
-# the word after "Compatible: <system>": tested, expected, or for another version of a branch that ran (derivatives) what exactly ran
 cp_status_text() {
   if [ "$CP_STATUS" = branch ]; then t cp_branch "$CP_TESTED_ON" "${OS_VER:-?}"; else t "cp_$CP_STATUS"; fi
 }
 
-# compact table of the compatible systems (generated from the platform data)
 compat_table() {
   local IFS=' ' l id fam name min key flags tested exp any v s lab seen
   printf '  %s\n' "$(t cp_list "$(pf_req glibc)" "$(pf_req systemd)")"
@@ -4561,7 +4472,6 @@ compat_table() {
   done <<<"$PLATFORMS"
 }
 
-# compat_print: verdict + table on stdout (or stderr with a refusal when called as compat_print err)
 compat_print() {
   local r w
   printf '\n  %s\n' "$(t cp_title)"
@@ -4578,10 +4488,9 @@ compat_print() {
   echo
 }
 
-# compat_gate: called once the action is known (never for --uninstall / --status / --links): refuse before any change
 compat_gate() {
   local r
-  if [ "$ACTION" = update ] && [ "$(conf_get SKIP_OS_CHECK)" = 1 ]; then SKIP_OS_CHECK=1; fi   # an installation made with --skip-os-check stays updatable
+  if [ "$ACTION" = update ] && [ "$(conf_get SKIP_OS_CHECK)" = 1 ]; then SKIP_OS_CHECK=1; fi
   if [ "$CP_STATUS" = unsupported ]; then
     if [ "$SKIP_OS_CHECK" = 1 ] && [ "$CP_HARD" = 0 ]; then
       warn "$(t cp_w_skip)"; for r in "${CP_REASONS[@]}"; do warn "  - $r"; done
@@ -4601,18 +4510,11 @@ compat_gate() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ environment check (the installation matrix)
-# "One does not install what will not work" (docs/install/modes-matrix.md). Before anything is changed, the installer looks at what the
-# components it is about to install need from THIS machine: the ports (another web server on 80 and 443 is the usual cause of a failed
-# installation), a web server that starts at boot and would win them back at the next restart, a firewall, the control plane a data plane
-# has to reach, a router in front of the machine. Each problem is said with its cause and what to do; nothing is left to guess and
-# nobody is asked to type a command. A refusal exits with status 4 and changes nothing. Read-only; --check-env prints the verdict and
-# stops; --skip-env-check goes on regardless (and says so).
 SKIP_ENV_CHECK=0
 EC_LV=(); EC_CA=(); EC_AC=()
 ec_raw=""
 
-ec_prog_label() {   # raw program (or service) name -> the name shown
+ec_prog_label() {
   case "$(printf '%s' "${1:-}" | tr 'A-Z' 'a-z')" in
     apache|apache2*|httpd*) printf 'Apache';;
     nginx*|openresty*) printf 'Nginx';;
@@ -4625,13 +4527,13 @@ ec_prog_label() {   # raw program (or service) name -> the name shown
   esac
 }
 
-ec_load() {   # who listens where: ss, or netstat on a machine without it
+ec_load() {
   ec_raw=""
   if have ss; then ec_raw="$(ss -ltnp 2>/dev/null || ss -ltn 2>/dev/null || true)"
   elif have netstat; then ec_raw="$(netstat -ltnp 2>/dev/null || netstat -ltn 2>/dev/null || true)"; fi
 }
 
-ec_owner() {   # ec_owner PORT -> "x:NAME" when something listens on the TCP port (NAME empty when it cannot be read), nothing when it is free
+ec_owner() {
   local port="$1" line name
   line="$(printf '%s\n' "$ec_raw" | awk -v p="$port" '($1 == "LISTEN" || $1 ~ /^tcp/) { for (i = 1; i <= NF; i++) if ($i ~ ("[:.]" p "$")) { print; exit } }' || true)"
   [ -n "$line" ] || return 0
@@ -4639,13 +4541,13 @@ ec_owner() {   # ec_owner PORT -> "x:NAME" when something listens on the TCP por
   printf 'x:%s' "$name"
 }
 
-ec_add() {   # ec_add LEVEL CAUSE ACTION (the same cause is said once)
+ec_add() {
   local i=0 n=${#EC_CA[@]}
   while [ "$i" -lt "$n" ]; do [ "${EC_CA[$i]}" = "$2" ] && return 0; i=$((i + 1)); done
   EC_LV+=("$1"); EC_CA+=("$2"); EC_AC+=("$3")
 }
 
-ec_is_private() {   # RFC 1918 and carrier-grade NAT addresses
+ec_is_private() {
   case "$1" in
     10.*|192.168.*) return 0;;
     172.1[6-9].*|172.2[0-9].*|172.3[0-1].*) return 0;;
@@ -4654,16 +4556,15 @@ ec_is_private() {   # RFC 1918 and carrier-grade NAT addresses
   return 1
 }
 
-env_check() {   # fills EC_LV / EC_CA / EC_AC from what this machine is; changes nothing
+env_check() {
   EC_LV=(); EC_CA=(); EC_AC=()
   local reinstall=0 refuse=refuse port purpose own prog act u fw="" p fwp="" nostart=""
-  if [ "$STAGING" = 1 ] || [ "$DRY_RUN" = 1 ] || [ "$NO_START" = 1 ]; then refuse=warn; nostart=" $(t pf_nostart)"; fi   # nothing is started: the ports are only reported
+  if [ "$STAGING" = 1 ] || [ "$DRY_RUN" = 1 ] || [ "$NO_START" = 1 ]; then refuse=warn; nostart=" $(t pf_nostart)"; fi
   [ "$CHECK_ENV_STARTS" = 1 ] && { refuse=refuse; nostart=""; }
   detect_installed
   { [ "$INST_DP" = 1 ] || [ "$INST_CP" = 1 ]; } && reinstall=1
   ec_load
 
-  # 1. the ports the components listen on
   local needs=""
   if want_dp; then needs+="$HTTP_PORT|web"$'\n'"$HTTPS_PORT|web"$'\n'"9101|admin"$'\n'; fi
   if want_cp; then needs+="$CP_PORT|console"$'\n'"9444|agent"$'\n'; fi
@@ -4673,7 +4574,7 @@ env_check() {   # fills EC_LV / EC_CA / EC_AC from what this machine is; changes
     own="$(ec_owner "$port")"
     [ -n "$own" ] || continue
     prog="${own#x:}"
-    if [ "$reinstall" = 1 ] && [ "$(ec_prog_label "$prog")" = ToutWAF ]; then continue; fi   # an update or a repair: ToutWAF's own programs are expected
+    if [ "$reinstall" = 1 ] && [ "$(ec_prog_label "$prog")" = ToutWAF ]; then continue; fi
     case "$purpose" in
       web) act="$(t pf_act_web "$HTTP_PORT" "$HTTPS_PORT")";;
       console) act="$(t pf_act_console)";;
@@ -4683,16 +4584,14 @@ env_check() {   # fills EC_LV / EC_CA / EC_AC from what this machine is; changes
     ec_add "$refuse" "$(t pf_port_busy "$port" "$(ec_prog_label "$prog")")$nostart" "$act"
   done <<<"$needs"
 
-  # 2. a web server that is stopped now but starts at boot takes 80 and 443 back at the next restart
   if want_dp && { [ "$HTTP_PORT" = 80 ] || [ "$HTTPS_PORT" = 443 ]; } && have systemctl; then
     for u in apache2 httpd nginx caddy lighttpd openlitespeed lsws haproxy; do
       systemctl is-enabled --quiet "$u" 2>/dev/null || continue
-      systemctl is-active --quiet "$u" 2>/dev/null && continue   # running: the ports it holds were looked at above
+      systemctl is-active --quiet "$u" 2>/dev/null && continue
       ec_add warn "$(t pf_boot "$(ec_prog_label "$u")" "$HTTP_PORT" "$HTTPS_PORT")" "$(t pf_act_boot)"
     done
   fi
 
-  # 3. the firewall, when the installer was told not to open it (otherwise it opens what is needed), and the ones it never changes
   if want_dp; then
     if firewalld_running; then
       fw=firewalld
@@ -4722,11 +4621,8 @@ env_check() {   # fills EC_LV / EC_CA / EC_AC from what this machine is; changes
     fi
   fi
 
-  # 4. a data plane that has to enrol with a control plane it cannot reach
   if want_dp && [ -n "$CLOUD_URL" ] && [ "$COMPONENT" = dp ]; then
     local ok=1
-    # the cloud is reached with the proxy of the environment (HTTPS_PROXY), certificate verified: a node that cannot get out cannot enrol
-    # a platform with a private certificate authority (--cloud-ca) is checked with that authority, like the link will do
     if have curl; then curl -s -o /dev/null --max-time 15 ${CLOUD_CA:+--cacert} ${CLOUD_CA:+"$CLOUD_CA"} "$CLOUD_URL/cloud/v1/node/info" >/dev/null 2>&1 || ok=0
     elif have wget; then wget -q -O /dev/null --timeout=15 ${CLOUD_CA:+"--ca-certificate=$CLOUD_CA"} "$CLOUD_URL/cloud/v1/node/info" >/dev/null 2>&1 || ok=0; fi
     [ "$ok" = 1 ] || ec_add "$refuse" "$(t pf_cp_cause "$CLOUD_URL")$nostart" "$(t pf_cloud_action)"
@@ -4735,13 +4631,12 @@ env_check() {   # fills EC_LV / EC_CA / EC_AC from what this machine is; changes
     if have curl; then curl -sk -o /dev/null --max-time 8 "$CP_URL" >/dev/null 2>&1 || ok=0
     else
       local hp="${CP_URL#*://}"; hp="${hp%%/*}" hh hpt
-      hpt="${hp##*:}"; hh="${hp%:*}"; hh="${hh#[}"; hh="${hh%]}"   # https://[2001:db8::1]:9444 -> 2001:db8::1 and 9444
+      hpt="${hp##*:}"; hh="${hp%:*}"; hh="${hh#[}"; hh="${hh%]}"
       { if have timeout; then timeout 8 bash -c "exec 4<>/dev/tcp/$hh/$hpt"; else bash -c "exec 4<>/dev/tcp/$hh/$hpt"; fi; } >/dev/null 2>&1 || ok=0
     fi
     [ "$ok" = 1 ] || ec_add "$refuse" "$(t pf_cp_cause "$CP_URL")$nostart" "$(t pf_cp_action)"
   fi
 
-  # 5. a private address: probably behind a router (said once installed, by the console; here a note so that nothing is a surprise)
   if want_dp && [ "$STAGING" = 0 ]; then
     local lip; lip="$(local_ips4 | head -n1 || true)"
     if [ -n "$lip" ] && ec_is_private "$lip"; then ec_add info "$(t pf_router_cause "$lip")" "$(t pf_router_action)"; fi
@@ -4751,7 +4646,7 @@ env_check() {   # fills EC_LV / EC_CA / EC_AC from what this machine is; changes
 
 ec_refusals() { local i=0 n=${#EC_LV[@]} c=0; while [ "$i" -lt "$n" ]; do [ "${EC_LV[$i]}" = refuse ] && c=$((c + 1)); i=$((i + 1)); done; echo "$c"; }
 
-ec_print() {   # ec_print FD-OF-THE-PROBLEMS: the title, then each finding with its cause and its action
+ec_print() {
   local fd="$1" i=0 n=${#EC_LV[@]} lab col
   { printf '\n  %s\n' "$(paint "$B" "$(t pf_title)")"
     while [ "$i" -lt "$n" ]; do
@@ -4763,9 +4658,8 @@ ec_print() {   # ec_print FD-OF-THE-PROBLEMS: the title, then each finding with 
 }
 
 CHECK_ENV_STARTS=0
-env_gate() {   # called before the installation; exits 4 on a refusal
+env_gate() {
   if [ "$SKIP_ENV_CHECK" = 1 ]; then warn "$(t pf_skipped)"; return 0; fi
-  # test hook (like the TOUTWAF_TEST_* of the compatibility check): with --dry-run nothing can be changed, so a test may ask for the verdict a real run would get
   if [ "${TOUTWAF_TEST_ENV_STRICT:-}" = 1 ] && [ "$DRY_RUN" = 1 ]; then CHECK_ENV_STARTS=1; fi
   env_check
   [ "${#EC_LV[@]}" -gt 0 ] || return 0
@@ -4778,7 +4672,7 @@ env_gate() {   # called before the installation; exits 4 on a refusal
   return 0
 }
 
-env_run_check() {   # --check-env: the verdict, nothing is changed; exit 0 (nothing refuses) or 4
+env_run_check() {
   CHECK_ENV_STARTS=1
   env_check
   if [ "${#EC_LV[@]}" -eq 0 ]; then printf '\n  %s\n  %s %s\n\n' "$(paint "$B" "$(t pf_title)")" "$(paint "$GRN" "$OKM")" "$(t pf_ok)"; return 0; fi
@@ -4788,31 +4682,22 @@ env_run_check() {   # --check-env: the verdict, nothing is changed; exit 0 (noth
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ prerequisites of the machine, then the system update
-# Said BEFORE anything is changed, each problem with its cause and its fix (the same words and thresholds as the link command the console gives for a web
-# server). Only a disk that is really full refuses (exit 4; TOUTWAF_SKIP_PREREQ=1 goes on anyway): an unresolvable name or a wrong clock is a warning.
-# Then the packages of the system are updated (Linux, a real installation only) unless TOUTWAF_SKIP_SYSUPDATE=1 (--skip-sysupdate). That never blocks (a
-# failure is a warning), it is not repeated within 6 hours, and the machine is never restarted. Read-only checks: running them again changes nothing.
-# BEGIN prereq (extracted by tests/prereq-test.sh: keep the markers)
 SKIP_PREREQ="${TOUTWAF_SKIP_PREREQ:-0}"
-# Run by the update assistant of the console (it sets TOUTWAF_CP_PREP_HANDOFF=1): a product update does not update the packages of the whole system
-# (a new kernel, libraries, minutes of the 15 that the installer has, then a service that runs over replaced libraries). That is the job of the
-# "System updates" page, with its window, its reboot decision and its rollback. An owner who wants both says so: TOUTWAF_SKIP_SYSUPDATE=0.
 SKIP_SYSUPDATE="${TOUTWAF_SKIP_SYSUPDATE:-${TOUTWAF_NO_SYSTEM_UPDATE:-$([ "${TOUTWAF_CP_PREP_HANDOFF:-0}" = 1 ] && echo 1 || echo 0)}}"
-prereq_dir() {   # the nearest existing directory of a path: a path that does not exist yet lives on the file system of its parent
+prereq_dir() {
   local d="$1"
   while [ -n "$d" ] && [ "$d" != / ] && [ ! -d "$d" ]; do d="$(dirname "$d")"; done
   printf '%s' "${d:-/}"
 }
-prereq_host() {   # URL -> its host NAME (nothing for an IP address, a file:// URL or an empty URL)
+prereq_host() {
   local h
   case "$1" in ""|file://*|*://\[*) return 0;; esac
   h="${1#*://}"; h="${h%%/*}"; h="${h##*@}"; h="${h%%:*}"
-  case "$h" in ""|*[!A-Za-z0-9.-]*|*[!0-9.]*) ;; *) return 0;; esac   # only digits and dots: an IP address
+  case "$h" in ""|*[!A-Za-z0-9.-]*|*[!0-9.]*) ;; *) return 0;; esac
   case "$h" in ""|*[!A-Za-z0-9.-]*) return 0;; esac
   printf '%s' "$h"
 }
-prereq_resolves() {   # NAME -> 0 when it resolves (or when this machine has no tool to ask)
+prereq_resolves() {
   local to=()
   have timeout && to=(timeout 15)
   if have getent; then "${to[@]+"${to[@]}"}" getent ahosts "$1" >/dev/null 2>&1
@@ -4820,11 +4705,10 @@ prereq_resolves() {   # NAME -> 0 when it resolves (or when this machine has no 
   elif have nslookup; then "${to[@]+"${to[@]}"}" nslookup "$1" >/dev/null 2>&1
   else return 0; fi
 }
-prereq_check() {   # fills EC_LV / EC_CA / EC_AC; changes nothing
+prereq_check() {
   EC_LV=(); EC_CA=(); EC_AC=()
   local refuse=refuse e d min wrn free mnt seen=" " h hosts=() n ds t0 skew
   [ "$SKIP_PREREQ" = 0 ] || refuse=warn
-  # 1. disk space where the programs, the data and the download go (MIN: below it the installation could not finish; WARN: comfortable)
   for e in "$BIN_DIR:300:1024" "$DATA_DIR:300:1024" "$TMP:100:300"; do
     d="$(prereq_dir "${e%%:*}")"; min="${e#*:}"; wrn="${min#*:}"; min="${min%%:*}"
     mnt="$(df -P "$d" 2>/dev/null | awk 'NR==2 {print $6}' || true)"; free="$(df -Pm "$d" 2>/dev/null | awk 'NR==2 {print $4}' || true)"
@@ -4834,7 +4718,6 @@ prereq_check() {   # fills EC_LV / EC_CA / EC_AC; changes nothing
     if [ "$free" -lt "$min" ]; then ec_add "$refuse" "$(t pr_disk_full "$free" "${mnt:-$d}" "$min")" "$(t pr_disk_full_a)"
     elif [ "$free" -lt "$wrn" ]; then ec_add warn "$(t pr_disk_low "$free" "${mnt:-$d}" "$wrn")" "$(t pr_disk_low_a)"; fi
   done
-  # 2. DNS and 3. the clock, for the places the installation downloads from (nothing to resolve when it installs from a local archive)
   if [ -z "$TARBALL" ]; then
     if [ -n "$BASE_URL" ]; then hosts+=("$(prereq_host "$BASE_URL")"); else hosts+=("$(prereq_host "$SRC_PRIMARY")" "$(prereq_host "$SRC_FALLBACK")"); fi
   fi
@@ -4850,7 +4733,7 @@ prereq_check() {   # fills EC_LV / EC_CA / EC_AC; changes nothing
       ec_add warn "$(t pr_dns "$h")" "$(t pr_dns_a)"
     fi
   done
-  if [ -n "$ds" ] && have curl; then   # the date of a server of the download against ours
+  if [ -n "$ds" ] && have curl; then
     n="$(curl -skI --connect-timeout 5 -m 10 "https://$ds/" 2>/dev/null | sed -n 's/^[Dd]ate: *//p' | head -n1 | tr -d '\r' || true)"
     if [ -n "$n" ] && t0="$(date -d "$n" +%s 2>/dev/null)"; then
       skew=$(( $(date +%s) - t0 )); [ "$skew" -ge 0 ] || skew=$(( -skew ))
@@ -4859,7 +4742,7 @@ prereq_check() {   # fills EC_LV / EC_CA / EC_AC; changes nothing
   fi
   return 0
 }
-prereq_gate() {   # before an installation or an update; exits 4 only for a full disk. Nothing is changed or downloaded in staging or dry-run
+prereq_gate() {
   { [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ]; } || return 0
   prereq_check
   [ "${#EC_LV[@]}" -gt 0 ] || return 0
@@ -4871,23 +4754,17 @@ prereq_gate() {   # before an installation or an update; exits 4 only for a full
   [ "$QUIET" = 1 ] || ec_print 1
   return 0
 }
-# shellcheck disable=SC2034  # the outcome of the update: read by deploy/tests/prereq-test.sh, which sources this block
 SYSUPD=skipped
-# su_stream KIND CMD...: runs CMD in the background with its whole output in a private file and follows that file: every line goes to the
-# log as it comes (tail -f /var/log/toutwaf-install.log shows the update live), the lines that tell what the package manager does are repeated on
-# the console (su_show), and when nothing was printed for TOUTWAF_HEARTBEAT_SECS (20) a heartbeat line says how long it has been running and the
-# last line seen. Nothing ever waits on a pipe: the command writes to a file, a slow or silent package manager only makes the loop sleep.
-# KIND (dnf, apt, zypper, none) says how the packages are counted (SU_PKGS). Returns the status of CMD.
 SU_PKGS=0
 su_now() { date +%s; }
 su_dur() { local s="${1:-0}"; if [ "$s" -ge 60 ]; then printf '%s min %s s' $((s / 60)) $((s % 60)); else printf '%s s' "$s"; fi; }
-su_emit() {   # a progress line on the console (standard error, kept apart from the log) and for the console's progress file
+su_emit() {
   local IFS=' '
   progress "$*"
   if [ "${QUIET:-0}" = 0 ]; then { printf '    %s %s\n' "${BUL:--}" "$*" >&3; } 2>/dev/null || true; fi
   return 0
 }
-su_show() {   # true for the lines worth repeating (what is downloaded, unpacked, installed, the counts and the errors), not the noise
+su_show() {
   local l="${1#"${1%%[![:space:]]*}"}"
   case "$l" in
     "Hit:"*|"Ign:"*|"Verifying"*|"Cleanup"*|"Running scriptlet"*) return 1;;
@@ -4896,12 +4773,11 @@ su_show() {   # true for the lines worth repeating (what is downloaded, unpacked
     "Nothing to do"*|"Last metadata"*|"Upgrade "*|"Install "*|"Remove "*|"Upgrading:"*|"Installing:"*|"The following"*|"Overall download"*) return 0;;
     "Checking for file conflicts"*|*" upgraded, "*|*" newly installed"*) return 0;;
   esac
-  # dnf: "Upgrading : pkg 12/250", dnf5: "[ 12/250] Upgrading pkg", downloads "(3/54): pkg.rpm", zypper "(12/50) Installing: pkg"
   [[ "$l" =~ ^(\[[[:space:]]*[0-9]+/[0-9]+\][[:space:]]*)?(Upgrading|Installing|Updating|Removing|Erasing|Downgrading|Reinstalling|Obsoleting)([[:space:]]|:) ]] && return 0
   [[ "$l" =~ ^\([0-9]+/[0-9]+\)[[:space:]:] ]] && return 0
   return 1
 }
-su_count() {   # su_count KIND FILE: the number of packages the output says were installed or updated
+su_count() {
   local n=0
   case "$1" in
     dnf) n="$(grep -cE '^[[:space:]]*(\[[[:space:]]*[0-9]+/[0-9]+\][[:space:]]*)?(Upgrading|Installing|Updating)([[:space:]]|:)' "$2" 2>/dev/null || true)";;
@@ -4912,7 +4788,7 @@ su_count() {   # su_count KIND FILE: the number of packages the output says were
 }
 su_stream() {
   local kind="$1" out pid rc=0 sfd l pend="" now start last hb poll alive lastraw="" n rdrc IFS=' '
-  su_line() {   # one line of the output: into the log, and on the console when it is worth it
+  su_line() {
     local x="${1//$'\r'/}"
     printf '%s\n' "$x" >>"${LOG:-/dev/null}" 2>/dev/null || true
     [ -n "${x//[[:space:]]/}" ] || return 0
@@ -4926,15 +4802,15 @@ su_stream() {
   out="$(mktemp "${TMPDIR:-/tmp}/toutwaf-sysupdate.XXXXXX" 2>/dev/null || true)"
   if [ -z "$out" ]; then "$@" >>"${LOG:-/dev/null}" 2>&1 </dev/null || rc=$?; return "$rc"; fi
   log "+ $*"
-  "$@" >"$out" 2>&1 </dev/null 3>&- &   # (fd 3, the console's stream, is not inherited: a service started by a scriptlet must not hold the session open)
+  "$@" >"$out" 2>&1 </dev/null 3>&- &
   pid=$!
   exec {sfd}<"$out"
   start="$(su_now)"; last="$start"
   while :; do
-    alive=1; kill -0 "$pid" 2>/dev/null || alive=0       # looked at BEFORE reading: what the command wrote up to its end is still read
+    alive=1; kill -0 "$pid" 2>/dev/null || alive=0
     while :; do
       rdrc=0; IFS= read -r l <&"$sfd" || rdrc=$?
-      if [ "$rdrc" != 0 ]; then pend="${pend}${l}"; break; fi   # end of what is written so far: a line without its newline is finished by the next read
+      if [ "$rdrc" != 0 ]; then pend="${pend}${l}"; break; fi
       su_line "${pend}${l}"; pend=""
     done
     if [ "$alive" = 0 ] && [ -n "$pend" ]; then su_line "$pend"; pend=""; fi
@@ -4951,7 +4827,7 @@ su_stream() {
   rm -f "$out"
   return "$rc"
 }
-sysupdate_do() {   # the update itself, run as a step (output goes to the log, the progress to the console); never fails
+sysupdate_do() {
   local pm="" rc=0 to=() fam="${FAMILY:-${FAMILY_GUESS:-}}" stamp="${TOUTWAF_STAMP:-/var/lib/toutwaf-system-update.stamp}" t0
   have timeout && to=(timeout "${TOUTWAF_UPDATE_TIMEOUT:-1800}")
   case "$(pf_fam "$fam" 3)" in
@@ -4959,7 +4835,7 @@ sysupdate_do() {   # the update itself, run as a step (output goes to the log, t
     apt) have apt-get && pm=apt;;
     zypper) have zypper && pm=zypper;;
   esac
-  if [ -z "$pm" ] && [ "$(pf_fam "$fam" 3)" != pacman ]; then   # the family is unknown: whatever is installed (Arch is a rolling release: never updated from here)
+  if [ -z "$pm" ] && [ "$(pf_fam "$fam" 3)" != pacman ]; then
     if have dnf; then pm=dnf; elif have yum; then pm=yum; elif have apt-get; then pm=apt; elif have zypper; then pm=zypper; fi
   fi
   if [ -z "$pm" ]; then warn "$(t su_nopm)"; return 0; fi
@@ -4982,19 +4858,17 @@ sysupdate_do() {   # the update itself, run as a step (output goes to the log, t
   if { have needs-restarting && ! needs-restarting -r >/dev/null 2>&1; } || [ -f /var/run/reboot-required ]; then warn "$(t su_reboot)"; fi
   return 0
 }
-sysupdate_run() {   # before the prerequisites are installed: a failed or skipped update never changes what follows
-  # shellcheck disable=SC2034  # the outcome of the update: read by deploy/tests/prereq-test.sh, which sources this block
+sysupdate_run() {
   SYSUPD=skipped
   { [ "$STAGING" = 0 ] && { [ "$ACTION" = install ] || [ "$ACTION" = update ]; }; } || return 0
   if [ "$SKIP_SYSUPDATE" = 1 ]; then say "  $BUL $(t su_skipped)"; return 0; fi
   if [ "$DRY_RUN" = 1 ]; then say "  $BUL (dry-run) $(t su_dry)"; return 0; fi
   local stamp="${TOUTWAF_STAMP:-/var/lib/toutwaf-system-update.stamp}"
   if [ "${TOUTWAF_FORCE_SYSTEM_UPDATE:-}" != 1 ] && [ -e "$stamp" ] && [ $(( $(date +%s) - $(stat -c %Y "$stamp" 2>/dev/null || echo 0) )) -lt 21600 ]; then say "  $BUL $(t su_recent)"; return 0; fi
-  STEP_NOSPIN=1 step "$(t s_sysupdate)" sysupdate_do   # no spinner: the progress lines of the update are printed in its place
+  STEP_NOSPIN=1 step "$(t s_sysupdate)" sysupdate_do
   return 0
 }
-# END prereq
-prereq_run_check() {   # --check-prereq: the verdict on the disk space, DNS and the clock, nothing is changed; exit 0 (nothing refuses) or 4
+prereq_run_check() {
   prereq_check
   if [ "${#EC_LV[@]}" -eq 0 ]; then printf '\n  %s\n  %s %s\n\n' "$(paint "$B" "$(t pf_title)")" "$(paint "$GRN" "$OKM")" "$(t pr_ok)"; return 0; fi
   if [ "$(ec_refusals)" -gt 0 ]; then ec_print 2; printf '\n  %s\n\n' "$(t pf_refused)" >&2; return 4; fi
@@ -5003,37 +4877,24 @@ prereq_run_check() {   # --check-prereq: the verdict on the disk space, DNS and 
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ interactive input
 TTY_DEV=""
 if [ -t 0 ] && [ -t 1 ]; then TTY_DEV=/dev/stdin
 elif [ -t 1 ] && { : </dev/tty; } 2>/dev/null; then TTY_DEV=/dev/tty; fi
-# BEGIN autofix (extracted by deploy/tests/autofix-test.sh: keep the markers)
-# ------------------------------------------------------------------------------------------------ automatic correction
-# "When something goes wrong the installer corrects it by itself": a catalogue of  diagnosis -> correction -> new attempt, run at every failure
-# (a step that fails, a service that does not start, a health check that is too slow). Each correction is
-#   * idempotent (a second run changes nothing), bounded (a wait has a limit, a fix is tried once per installation, two new attempts at most),
-#   * reversible (what it changed is written with the command that undoes it: /var/log/toutwaf-autofix.undo and the installer log),
-#   * never destructive for the data (caches, rotated logs and labels only; nothing of the data directory is ever deleted).
-# Every action is told in one line, in the console, in /var/log/toutwaf-install.log and in the progress file the update task of the console shows:
-#   [autofix] Problem detected: ...; correction applied: ...; new attempt: succeeded|failed
-# A new attempt = the installer starts again from its own file with what it was asked (steps are idempotent); a failure that nothing can correct
-# keeps the old behaviour (clean rollback) and writes a diagnostic ready to be sent. --no-autofix switches all of it off, --autofix-dry-run only
-# says what would be done. Messages: the af_* keys of the catalogue (10 languages).
 AUTOFIX=1; case "${TOUTWAF_NO_AUTOFIX:-}" in 1|yes|true|on) AUTOFIX=0;; esac
 AUTOFIX_DRY=0
 AUTOFIX_STOP_CONFLICTS=0; case "${TOUTWAF_AUTOFIX_STOP_CONFLICTS:-}" in 1|yes|true|on) AUTOFIX_STOP_CONFLICTS=1;; esac
-AF_RESUME=""; AF_FLOW=0         # AF_FLOW=1 once the installation or the update itself starts: a refused option or a wrong command line is not a failure to correct
-AUTOFIX_AGENT_FROM="${TOUTWAF_AUTOFIX_AGENT_FROM:-}"       # the address that may reach the port 9444 (console <-> node link): never opened to everyone
-AF_ROOT=""                      # a prefix for every path read or written (the tests); empty on a real machine
+AF_RESUME=""; AF_FLOW=0
+AUTOFIX_AGENT_FROM="${TOUTWAF_AUTOFIX_AGENT_FROM:-}"
+AF_ROOT=""
 AF_ACTIVE=""; AF_CTX=""; AF_PROBLEM=""; AF_PLAN=""; AF_ACTION=""; AF_ADVICE=""; AF_UNIT=""; AF_DIAG_PATH=""
 AF_CATALOG="tmp disk locks clock source selinux perms exec ipv6 port firewall boolean pkgkey unitload startlimit nofile"
 AF_SVC_CATALOG="unitload startlimit nofile selinux perms exec ipv6 port boolean"
 AF_MAX_TRIES=2
 AF_TRY=0; case "${TOUTWAF_AUTOFIX_TRY:-0}" in [0-9]) AF_TRY="${TOUTWAF_AUTOFIX_TRY:-0}";; esac
-AF_PREV="${TOUTWAF_AUTOFIX_APPLIED:-}"        # the corrections of the earlier attempts: id US problem US action, records separated by RS
-AF_REC=()                                     # the corrections of this attempt (same format, one record per element)
-AF_FAILED=()                                  # ids tried without success
-AF_PEND=()                                    # lines said before the installer log exists
+AF_PREV="${TOUTWAF_AUTOFIX_APPLIED:-}"
+AF_REC=()
+AF_FAILED=()
+AF_PEND=()
 AF_SELF="${BASH_SOURCE[0]:-}"; if [ -n "$AF_SELF" ] && [ -f "$AF_SELF" ] && head -c2 "$AF_SELF" 2>/dev/null | grep -q '^#!'; then AF_SELF="$(cd "$(dirname "$AF_SELF")" && pwd)/$(basename "$AF_SELF")"; else AF_SELF=""; fi
 AF_ARGS=("$@")
 AF_US=$'\037'; AF_RS=$'\036'
@@ -5046,22 +4907,21 @@ af_ctx_has() { grep -Eiq -e "$1" <<<"$AF_CTX"; }
 af_ctx_first() { grep -Eio -e "$1" <<<"$AF_CTX" | head -n1 || true; }
 af_bounded() { local s="$1"; shift; if have timeout; then timeout "$s" "$@"; else "$@"; fi; }
 af_now() { date +%s; }
-af_out() { "$@" 2>/dev/null || true; }   # the output of a command whatever its status (no pipeline: a reader that stops early must not fail the test under pipefail)
+af_out() { "$@" 2>/dev/null || true; }
 af_unit_known() { have systemctl && grep -q "^${1%.service}" <<<"$(af_out systemctl list-unit-files "$1")"; }
 af_poll() { sleep "${AF_POLL:-5}" 2>/dev/null || true; }
 af_num() { case "${1:-}" in ""|*[!0-9]*) printf '0';; *) printf '%s' "$1";; esac; }
-af_df() {   # af_df COLUMN PATH: column 4 = free MB, 5 = percent used (df -Pm)
+af_df() {
   local v; v="$(df -Pm "$2" 2>/dev/null | awk -v c="$1" 'NR==2{gsub("%","",$c); print $c}' | head -n1 || true)"
   af_num "$v"
 }
-af_known() {   # af_known ID: already corrected earlier in this installation (this attempt or an earlier one)
+af_known() {
   local r
   case "$AF_RS$AF_PREV" in *"$AF_RS$1$AF_US"*) return 0;; esac
   for r in ${AF_REC[@]+"${AF_REC[@]}"}; do case "$r" in "$1$AF_US"*) return 0;; esac; done
   for r in ${AF_FAILED[@]+"${AF_FAILED[@]}"}; do [ "$r" = "$1" ] && return 0; done
   return 1
 }
-# af_emit TEXT: one line, in the console (unless --quiet), the installer log and the progress file of the console's update task
 af_emit() {
   local IFS=' '
   if [ -n "${LOG:-}" ]; then log "[autofix] $*"; else AF_PEND+=("[autofix] $*"); fi
@@ -5070,7 +4930,6 @@ af_emit() {
   return 0
 }
 autofix_flush_pending() { local l; for l in ${AF_PEND[@]+"${AF_PEND[@]}"}; do log "$l"; done; AF_PEND=(); return 0; }
-# af_undo COMMAND: what undoes the change just made (kept in the log and in /var/log/toutwaf-autofix.undo)
 af_undo() {
   local f; f="$(af_p /var/log/toutwaf-autofix.undo)"
   af_emit "$(t af_undo "$*")"
@@ -5079,14 +4938,12 @@ af_undo() {
 }
 af_guard_begin() { AF_SAVED_E=0; case "$-" in *e*) AF_SAVED_E=1;; esac; AF_SAVED_ERR="$(trap -p ERR)"; trap - ERR; set +e; return 0; }
 af_guard_end() { [ "$AF_SAVED_E" = 1 ] && set -e; [ -n "$AF_SAVED_ERR" ] && eval "$AF_SAVED_ERR"; return 0; }
-# (the actions that only read or remove -- --check-env, --check-prereq, --status, --links, --uninstall -- never correct anything)
 af_enabled() {
   case "${ACTION:-}" in checkenv|checkprereq|verifyself|status|links|uninstall) return 1;; esac
   [ "$AUTOFIX" = 1 ] && [ "${DRY_RUN:-0}" = 0 ] && [ "${STAGING:-0}" = 0 ]
 }
 
-# ---- work directory: /tmp full, or mounted noexec (the incident "curl: (23) Failure writing output")
-af_tmp_bad() {   # af_tmp_bad DIR: prints why when DIR cannot hold the download and the unpacked archive; returns 0 then
+af_tmp_bad() {
   local d="$1" free opts
   [ -d "$d" ] || return 1
   free="$(af_df 4 "$d")"
@@ -5097,7 +4954,7 @@ af_tmp_bad() {   # af_tmp_bad DIR: prints why when DIR cannot hold the download 
   fi
   return 1
 }
-af_pick_workdir() {   # a root's directory with room that allows execution: prints it
+af_pick_workdir() {
   local c why
   for c in "${TOUTWAF_AUTOFIX_TMPDIR:-}" /var/tmp /var/lib /root /opt; do
     [ -n "$c" ] || continue
@@ -5108,8 +4965,6 @@ af_pick_workdir() {   # a root's directory with room that allows execution: prin
   done
   return 1
 }
-# autofix_prepare_tmp: before the work directory is made (in the CURRENT shell: TMPDIR must reach every program started later): when /tmp is full, not
-# writable or mounted noexec, another directory of root's is used
 autofix_prepare_tmp() {
   local base="${TMPDIR:-/tmp}" why="" alt="" probe=""
   af_enabled || return 0
@@ -5136,9 +4991,8 @@ af_diag_tmp() {
 }
 af_fix_tmp() { export TMPDIR="$AF_WORKDIR"; AF_ACTION="$AF_PLAN"; return 0; }
 
-# ---- disk almost full: package caches and old logs, never data
 af_disk_paths() { printf '%s\n' /var / "${DATA_DIR:-/var/lib/toutwaf}" "${BIN_DIR:-/usr/local/bin}"; }
-af_disk_worst() {   # prints "PATH PCT FREE" of the file system that is over the limit
+af_disk_worst() {
   local d pct free
   while IFS= read -r d; do
     d="$(af_p "$d")"; [ -d "$d" ] || continue
@@ -5168,25 +5022,24 @@ af_fix_disk() {
     if [ "$(af_df 5 "$(af_p /var)")" -ge "${AF_DISK_PCT:-95}" ]; then af_bounded 120 journalctl --vacuum-size="${AF_JOURNAL_MB:-200}M" >/dev/null 2>&1 || true; fi
   fi
   now="$(date +%s)"; old=$((${AF_LOG_DAYS:-30} * 86400))
-  for f in "$(af_p /var/log)"/*.gz "$(af_p /var/log)"/*.xz "$(af_p /var/log)"/*.old "$(af_p /var/log)"/*-[0-9]*; do   # rotated logs of other programs, never ours, never the audit trail
+  for f in "$(af_p /var/log)"/*.gz "$(af_p /var/log)"/*.xz "$(af_p /var/log)"/*.old "$(af_p /var/log)"/*-[0-9]*; do
     [ -f "$f" ] || continue
     case "${f##*/}" in toutwaf*|audit*) continue;; esac
     [ $((now - $(stat -c %Y "$f" 2>/dev/null || echo "$now"))) -gt "$old" ] || continue
     rm -f -- "$f" 2>/dev/null || true
   done
   AF_ACTION="$AF_PLAN"
-  if af_disk_worst >/dev/null 2>&1; then AF_ADVICE="$(t af_h_disk)"; return 1; fi   # still over the limit
+  if af_disk_worst >/dev/null 2>&1; then AF_ADVICE="$(t af_h_disk)"; return 1; fi
   return 0
 }
 
-# ---- a package manager that is locked (another dnf / apt / rpm, a stale lock)
-af_pkg_busy() {   # prints the name of a package program that runs
+af_pkg_busy() {
   local n
   have pgrep || return 1
   for n in dnf dnf5 yum rpm apt apt-get dpkg packagekitd unattended-upgr zypper; do pgrep -x "$n" >/dev/null 2>&1 && { printf '%s' "$n"; return 0; }; done
   return 1
 }
-af_stale_locks() {   # prints the pid / lock files whose process is gone
+af_stale_locks() {
   local f pid
   for f in "$(af_p /var/run/yum.pid)" "$(af_p /var/run/dnf.pid)" "$(af_p /var/lib/dnf/rpmdb_lock.pid)" "$(af_p /var/cache/dnf)"/*_lock.pid; do
     [ -f "$f" ] || continue
@@ -5214,7 +5067,7 @@ af_fix_locks() {
     [ -n "$f" ] || continue
     mv -f -- "$f" "$f.autofix-stale" 2>/dev/null && { msg="${msg:+$msg, }$(t af_a_lock_stale "$f")"; af_undo "mv $f.autofix-stale $f"; }
   done <<<"$stale"
-  if [ -d "$(af_p /var/lib/rpm)" ] && ls "$(af_p /var/lib/rpm)"/__db.0* >/dev/null 2>&1; then   # Berkeley DB environment files of an interrupted rpm: rebuilt at the next use
+  if [ -d "$(af_p /var/lib/rpm)" ] && ls "$(af_p /var/lib/rpm)"/__db.0* >/dev/null 2>&1; then
     rm -f "$(af_p /var/lib/rpm)"/__db.0* 2>/dev/null && msg="${msg:+$msg, }$(t af_a_lock_stale "/var/lib/rpm/__db.*")"
   fi
   if af_ctx_has 'dpkg was interrupted' && have dpkg; then af_bounded 300 dpkg --configure -a >/dev/null 2>&1 && msg="${msg:+$msg, }dpkg --configure -a"; fi
@@ -5222,8 +5075,7 @@ af_fix_locks() {
   return 0
 }
 
-# ---- the clock (a certificate "not yet valid", a signature "expired")
-af_clock_skew() {   # seconds between this machine and the Date header of the download sources (0 when unknown)
+af_clock_skew() {
   local u d t now diff
   for u in "${SRC_PRIMARY:-}" "${SRC_FALLBACK:-}"; do
     case "$u" in http://*|https://*) ;; *) continue;; esac
@@ -5258,8 +5110,7 @@ af_fix_clock() {
   AF_ADVICE="$(t af_h_clock)"; return 1
 }
 
-# ---- a download source that does not answer: GitLab -> GitHub -> a mirror
-af_sources() {   # kind|url|label, in the order of preference
+af_sources() {
   local u
   printf 'root|%s|GitLab\n' "${SRC_PRIMARY:-}"
   printf 'root|%s|GitHub\n' "${SRC_FALLBACK:-}"
@@ -5268,23 +5119,23 @@ af_sources() {   # kind|url|label, in the order of preference
   [ -z "${TOUTWAF_MIRROR_URL:-}" ] || printf 'base|%s|mirror\n' "${TOUTWAF_MIRROR_URL%/}"
   return 0
 }
-af_src_probe() {   # af_src_probe KIND URL
+af_src_probe() {
   local url="$2"
   case "$url" in http://*|https://*) ;; *) return 1;; esac
   if [ "$1" = root ]; then url="$url/$(channel_branch)/channel.json"; else url="$url/channel.json"; fi
   curl -fsS -o /dev/null --max-time "${AF_PROBE_S:-12}" "$url" >/dev/null 2>&1
 }
-af_src_current() {   # the source in use: kind|url
+af_src_current() {
   if [ -n "${BASE_URL:-}" ]; then printf 'base|%s' "${BASE_URL%/}"; else printf 'root|%s' "${SRC_ROOT:-${SRC_PRIMARY:-}}"; fi
 }
 af_diag_source() {
   local cur kind url label
-  case "${BASE_URL:-}" in file://*) return 1;; esac   # a local tree (the console's update): nothing to switch
+  case "${BASE_URL:-}" in file://*) return 1;; esac
   [ -n "${TARBALL:-}" ] && return 1
   af_ctx_has 'Could not resolve host|Connection timed out|Failed to connect|Connection refused|Couldn.t connect|curl: \((6|7|28|35|52|56)\)|SSL connect error|Operation timed out|cannot read .*channel\.json|Network is unreachable|Name or service not known' || return 1
   AF_SRC_NEW=""
   cur="$(af_src_current)"
-  if af_src_probe "${cur%%|*}" "${cur#*|}"; then return 1; fi   # it answers now: a passing failure, the new attempt is enough
+  if af_src_probe "${cur%%|*}" "${cur#*|}"; then return 1; fi
   while IFS='|' read -r kind url label; do
     [ -n "$url" ] || continue
     [ "$kind|${url%/}" != "$cur" ] || continue
@@ -5299,7 +5150,7 @@ af_fix_source() {
   export TOUTWAF_AUTOFIX_SRC="$AF_SRC_NEW"
   AF_ACTION="$AF_PLAN"; return 0
 }
-autofix_apply_env() {   # at the start of a new attempt: the source and the work directory chosen by the attempt before
+autofix_apply_env() {
   case "${TOUTWAF_AUTOFIX_SRC:-}" in
     root\|http://*|root\|https://*) SRC_ROOT="${TOUTWAF_AUTOFIX_SRC#root|}";;
     base\|http://*|base\|https://*) BASE_URL="${TOUTWAF_AUTOFIX_SRC#base|}";;
@@ -5307,9 +5158,8 @@ autofix_apply_env() {   # at the start of a new attempt: the source and the work
   return 0
 }
 
-# ---- SELinux: wrong labels, booleans
 af_se_on() { [ "${NO_SELINUX:-0}" = 0 ] && have getenforce && have restorecon && [ "$(getenforce 2>/dev/null || echo Disabled)" != Disabled ]; }
-af_toutwaf_paths() {   # the paths ToutWAF owns (one per line)
+af_toutwaf_paths() {
   local f
   printf '%s\n' "$(af_p "${CONF_DIR:-/etc/toutwaf}")" "$(af_p "${DATA_DIR:-/var/lib/toutwaf}")" "$(af_p "${LOG_DIR:-/var/log/toutwaf}")"
   for f in "$(af_p "${BIN_DIR:-/usr/local/bin}")"/toutwaf* "$(af_p /etc/systemd/system)"/toutwaf-*; do [ -e "$f" ] && printf '%s\n' "$f"; done
@@ -5334,7 +5184,7 @@ af_fix_selinux() {
   return 0
 }
 af_wl_bool() { case "$1" in httpd_can_network_connect|httpd_can_network_connect_db|nis_enabled) return 0;; esac; return 1; }
-af_bool_list() {   # the booleans the audit trail says would allow what toutwaf was refused (known ones only)
+af_bool_list() {
   local out b
   have ausearch && have audit2why || return 0
   out="$(ausearch -m avc,user_avc -c toutwaf -ts recent 2>/dev/null | audit2why 2>/dev/null || true)"
@@ -5362,8 +5212,7 @@ af_fix_boolean() {
   AF_ACTION="$(t af_a_bool "$done_")"; return 0
 }
 
-# ---- owner and permissions of the data directory and of the configuration (a restore or a manual run as root left files of root's)
-af_perm_issues() {   # prints one line per problem
+af_perm_issues() {
   local d c f own
   d="$(af_p "${DATA_DIR:-/var/lib/toutwaf}")"; c="$(af_p "${CONF_DIR:-/etc/toutwaf}")"
   id "${SVC_USER:-toutwaf}" >/dev/null 2>&1 || return 0
@@ -5403,7 +5252,7 @@ af_fix_perms() {
   AF_ACTION="$(t af_a_perm "$d $c")"
   return 0
 }
-af_diag_exec() {   # a program that lost its execute bit (status=203/EXEC)
+af_diag_exec() {
   local f
   [ -z "$AF_CTX" ] || af_ctx_has '203/EXEC|Failed to execute|Permission denied|cannot execute' || return 1
   AF_EXEC_LIST=""
@@ -5416,7 +5265,6 @@ af_diag_exec() {   # a program that lost its execute bit (status=203/EXEC)
 }
 af_fix_exec() { local f IFS=' '; for f in $AF_EXEC_LIST; do chmod 0755 "$f" 2>/dev/null || true; done; AF_ACTION="$AF_PLAN"; return 0; }
 
-# ---- IPv6 absent while the configuration listens on [::]
 af_no_ipv6() { [ ! -e "$(af_p /proc/net/if_inet6)" ] || [ "$(cat "$(af_p /proc/sys/net/ipv6/conf/all/disable_ipv6)" 2>/dev/null || echo 0)" = 1 ]; }
 af_v6_files() { local f; for f in "$(af_p "${CONF_DIR:-/etc/toutwaf}")"/*.yaml "$(af_p "${CONF_DIR:-/etc/toutwaf}")"/cp.env; do [ -f "$f" ] && grep -q '\[::\]' "$f" 2>/dev/null && printf '%s\n' "$f"; done; return 0; }
 af_diag_ipv6() {
@@ -5439,8 +5287,7 @@ af_fix_ipv6() {
   AF_ACTION="$(t af_a_v6 "$n")"; return 0
 }
 
-# ---- a port that is taken by something else
-af_listeners() {   # port|name|pid  of every TCP listener
+af_listeners() {
   have ss || return 0
   ss -H -ltnp 2>/dev/null | awk '{ a=$4; sub(/.*:/,"",a); n=""; p=""; if (match($0,/\(\("[^"]*"/)) n=substr($0,RSTART+3,RLENGTH-4); if (match($0,/pid=[0-9]+/)) p=substr($0,RSTART+4,RLENGTH-4); print a "|" n "|" p }'
 }
@@ -5449,7 +5296,7 @@ af_our_ports() {
   af_want_cp && printf '%s\n' "${CP_PORT:-9443}" 9444
   return 0
 }
-af_unit_of_pid() {   # the systemd service of a process
+af_unit_of_pid() {
   local pid="$1" u
   [ -n "$pid" ] || return 0
   u="$(grep -o '[^/]*\.service' "$(af_p "/proc/$pid/cgroup")" 2>/dev/null | tail -n1 || true)"
@@ -5486,21 +5333,20 @@ af_fix_port() {
   AF_ACTION="$(t af_a_port "$stopped")"; return 0
 }
 
-# ---- the host firewall: what ToutWAF needs open (the port 9444 of the console <-> node link only from a known address)
 af_fw_backend() {
   if have firewall-cmd && have systemctl && systemctl is-active --quiet firewalld 2>/dev/null; then printf 'firewalld'; return 0; fi
   if have ufw && grep -qi '^status: active' <<<"$(af_out ufw status)"; then printf 'ufw'; return 0; fi
   if have nft && grep -q 'policy drop' <<<"$(af_out nft list chain inet filter input)"; then printf 'nft'; return 0; fi
   return 1
 }
-af_fw_open_q() {   # af_fw_open_q BACKEND PORT
+af_fw_open_q() {
   case "$1" in
     firewalld) firewall-cmd --query-port="$2/tcp" >/dev/null 2>&1 || { [ "$2" = 80 ] && firewall-cmd --query-service=http >/dev/null 2>&1; } || { [ "$2" = 443 ] && firewall-cmd --query-service=https >/dev/null 2>&1; };;
     ufw) grep -Eq "^$2(/tcp)?[[:space:]]+ALLOW" <<<"$(af_out ufw status)";;
     nft) grep -Eq "dport[^;]*[^0-9]$2([^0-9]|$)" <<<"$(af_out nft list ruleset)";;
   esac
 }
-af_fw_needed() {   # the ports of this installation, one per line (public ones; 9444 only when a source is known)
+af_fw_needed() {
   [ "${OPEN_FW:-1}" != 0 ] || return 0
   af_want_dp && printf '%s\n' "${HTTP_PORT:-80}" "${HTTPS_PORT:-443}"
   af_want_cp && [ "${OPEN_CP_PORT:-1}" != 0 ] && printf '%s\n' "${CP_PORT:-9443}"
@@ -5520,7 +5366,7 @@ af_diag_firewall() {
   if [ -z "$AF_FW_MISS" ] && [ -z "${AUTOFIX_AGENT_FROM:-}" ]; then AF_PLAN="$(t af_h_fw9444 "$be")"; else AF_PLAN="$(t af_a_fw "${AF_FW_MISS:-9444}" "$be")"; fi
   return 0
 }
-af_fw_run() {   # af_fw_run PORT [FROM]
+af_fw_run() {
   local port="$1" from="${2:-}" be="$AF_FW_BE" fam=ipv4
   case "$be" in
     firewalld)
@@ -5534,7 +5380,6 @@ af_fw_run() {   # af_fw_run PORT [FROM]
       if [ -n "$from" ]; then ufw allow proto tcp from "$from" to any port "$port" >/dev/null 2>&1 && af_undo "ufw delete allow proto tcp from $from to any port $port"
       else ufw allow "$port/tcp" >/dev/null 2>&1 && af_undo "ufw delete allow $port/tcp"; fi;;
     nft)
-      # the rule is added to the running table only: it is NOT kept at a reboot (the exact line to keep it is said)
       if [ -n "$from" ]; then nft add rule inet filter input ip saddr "$from" tcp dport "$port" accept >/dev/null 2>&1; else nft add rule inet filter input tcp dport "$port" accept >/dev/null 2>&1; fi \
         && af_undo "nft -a list chain inet filter input   # then: nft delete rule inet filter input handle <the handle of the tcp dport $port rule>" \
         && af_emit "$(t af_h_nftkeep "$port")";;
@@ -5546,7 +5391,7 @@ af_fix_firewall() {
     if [ "$p" = "${CP_PORT:-9443}" ] && [ -n "${CONSOLE_FROM:-}" ]; then af_fw_run "$p" "$CONSOLE_FROM" && done_="$done_$p " || bad="$bad$p "
     else af_fw_run "$p" && done_="$done_$p " || bad="$bad$p "; fi
   done
-  if [ "${AF_FW_9444:-0}" = 1 ]; then   # the link console <-> node: never to everyone, only from the address the owner gave
+  if [ "${AF_FW_9444:-0}" = 1 ]; then
     if [ -n "${AUTOFIX_AGENT_FROM:-}" ]; then af_fw_run 9444 "$AUTOFIX_AGENT_FROM" && done_="${done_}9444 " || bad="${bad}9444 "
     else AF_ADVICE="$(t af_h_fw9444 "$AF_FW_BE")"; fi
   fi
@@ -5555,7 +5400,6 @@ af_fix_firewall() {
   AF_ACTION="$(t af_a_fw "${done_% }" "$AF_FW_BE")"; return 0
 }
 
-# ---- package key or repository expired
 af_pkg_pm() { if have dnf; then printf dnf; elif have yum; then printf yum; elif have apt-get; then printf apt; elif have zypper; then printf zypper; fi; }
 af_toutwaf_repos() { local f; for f in "$(af_p /etc/yum.repos.d)"/toutwaf*.repo "$(af_p /etc/apt/sources.list.d)"/toutwaf*.list "$(af_p /etc/zypp/repos.d)"/toutwaf*.repo; do [ -f "$f" ] && printf '%s\n' "$f"; done; return 0; }
 af_diag_pkgkey() {
@@ -5576,7 +5420,7 @@ af_refresh_cache() {
 af_fix_pkgkey() {
   local f off=""
   if af_refresh_cache; then AF_ACTION="$(t af_a_key_cache)"; return 0; fi
-  while IFS= read -r f; do   # the repository of the ToutWAF mirror is never a reason to stop: the distribution's own repositories stay
+  while IFS= read -r f; do
     [ -n "$f" ] || continue
     mv -f -- "$f" "$f.autofix-disabled" 2>/dev/null && { off="${off:+$off }$f"; af_undo "mv $f.autofix-disabled $f"; }
   done < <(af_toutwaf_repos)
@@ -5584,7 +5428,6 @@ af_fix_pkgkey() {
   AF_ADVICE="$(t af_h_key)"; return 1
 }
 
-# ---- systemd: unit not reloaded, start limit, files limit
 af_diag_unitload() {
   local u need=0 IFS=' '
   [ "${HAS_SYSTEMD:-0}" = 1 ] || return 1
@@ -5615,11 +5458,10 @@ af_fix_nofile() {
   AF_ACTION="$AF_PLAN"; return 0
 }
 
-# ---- the engine
-af_context() {   # af_context MESSAGE: what the failure says (the message and the end of the installer log)
+af_context() {
   { printf '%s\n' "$1"; [ -n "${LOG:-}" ] && [ -f "$LOG" ] && tail -n 300 "$LOG" 2>/dev/null; } | cut -c1-400
 }
-af_apply() {   # af_apply "ID ID ...": diagnoses and corrects; the number of corrections made is in AF_N
+af_apply() {
   local id rc IFS=' '
   AF_N=0
   for id in $1; do
@@ -5638,7 +5480,7 @@ af_apply() {   # af_apply "ID ID ...": diagnoses and corrects; the number of cor
   return 0
 }
 af_state_vars="ACTION COMPONENT VERSION CHANNEL TARBALL BASE_URL CP_URL ENROLL_TOKEN NODE_TOKEN CP_CA NODE_GROUP CP_PORT HTTP_PORT HTTPS_PORT PUBLIC_HOST PRIVATE_HOST OPEN_FW OPEN_CP_PORT CONSOLE_FROM HTTP3 DNS_SERVER DNS_FREE FW_MODULE NO_ENABLE NO_START SKIP_SYSUPDATE DB_ENGINE DB_DSN DB_DSN_FILE DB_LOCAL DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD_FILE DB_TLS_MODE DB_CA DB_ADMIN_DSN_FILE BIN_DIR HOME_DIR LAYOUT LANG_CODE FORCE NO_EXTRAS NO_TELEMETRY TELEMETRY_OPTIN CLOUD_URL"
-af_save_state() {   # an interactive run: what was answered, for the new attempt (a private file; removed when read)
+af_save_state() {
   local f v IFS=' '
   f="$(mktemp "$(af_p /run)/toutwaf-autofix.XXXXXX" 2>/dev/null || mktemp)"; chmod 0600 "$f"
   for v in $af_state_vars; do if [ -n "${!v+x}" ]; then printf '%s=%q\n' "$v" "${!v}"; fi; done >"$f"
@@ -5646,16 +5488,15 @@ af_save_state() {   # an interactive run: what was answered, for the new attempt
   printf 'ASSUME_YES=1\n' >>"$f"
   printf '%s' "$f"
 }
-autofix_resume_load() {   # at the start of a new attempt of an interactive run
-  [ -n "$AF_RESUME" ] && [ -f "$AF_RESUME" ] && [ -O "$AF_RESUME" ] || return 0   # only a file this very user wrote
-  # shellcheck disable=SC1090
+autofix_resume_load() {
+  [ -n "$AF_RESUME" ] && [ -f "$AF_RESUME" ] && [ -O "$AF_RESUME" ] || return 0
   . "$AF_RESUME" 2>/dev/null || true
   rm -f -- "$AF_RESUME"; AF_RESUME=""
   return 0
 }
-af_reexec() {   # a new attempt: the installer starts again from its own file; returns only when it cannot
+af_reexec() {
   local recs="$AF_PREV" r rp ra args=() st=""
-  if [ -z "$AF_SELF" ] || [ ! -r "$AF_SELF" ]; then   # read from a pipe: nothing to start again from; what was corrected is said, the command is to be run again
+  if [ -z "$AF_SELF" ] || [ ! -r "$AF_SELF" ]; then
     for r in ${AF_REC[@]+"${AF_REC[@]}"}; do IFS="$AF_US" read -r _ rp ra <<<"$r"; af_emit "$(t af_line "$rp" "$ra" "$(t af_try_manual)")"; done
     af_emit "$(t af_noself)"; return 1
   fi
@@ -5665,17 +5506,14 @@ af_reexec() {   # a new attempt: the installer starts again from its own file; r
     af_emit "$(t af_line "$rp" "$ra" "$(t af_try_run)")"
   done
   export TOUTWAF_AUTOFIX_TRY=$((AF_TRY + 1)) TOUTWAF_AUTOFIX_APPLIED="$recs"
-  # The new attempt starts from nothing but this: programs this attempt already replaced look "already up to date" to it, and a service that
-  # runs the old program would then never be restarted (an update that said success while the old version kept running). Remembered across the restart.
   case "${CHANGED:-0}" in 1) export TOUTWAF_AUTOFIX_CHANGED=1;; *) unset TOUTWAF_AUTOFIX_CHANGED;; esac
-  if declare -F interactive >/dev/null 2>&1 && interactive; then st="$(af_save_state)"; args=(--autofix-resume "$st")   # answered at the keyboard: the answers go with it
+  if declare -F interactive >/dev/null 2>&1 && interactive; then st="$(af_save_state)"; args=(--autofix-resume "$st")
   else args=("${AF_ARGS[@]+"${AF_ARGS[@]}"}"); fi
   spin_kill 2>/dev/null || true
   [ "${UI_COLOR:-0}" = 1 ] && printf '\033[?25h' >&3 2>/dev/null
   [ -z "${TMP:-}" ] || rm -rf "$TMP"
   exec bash "$AF_SELF" "${args[@]+"${args[@]}"}"
 }
-# autofix_failure MESSAGE: called by die and by the ERR trap before the failure is reported; may start the installer again (it then does not return)
 autofix_failure() {
   local rc=0
   [ "${BASHPID:-$$}" = "$$" ] && [ "$AF_FLOW" = 1 ] && [ -z "$AF_ACTIVE" ] && af_enabled || return 1
@@ -5683,8 +5521,6 @@ autofix_failure() {
   AF_UNIT=""; AF_CTX="$(af_context "$1")"
   af_apply "$AF_CATALOG"
   if [ "$AF_N" -gt 0 ] && [ "$AF_TRY" -lt "$AF_MAX_TRIES" ]; then
-    # the failure that made a new attempt necessary is said BEFORE the installer starts again (it is never reported otherwise: the new attempt
-    # replaces this process, and a quiet run, like the one of the update assistant, printed nothing of it)
     af_emit "$(t af_failed_at "${CUR_STEP:-?}" "$(printf '%s' "$1" | { if declare -F diag_redact >/dev/null 2>&1; then diag_redact; else cat; fi; } | head -n1 | cut -c1-300)")"
     af_reexec || rc=1
   else rc=1; fi
@@ -5693,8 +5529,6 @@ autofix_failure() {
   af_guard_end; AF_ACTIVE=""
   return "$rc"
 }
-# autofix_service UNIT WAITFN: UNIT did not start or did not become healthy: reads what the system says, corrects the known causes, starts it
-# again and waits with WAITFN. True when it is healthy. Called before the rollback, so that a cause that can be corrected does not cost the update.
 autofix_service() {
   local unit="$1" waitfn="$2" ok=1 r problem action first i
   af_enabled && [ "${HAS_SYSTEMD:-0}" = 1 ] || return 1
@@ -5718,7 +5552,6 @@ autofix_service() {
   af_guard_end
   return "$ok"
 }
-# autofix_slow_health UNIT WAITFN: a service that is still starting: wait on while it progresses (its processor time or its journal move), within a limit
 autofix_slow_health() {
   local unit="$1" waitfn="$2" max="${AF_HEALTH_MAX:-240}" waited=0 idle=0 last cur pid nr0 nr t0
   af_enabled && [ "${HAS_SYSTEMD:-0}" = 1 ] || return 1
@@ -5728,7 +5561,7 @@ autofix_slow_health() {
   last=""
   while [ "$waited" -lt "$max" ]; do
     systemctl is-active --quiet "$unit" 2>/dev/null || [ "$(af_out systemctl show "$unit" -p ActiveState --value)" = activating ] || break
-    nr="$(systemctl show "$unit" -p NRestarts --value 2>/dev/null || echo 0)"; [ "$nr" = "$nr0" ] || break   # restarting in a loop is not progress
+    nr="$(systemctl show "$unit" -p NRestarts --value 2>/dev/null || echo 0)"; [ "$nr" = "$nr0" ] || break
     pid="$(systemctl show "$unit" -p MainPID --value 2>/dev/null || echo 0)"
     cur="$(awk '{print $14 + $15}' "$(af_p "/proc/$pid/stat")" 2>/dev/null || true)|$(journalctl -u "$unit" -n 200 --no-pager 2>/dev/null | wc -l)"
     if [ -n "$last" ] && [ "$cur" = "$last" ]; then idle=$((idle + 1)); else idle=0; fi
@@ -5744,13 +5577,11 @@ autofix_slow_health() {
   af_guard_end
   return 1
 }
-# autofix_unhealthy UNIT WAITFN [noslow]: after a failed start: wait more while it progresses, then diagnose and correct
 autofix_unhealthy() {
   af_enabled || return 1
   if [ "${3:-}" != noslow ] && autofix_slow_health "$1" "$2"; then return 0; fi
   autofix_service "$1" "$2"
 }
-# the diagnostic ready to be sent: what failed, what was tried, the state of the machine, the end of the log (secrets hidden)
 autofix_diagnostic() {
   local f msg="$1" r pr ac
   [ "$AUTOFIX" = 1 ] && [ "${STAGING:-0}" = 0 ] || return 0
@@ -5773,7 +5604,7 @@ autofix_diagnostic() {
   if [ -s "$f" ]; then chmod 0600 "$f" 2>/dev/null || true; AF_DIAG_PATH="$f"; fi
   return 0
 }
-af_each_prev() {   # af_each_prev OUTCOME-KEY: one line per correction of the earlier attempts
+af_each_prev() {
   local one pr ac recs=()
   [ -n "$AF_PREV" ] || return 0
   IFS="$AF_RS" read -r -a recs <<<"$AF_PREV"
@@ -5784,14 +5615,14 @@ af_each_prev() {   # af_each_prev OUTCOME-KEY: one line per correction of the ea
   done
   return 0
 }
-autofix_report_tail() {   # at the end of a failure report: the earlier corrections did not cure it, and where the diagnostic is
+autofix_report_tail() {
   [ "$AUTOFIX" = 1 ] || return 0
   af_each_prev af_try_ko
   AF_PREV=""
   [ -z "$AF_DIAG_PATH" ] || { printf '    %s\n' "$(t af_diag_ready "$AF_DIAG_PATH")" >&3 2>/dev/null || true; log "$(t af_diag_ready "$AF_DIAG_PATH")"; }
   return 0
 }
-autofix_report_success() {   # the installation went through after a new attempt: each correction says so
+autofix_report_success() {
   [ "$AUTOFIX" = 1 ] && [ -n "$AF_PREV" ] || return 0
   af_each_prev af_try_ok
   AF_PREV=""
@@ -5802,7 +5633,6 @@ af_check_options() {
   if ! [[ "$AUTOFIX_AGENT_FROM" =~ ^[0-9a-fA-F:.]{2,45}(/[0-9]{1,3})?$ ]] || [[ "$AUTOFIX_AGENT_FROM" == */0 ]]; then die "--autofix-agent-from must be an address or a CIDR such as 203.0.113.0/24 (not 0.0.0.0/0)"; fi
   return 0
 }
-# autofix_preflight: --autofix-dry-run, before anything is changed: what the corrections would do to this machine now
 autofix_preflight() {
   [ "$AUTOFIX_DRY" = 1 ] && [ "$AUTOFIX" = 1 ] || return 0
   AF_CTX=""; AF_UNIT=""
@@ -5813,16 +5643,15 @@ autofix_preflight() {
   af_guard_end
   return 0
 }
-# END autofix
 interactive() { [ -n "$TTY_DEV" ] && [ "$ASSUME_YES" = 0 ] && [ "$ACCEPT_DEFAULTS" = 0 ]; }
 
-ask() {   # VAR label default [secret]
+ask() {
   local var="$1" label="$2" def="${3:-}" ans=""
   printf '  %s%s%s %s%s%s%s ' "$ACC" "$ARW" "$R" "$label" "$D" "${def:+ [$def]}" "$R" >&3
   if [ "${4:-}" = secret ]; then IFS= read -r -s ans <"$TTY_DEV" || true; echo >&3; else IFS= read -r ans <"$TTY_DEV" || true; fi
   printf -v "$var" '%s' "${ans:-$def}"
 }
-ask_yn() {  # VAR label default(1|0)
+ask_yn() {
   local var="$1" label="$2" def="$3" ans hint="Y/n"; [ "$def" = 0 ] && hint="y/N"
   while :; do
     printf '  %s%s%s %s %s[%s]%s ' "$ACC" "$ARW" "$R" "$label" "$D" "$hint" "$R" >&3
@@ -5835,22 +5664,13 @@ ask_yn() {  # VAR label default(1|0)
   done
 }
 
-# ------------------------------------------------------------------------------------------------ usage
-# ------------------------------------------------------------------------------------------------ --via-repo (ToutWAF's own package repository)
-# BEGIN via-repo (extracted by tools/tests/build-repos-test.sh: keep the markers)
-# --via-repo adds ToutWAF's package repository to dnf / apt (signed .repo / .list), DOWNLOADS the package `toutwaf` without installing it (apt-get
-# download / dnf download: no maintainer script runs), unpacks it to read the staged signed release archive, verifies SHA256SUMS and the Ed25519
-# release signature of this installer, and only then installs the package (it only stages the archive under /usr/share/toutwaf/release, nothing is
-# started). The repository key is checked against REPO_KEY_FPR, a fingerprint FROZEN in this installer: while it is empty --via-repo is refused (never
-# trust on first use) and the normal download (GitLab, then GitHub) takes over. ANY problem leaves the system as it was: this option never blocks an
-# installation. See tools/repo/README.md.
 VIA_REPO="${TOUTWAF_VIA_REPO:-0}"
-REPO_LINUX="${TOUTWAF_REPO_LINUX_URL:-https://repo.qu3ntin.com/include/toutwaf/linux/-/raw}"   # + /main (stable) or /dev
-REPO_KEY_FPR="7A816F4DD2C6953E25517531DCB7102BD9AE62F1"   # 40-hex fingerprint of the repository key, frozen here at release time (no environment override); empty = --via-repo refused
-VIA_REPO_EL="9 10"                            # Enterprise Linux majors the repository serves
+REPO_LINUX="${TOUTWAF_REPO_LINUX_URL:-https://repo.qu3ntin.com/include/toutwaf/linux/-/raw}"
+REPO_KEY_FPR="7A816F4DD2C6953E25517531DCB7102BD9AE62F1"
+VIA_REPO_EL="9 10"
 VIA_PAYLOAD="${TOUTWAF_VIA_PAYLOAD:-/usr/share/toutwaf/release}"
 via_repo_fail() { local IFS=' '; warn "--via-repo: $*; using the direct download instead (GitLab, then GitHub)"; return 1; }
-via_repo_stage() {   # DIR (the unpacked package payload) -> BASE_URL = a file:// tree in the release layout; 1 when the payload is unusable or not signed by the release key
+via_repo_stage() {
   local d="$1" asset="toutwaf-linux-$ARCH.tar.gz" pv want got tree="$TMP/viarepo" f vrc=0
   for f in "$asset" SHA256SUMS SHA256SUMS.sig channel.json; do [ -s "$d/$f" ] || { via_repo_fail "the package has no $f"; return 1; }; done
   CH_JSON="$(cat "$d/channel.json")"; pv="$(ch_str version | tr -d '[:space:]')"; CH_JSON=""
@@ -5859,15 +5679,13 @@ via_repo_stage() {   # DIR (the unpacked package payload) -> BASE_URL = a file:/
   want="$(grep " $asset\$" "$d/SHA256SUMS" | awk '{print $1}' | tr 'A-F' 'a-f' | head -n1)"; got="$(sha256sum "$d/$asset" | awk '{print $1}')"
   [ -n "$want" ] && [ "$want" = "$got" ] || { via_repo_fail "the packaged $asset does not match its SHA256SUMS"; return 1; }
   mkdir -p "$tree/releases/$pv" && cp "$d/channel.json" "$tree/" && cp "$d/$asset" "$d/SHA256SUMS" "$d/SHA256SUMS.sig" "$tree/releases/$pv/" || { via_repo_fail "cannot stage the package"; return 1; }
-  # the Ed25519 signature is checked HERE, before the package is installed. verify_signature dies on a bad one: in a subshell whose die only logs
-  # and exits, so that a bad package means "use the direct download" and not "the installation failed"
   cp "$d/SHA256SUMS" "$TMP/SHA256SUMS" || { via_repo_fail "cannot stage the package"; return 1; }
   ( die() { printf 'via-repo: %s\n' "$*" >>"$LOG"; exit 1; }; RESOLVED_VERSION="$pv"; verify_signature "file://$tree/releases/$pv" "" ) || vrc=$?
   [ "$vrc" = 0 ] || { via_repo_fail "the Ed25519 release signature of the package could not be verified (see $LOG)"; return 1; }
   BASE_URL="file://$tree"
   return 0
 }
-via_repo_unpack() {   # PKGFILE DESTDIR: unpack a .deb / .rpm WITHOUT running anything from it
+via_repo_unpack() {
   case "$1" in
     *.deb) have dpkg-deb && dpkg-deb -x "$1" "$2" >>"$LOG" 2>&1;;
     *.rpm) have rpm2cpio && have cpio && (cd "$2" && rpm2cpio "$1" | cpio -idm --quiet) >>"$LOG" 2>&1;;
@@ -5897,7 +5715,6 @@ via_repo_try() {
   curl_s -fsSL --connect-timeout 8 --max-time 25 -o "$key" "$keyurl" 2>>"$LOG" || { via_repo_fail "cannot download the repository key ($keyurl)"; return 1; }
   fpr="$(gpg --batch --show-keys --with-colons "$key" 2>/dev/null | awk -F: '/^fpr:/ {print $10; exit}')"
   [ "$(printf '%s' "$fpr" | tr 'a-f' 'A-F')" = "$(printf '%s' "$REPO_KEY_FPR" | tr -d ' ' | tr 'a-f' 'A-F')" ] || { via_repo_fail "the repository key fingerprint (${fpr:-unreadable}) is not the expected one"; return 1; }
-  # the repository definition is generated here from this installer's own constants, never downloaded
   run install -d -m 0755 "$(p "$(dirname "$keydst")")" "$(p "$(dirname "$cfg")")" || { via_repo_fail "cannot create $(dirname "$cfg")"; return 1; }
   run install -m 0644 "$key" "$(p "$keydst")" || { via_repo_fail "cannot write $keydst"; return 1; }
   if [ "$pm" = apt ]; then
@@ -5911,7 +5728,7 @@ via_repo_try() {
   info "downloading the package $want from the ToutWAF repository ($pm, $suite); it is installed only after its release signature is verified"
   mkdir -p "$pkgdir" "$ex" || { rm -f "$(p "$cfg")"; via_repo_fail "cannot create a work directory"; return 1; }
   if [ "$pm" = apt ]; then
-    "${to[@]+"${to[@]}"}" apt-get -o DPkg::Lock::Timeout=300 update -qq >>"$LOG" 2>&1 </dev/null || true   # another repository may be unhappy: that is not ours to fix
+    "${to[@]+"${to[@]}"}" apt-get -o DPkg::Lock::Timeout=300 update -qq >>"$LOG" 2>&1 </dev/null || true
     ( cd "$pkgdir" && DEBIAN_FRONTEND=noninteractive "${to[@]+"${to[@]}"}" apt-get -o DPkg::Lock::Timeout=300 download "$want" ) >>"$LOG" 2>&1 </dev/null \
       || { rm -f "$(p "$cfg")"; via_repo_fail "apt-get could not download $want from the ToutWAF repository"; return 1; }
   else
@@ -5921,7 +5738,6 @@ via_repo_try() {
   [ -n "$pkg" ] || { rm -f "$(p "$cfg")"; via_repo_fail "no package was downloaded"; return 1; }
   via_repo_unpack "$pkg" "$ex" || { rm -f "$(p "$cfg")"; via_repo_fail "cannot unpack the package to check it (dpkg-deb, or rpm2cpio and cpio, are needed)"; return 1; }
   via_repo_stage "$ex$VIA_PAYLOAD" || { rm -f "$(p "$cfg")"; return 1; }
-  # verified: only now does the package manager install it (its maintainer scripts run from here on)
   if [ "$pm" = apt ]; then
     DEBIAN_FRONTEND=noninteractive "${to[@]+"${to[@]}"}" apt-get -o DPkg::Lock::Timeout=300 install -y --no-install-recommends "$pkg" >>"$LOG" 2>&1 </dev/null \
       || { rm -f "$(p "$cfg")"; via_repo_fail "apt-get could not install the verified package"; return 1; }
@@ -5931,16 +5747,7 @@ via_repo_try() {
   say "  $BUL source: ToutWAF package repository ($pm, $suite channel)"
   return 0
 }
-# END via-repo
 
-# BEGIN pkg-mirror (extracted by deploy/tests/pkg-mirror-test.sh: keep the markers)
-# ToutWAF's package mirror (vendor/ tree of the same repository as --via-repo): every package the installer needs from the distribution (curl, tar,
-# openssl, PostgreSQL...) is looked for at ToutWAF FIRST and at the distribution's own repositories as a FALLBACK. Before the first package manager call
-# the installer adds the mirror (apt: a signed-by source; dnf: a repo with cost=500 so that, for the SAME version, it is chosen before the vendor's
-# repositories at cost 1000, and skip_if_unavailable so that a dead repository never stops the run). A newer version at the vendor is still taken:
-# the mirror holds a snapshot, never a reason to stay behind on a security fix. The key is checked against the frozen REPO_KEY_FPR (the key file
-# comes from the mirror, its fingerprint does not). The mirror is skipped, with one clear line in the log, when: --no-mirror, an unsupported system,
-# an unreachable mirror (5 s to connect, 20 s in all), a key that is not the frozen one. It NEVER blocks the installation.
 NO_MIRROR=0; case "${TOUTWAF_NO_MIRROR:-}" in 1|yes|true|on) NO_MIRROR=1;; esac
 MIRROR_DONE=0; MIRROR_DNF_OPTS=(); MIRROR_SOURCE="not used"
 mirror_skip() { local IFS=' '; MIRROR_DONE=1; MIRROR_SOURCE="not used ($*)"; info "package mirror: $*; the distribution's own repositories are used"; return 1; }
@@ -5956,7 +5763,6 @@ mirror_setup() {
   case "$ARCH" in amd64) rarch=x86_64;; arm64) rarch=aarch64;; *) mirror_skip "no packages for architecture $ARCH"; return 1;; esac
   if have apt-get && [ "$(pf_fam "${FAMILY:-${FAMILY_GUESS:-}}" 3)" = apt ]; then
     pm=apt
-    # shellcheck disable=SC1090
     suite="$( . "$(p /etc/os-release)" 2>/dev/null; printf '%s' "${VERSION_CODENAME:-}")"
     case "$suite" in bookworm|trixie|jammy|noble) ;; *) mirror_skip "no mirror for this release (${suite:-unknown codename}); the mirror covers Debian 12/13 and Ubuntu 22.04/24.04"; return 1;; esac
   elif have dnf || have yum; then
@@ -5975,13 +5781,10 @@ mirror_setup() {
   if [ "$pm" = apt ]; then
     printf '# ToutWAF package mirror (snapshot of the packages the ToutWAF installers need), written by install.sh; remove with --no-mirror or by deleting this file\ndeb [signed-by=%s] %s/vendor/deb %s main\n' "$keydst" "$base" "$suite" >"$(p "$cfg")" || { mirror_skip "cannot write $cfg"; return 1; }
   else
-    # packages are signed by their vendors and were verified when the mirror was built; clients check the mirror's own signature on the metadata (repo_gpgcheck),
-    # which carries the checksum of every package
     printf '# ToutWAF package mirror (snapshot of the packages the ToutWAF installers need), written by install.sh; remove with --no-mirror or by deleting this file\n[toutwaf-mirror]\nname=ToutWAF mirror (EL%s)\nbaseurl=%s/vendor/rpm/el%s/$basearch/\nenabled=1\ngpgcheck=0\nrepo_gpgcheck=1\ngpgkey=file://%s\ncost=500\nskip_if_unavailable=1\ntimeout=15\nretries=1\nmetadata_expire=1h\n' \
       "$maj" "$base" "$maj" "$keydst" >"$(p "$cfg")" || { mirror_skip "cannot write $cfg"; return 1; }
     MIRROR_DNF_OPTS=(--setopt=skip_if_unavailable=1 --setopt=timeout=30)
   fi
-  # the second tree: the distribution / EPEL packages the ToutPanel web stack depends on (vendor/rpm-web, vendor/deb-web); only added when it is published for this system
   if [ "$pm" = apt ]; then
     if curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$TMP/mirror-probe2" "$base/vendor/deb-web/dists/$suite/InRelease" 2>>"$LOG"; then
       printf 'deb [signed-by=%s] %s/vendor/deb-web %s main\n' "$keydst" "$base" "$suite" >>"$(p "$cfg")" || log "package mirror: cannot add the web tree"
@@ -5995,23 +5798,12 @@ mirror_setup() {
   log "package mirror: $cfg written ($base/vendor, key $fpr)"
   return 0
 }
-# END pkg-mirror
 
-# BEGIN restore-fresh (extracted by tests/restore-fresh-test.sh: keep the markers)
-# install.sh --restore: a NEW, EMPTY machine with only the address of the ToutWAF Backup server and a restore token + key. It installs ToutWAF
-# as usual (and the backup client), then puts the latest (or the chosen) restore point in place of the fresh state: the client restores the
-# snapshot into a private folder, `toutwaf-cp restore-dir --apply` checks and applies it (the fresh state is kept in pre-restore-*), the
-# service is started again and checked. It NEVER asks a question: a missing value is an error that names it. docs/design/sauvegarde-restauration.md.
-# The restore token is the READ-ONLY token of the job and, like the key, never goes to the log or to the screen.
-# Tested offline with fakes (tests/restore-fresh-test.sh); NOT proven on a real machine. The client commands used here that this repository
-# cannot check (`client key import`) are those of the contract of the toutwaf-backup product: to be confirmed against it.
 RESTORE=0; RESTORE_FORCE=0
 RESTORE_URL=""; RESTORE_FP=""; RESTORE_JOB=""; RESTORE_DS="toutwaf"; RESTORE_NS=""; RESTORE_TOKEN="${TWB_RESTORE_TOKEN:-}"; RESTORE_TOKEN_FILE=""
 RESTORE_PASS=""; RESTORE_CLIENT=""
 RESTORE_KEYFILE="${TWB_RESTORE_KEY_FILE:-}"; RESTORE_SNAPSHOT=""; RESTORE_ERR=""; RESTORE_NAME=""
 
-# restore_validate: the values given on the command line, checked BEFORE anything is changed. Sets RESTORE_ERR (one line, no secret) and
-# returns 1 on the first problem.
 restore_validate() {
   local missing="" v
   [ -z "$RESTORE_TOKEN" ] && [ -n "$RESTORE_TOKEN_FILE" ] && [ -r "$RESTORE_TOKEN_FILE" ] && RESTORE_TOKEN="$(head -c 512 "$RESTORE_TOKEN_FILE" | tr -d '\r\n')"
@@ -6044,10 +5836,8 @@ restore_validate() {
   return 0
 }
 
-# restore_redact: text on its way to the log or the screen, without the token and the key material.
 restore_redact() { local s="$1"; [ -z "$RESTORE_TOKEN" ] || s="${s//"$RESTORE_TOKEN"/***}"; printf '%s' "$s"; }
 
-# restore_profile DIR: client.json of the ToutWAF Backup client. The token travels in the environment, never in this file.
 restore_profile() {
   local d="$1"
   mkdir -p "$d/cache" && chmod 700 "$d" "$d/cache" || return 1
@@ -6055,8 +5845,6 @@ restore_profile() {
       "$RESTORE_URL" "$RESTORE_FP" "$RESTORE_DS" "$RESTORE_NS" "$d/key.json" "$d/cache" >"$d/client.json" )
 }
 
-# restore_run_client DIR ARGS...: the client with its secrets in the environment only.
-# DIR: the first manifest.json under DIR (the external tool for that is not part of minimal Rocky / Alma 8 images)
 restore_find_manifest() {
   local e; [ -f "$1/manifest.json" ] && { printf '%s\n' "$1/manifest.json"; return 0; }
   for e in "$1"/*; do [ -d "$e" ] && [ ! -L "$e" ] && restore_find_manifest "$e" && return 0; done
@@ -6069,11 +5857,9 @@ restore_run_client() {
 
 restore_systemctl() { ${TOUTWAF_RESTORE_SYSTEMCTL:-systemctl} "$@"; }
 
-# restore_steps: the work, in a private folder. Returns 0, or 1 with RESTORE_ERR set.
 restore_steps() {
   local w="$1" cpx names snap out
   restore_profile "$w" || { RESTORE_ERR="could not write the client profile"; return 1; }
-  # the key: a key file the client can open as it is, or the paper key (a text) to import under a passphrase made here, for this run only
   RESTORE_PASS="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
   if head -n 1 "$RESTORE_KEYFILE" | grep -q 'PAPER KEY'; then
     restore_run_client "$w" client key import --paper-file "$RESTORE_KEYFILE" --keyfile "$w/key.json" >"$w/out" 2>&1 \
@@ -6095,7 +5881,6 @@ restore_steps() {
   mkdir -p "$w/files" && chmod 700 "$w/files"
   restore_run_client "$w" engine restore "$snap" --config "$w/client.json" --profile toutwaf --target "$w/files" --verify >"$w/out" 2>&1 \
     || { RESTORE_ERR="the restore point could not be read: $(restore_redact "$(tail -n 2 "$w/out" | tr '\n' ' ')")"; return 1; }
-  # the folder the client wrote holds the files under the path they had on the machine that made the backup: find manifest.json
   out="$(restore_find_manifest "$w/files" || true)"
   [ -n "$out" ] || { RESTORE_ERR="the restore point does not hold a ToutWAF backup (no manifest.json)"; return 1; }
   cpx="$(cp_exe)"
@@ -6109,7 +5894,6 @@ restore_steps() {
   return 0
 }
 
-# restore_fresh: after the normal installation (the service is running, the backup client is installed).
 restore_fresh() {
   local w rc=0
   if [ "$STAGING" != 0 ] || [ "$DRY_RUN" != 0 ]; then say "  --restore: nothing is restored in a staging or dry run"; return 0; fi
@@ -6133,7 +5917,6 @@ restore_fail() {
   printf '%s\n' "$_m" >&2
   exit 12
 }
-# END restore-fresh
 
 usage() {
   cat <<EOF
@@ -6279,11 +6062,9 @@ Options:
 EOF
 }
 
-# BEGIN db-options
 db_valid_ident() { [[ "${1:-}" =~ ^[a-z_][a-z0-9_]{0,62}$ ]]; }
 db_valid_mode() { case "${1:-}" in ""|disable|allow|prefer|require|verify-ca|verify-full) return 0;; esac; return 1; }
 
-# options -> variables (called once, after the command line is read)
 db_check_options() {
   case "$DB_ENGINE" in
     ""|sqlite|postgres) ;;
@@ -6299,25 +6080,18 @@ db_check_options() {
   [ -z "$DB_CA" ] || [ -r "$DB_CA" ] || die "--db-ca: cannot read $DB_CA"
   [ -z "$DB_ADMIN_DSN_FILE" ] || [ -r "$DB_ADMIN_DSN_FILE" ] || die "--db-admin-dsn-file: cannot read $DB_ADMIN_DSN_FILE"
   if [ -z "$DB_ENGINE" ]; then
-    # the options say what is wanted when --db is not given
     if [ "$DB_LOCAL" = 1 ] || [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; then DB_ENGINE=postgres; fi
   fi
   if [ "$DB_ENGINE" = sqlite ] && { [ "$DB_LOCAL" = 1 ] || [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; }; then die "--db sqlite cannot be combined with the options of a PostgreSQL server"; fi
   return 0
 }
-# END db-options
 
-# BEGIN address-options (extracted by tests/private-host-test.sh: keep the markers)
-# --private-host: the address of this machine on the local network, stored beside the public one (toutwaf-cp bootstrap --private-host). The
-# control plane validates it again (access.NormalizePrivateHost); this check is there to fail before anything is installed.
-# A private address (RFC 1918, fc00::/7, 100.64.0.0/10) or a name is accepted; a public address only when it belongs to this machine.
-ph_local_addrs() {   # addresses of this machine, one per line (TOUTWAF_TEST_LOCAL_ADDRS replaces the lookup in tests)
+ph_local_addrs() {
   if [ -n "${TOUTWAF_TEST_LOCAL_ADDRS+x}" ]; then local IFS=' '; printf '%s\n' $TOUTWAF_TEST_LOCAL_ADDRS; return 0; fi
   if command -v ip >/dev/null 2>&1; then ip -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1
   elif command -v hostname >/dev/null 2>&1; then hostname -I 2>/dev/null | tr ' ' '\n'; fi
 }
 ph_is_local() { local a; while IFS= read -r a; do [ "$a" = "$1" ] && return 0; done < <(ph_local_addrs); return 1; }
-# private_host_check VALUE -> prints the normalised value, or a reason on stdout and returns 1
 private_host_check() {
   local h="${1:-}" a b c d
   h="${h#http://}"; h="${h#https://}"; h="${h%/}"
@@ -6349,19 +6123,14 @@ private_host_check() {
   case "$(printf '%s' "$h" | tr 'A-Z' 'a-z')" in localhost) printf 'localhost is the loopback name: nothing else can reach it'; return 1;; esac
   printf '%s' "$h" | tr 'A-Z' 'a-z'
 }
-# private_host_options: validates and normalises PRIVATE_HOST (called once, after the command line is read)
 private_host_options() {
   [ -n "${PRIVATE_HOST:-}" ] || return 0
   local v
   v="$(private_host_check "$PRIVATE_HOST")" || die "--private-host: $v"
   PRIVATE_HOST="$v"
 }
-# END address-options
 
-# BEGIN licence-options
-# the common licence, non interactive: the address of the licence site and its public key(s), checked here and written to toutwaf-cp.yaml
-# (license.common.api_url / pinned_keys) before the first start. The public key is not a secret; nothing but the fingerprint is ever logged.
-licence_pin_parse() {   # "FP:KEY" -> LP_FP (32 lower case hex) LP_KEY (canonical base64); returns 1 and sets LP_ERR when it is not valid
+licence_pin_parse() {
   local v="$1" fp key f size sum
   LP_ERR=""; LP_FP=""; LP_KEY=""
   case "$v" in *:*) ;; *) LP_ERR="expected FINGERPRINT:KEY"; return 1;; esac
@@ -6415,7 +6184,6 @@ $LP_FP $LP_KEY
   [ "$n" -le 4 ] || die "--licence-pin: four keys at most"
   return 0
 }
-# the license: section of toutwaf-cp.yaml for the options above (empty when none was given)
 licence_yaml() {
   local fp key
   [ -n "$LICENCE_API_URL$LICENCE_PINNED" ] || return 0
@@ -6427,7 +6195,6 @@ licence_yaml() {
   fi
   return 0
 }
-# END licence-options
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -6550,15 +6317,12 @@ case "$CHANNEL" in beta) CHANNEL=dev;; esac
 case "$CHANNEL" in ""|stable|dev) ;; *) die "--channel must be stable or dev";; esac
 check_ports() { local pv; for pv in "$CP_PORT" "$HTTP_PORT" "$HTTPS_PORT"; do [[ "$pv" =~ ^[0-9]+$ ]] && [ "$pv" -ge 1 ] && [ "$pv" -le 65535 ] || die "invalid port: $pv"; done; }
 check_ports
-# firewall: opening what ToutWAF needs is the default when firewalld / ufw is active (the helper checks that); --no-firewall opts out
 [ -n "$OPEN_FW" ] || OPEN_FW=1
 [ "$OPEN_FW" = 1 ] && OPEN_CP_PORT=1
 if [ -n "$CONSOLE_FROM" ]; then
   if ! [[ "$CONSOLE_FROM" =~ ^[0-9a-fA-F:.]{2,45}(/[0-9]{1,3})?$ ]] || [[ "$CONSOLE_FROM" == */0 ]]; then die "--console-from must be an address or a CIDR such as 203.0.113.0/24 (not 0.0.0.0/0)"; fi
 fi
-# ------------------------------------------------------------------------------------------------ environment
 [ "$(uname -s)" = "Linux" ] || die "this installer is for Linux; on Windows use install.ps1"
-# test hooks (fake os-release / architecture / glibc / systemd / kernel): honoured ONLY when nothing can be changed (--dry-run, --check-compat)
 OS_RELEASE_FILE=/etc/os-release; TEST_ARCH=""; TEST_GLIBC=""; TEST_SYSTEMD=""; TEST_KERNEL=""; TEST_USERLAND_BITS=""; TEST_DT_MODEL=""
 if [ -n "${TOUTWAF_TEST_OS_RELEASE:-}${TOUTWAF_TEST_ARCH:-}${TOUTWAF_TEST_GLIBC:-}${TOUTWAF_TEST_SYSTEMD:-}${TOUTWAF_TEST_KERNEL:-}${TOUTWAF_TEST_USERLAND_BITS:-}${TOUTWAF_TEST_DT_MODEL:-}" ]; then
   if [ "$DRY_RUN" = 1 ] || [ "$CHECK_COMPAT" = 1 ] || [ "$ACTION" = checkenv ]; then
@@ -6573,10 +6337,8 @@ fi
 
 OS_ID="unknown"; OS_VER=""; OS_LIKE=""; OS_NAME=""; OS_RELEASE_MISSING=0
 if [ -r "$OS_RELEASE_FILE" ]; then
-  # read it in a subshell: os-release defines VERSION, NAME, ID ... which would clobber our own variables
-  # shellcheck disable=SC1090
   _osr="$( . "$OS_RELEASE_FILE" >/dev/null 2>&1; printf '%s\n%s\n%s\n%s\n' "${ID:-unknown}" "${VERSION_ID:-}" "${ID_LIKE:-}" "${PRETTY_NAME:-${NAME:-}}" )" || _osr=""
-  { IFS= read -r OS_ID || true; IFS= read -r OS_VER || true; IFS= read -r OS_LIKE || true; IFS= read -r OS_NAME || true; } <<<"$_osr"   # (a trailing empty field is stripped by $(...))
+  { IFS= read -r OS_ID || true; IFS= read -r OS_VER || true; IFS= read -r OS_LIKE || true; IFS= read -r OS_NAME || true; } <<<"$_osr"
   OS_ID="${OS_ID,,}"; OS_LIKE="${OS_LIKE,,}"; [ -n "$OS_ID" ] || OS_ID=unknown
 else OS_RELEASE_MISSING=1; fi
 STAGING=0; [ -n "$DESTDIR" ] && STAGING=1
@@ -6590,8 +6352,6 @@ if [ "$CHECK_COMPAT" = 1 ]; then
 fi
 if [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ] && [ "$ACTION" != checkenv ] && [ "$ACTION" != checkprereq ] && [ "$ACTION" != verifyself ] && [ "$(id -u)" -ne 0 ]; then die "$(t root_required)"; fi
 autofix_prepare_tmp; TMP="$(mktemp -d)"; LOG="$TMP/install.log"; autofix_flush_pending
-# persist_log: from now on the log goes to /var/log/toutwaf-install.log (called once the compatibility gate has passed, so that a refused
-# run leaves nothing behind)
 persist_log() {
   local f=/var/log/toutwaf-install.log
   if [ "$STAGING" = 0 ] && [ "$(id -u)" -eq 0 ] && [ "$LOG" != "$f" ]; then
@@ -6601,7 +6361,6 @@ persist_log() {
   return 0
 }
 
-# package manager when the distribution family is unknown (--skip-os-check on an unlisted system)
 if [ -z "$FAMILY" ]; then
   for _pm in "dnf:rhel" "yum:rhel" "apt-get:debian" "zypper:suse" "pacman:arch"; do
     if have "${_pm%%:*}"; then FAMILY_GUESS="${_pm##*:}"; break; fi
@@ -6614,9 +6373,6 @@ HAS_SYSTEMD=0; { [ -d /run/systemd/system ] && have systemctl; } && HAS_SYSTEMD=
 want_dp() { [ "$COMPONENT" = dp ] || [ "$COMPONENT" = all ]; }
 want_cp() { [ "$COMPONENT" = cp ] || [ "$COMPONENT" = all ]; }
 svc_active() { [ "$HAS_SYSTEMD" = 1 ] && systemctl is-active --quiet "$1"; }
-# svc_stale UNIT FILE: true when the program the unit RUNS (/proc/PID/exe: the file that was started, even if it was replaced since) is not the one now
-# installed at FILE. "Nothing to restart" is decided on what runs, never on "the files are already in place" (an installer started again after a
-# correction finds them in place, and the old program kept running: production, 0.6.1 -> 0.6.3). False when it cannot tell.
 svc_stale() {
   local pid exe a b
   [ "$HAS_SYSTEMD" = 1 ] || return 1
@@ -6629,7 +6385,6 @@ svc_stale() {
 }
 cp_exe() { printf '%s' "${CP_BIN:-$(p "$BIN_DIR/toutwaf-cp")}"; }
 
-# what is installed right now (binaries on disk)
 INST_DP=0; INST_CP=0
 detect_installed() {
   INST_DP=0; INST_CP=0
@@ -6642,10 +6397,6 @@ component_from_installed() {
   return 0
 }
 installed_version() { { "$1" --version 2>/dev/null || "$1" version 2>/dev/null; } | awk '{print $2}' | head -n1 || true; }
-# ---- build identity. The public development version keeps ONE name ("0.3.0-dev") from one publication to the next, so a build (the first 12
-# hexadecimal characters of the published commit) is what tells two publications apart. Binaries print it: "toutwaf-dp 0.3.0-dev (build a1b2c3d4e5f6)".
-# clean_build prints the normalised identifier, or nothing when there is none / it is not an identifier ("" means unknown inside this script;
-# ver_label shows it as "unknown", never as an empty string).
 clean_build() {
   local b; b="$(printf '%s' "${1:-}" | tr 'A-Z' 'a-z' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
   case "$b" in ""|unknown|*[!0-9a-z._-]*) return 0;; esac
@@ -6653,10 +6404,9 @@ clean_build() {
   printf '%s' "$b"
 }
 installed_build() { clean_build "$({ "$1" --version 2>/dev/null || "$1" version 2>/dev/null; } | sed -n 's/.*(build \([^) ]*\)).*/\1/p' | head -n1 || true)"; }
-ver_label() { local b; b="$(clean_build "${2:-}")"; printf '%s (build %s)' "${1:-?}" "${b:-unknown}"; }      # 0.3.0-dev (build a1b2c3d4e5f6)
-ver_short() { local b; b="$(clean_build "${2:-}")"; printf '%s, build %s' "${1:-?}" "${b:-unknown}"; }       # 0.3.0-dev, build a1b2c3d4e5f6 (for "(%s)")
-# the build of what is installed: the binary's own, else the one the installer recorded in installer.conf for that very version
-inst_build() {   # BINARY VERSION
+ver_label() { local b; b="$(clean_build "${2:-}")"; printf '%s (build %s)' "${1:-?}" "${b:-unknown}"; }
+ver_short() { local b; b="$(clean_build "${2:-}")"; printf '%s, build %s' "${1:-?}" "${b:-unknown}"; }
+inst_build() {
   local b; b="$(installed_build "$1")"
   if [ -z "$b" ] && [ -n "${2:-}" ] && [ "$(conf_get INSTALLED_VERSION)" = "$2" ]; then b="$(clean_build "$(conf_get INSTALLED_BUILD)")"; fi
   printf '%s' "$b"
@@ -6668,7 +6418,6 @@ state_line() {
   [ "$INST_CP" = 1 ] && s+="toutwaf-cp $(installed_label "$(p "$BIN_DIR/toutwaf-cp")")  "
   printf '%s' "$s"
 }
-# ports of an existing installation win over the defaults (re-run / update / status / links)
 load_existing_ports() {
   local f v
   f="$(p "$CONF_DIR/toutwaf-cp.yaml")"
@@ -6681,13 +6430,11 @@ load_existing_ports() {
   return 0
 }
 
-# HTTP/3 (QUIC): is it on for this node? The option wins; without it the node configuration says (`listen.h3: true`), a fresh install is off.
 http3_on() {
   local f; f="$(p "$CONF_DIR/toutwaf-dp.yaml")"
   if [ -n "$HTTP3" ]; then printf '%s' "$HTTP3"; return 0; fi
   if [ -r "$f" ] && grep -Eq '^[[:space:]]*h3:[[:space:]]*(true|yes|on)([[:space:]]|$)' "$f"; then printf 1; else printf 0; fi
 }
-# apply_http3_config: an explicit --http3 / --no-http3 on an existing configuration edits ONLY the `h3:` line of the listen block
 apply_http3_config() {
   local f tmp; f="$(p "$CONF_DIR/toutwaf-dp.yaml")"
   [ -n "$HTTP3" ] && [ -f "$f" ] || return 0
@@ -6702,9 +6449,7 @@ apply_http3_config() {
   if [ "$HTTP3" = 1 ] && ! grep -Eq '^[[:space:]]+h3:[[:space:]]*true' "$f"; then warn "could not add listen.h3 to $f (no listen.https line?): add it by hand"; else info "HTTP/3: listen.h3 is now $([ "$HTTP3" = 1 ] && echo on || echo off) in $f"; fi
 }
 
-# ------------------------------------------------------------------------------------------------ release channel
 INSTALLER_CONF=""
-# ---- layout ---------------------------------------------------------------------------------------------------------------------
 valid_home() {
   local h="$1"
   [[ "$h" =~ ^/[A-Za-z0-9._/+-]+$ ]] || return 1
@@ -6718,14 +6463,12 @@ apply_home() {
   CONF_DIR="$HOME_DIR/conf"; DATA_DIR="$HOME_DIR/data"; LOG_DIR="$HOME_DIR/logs"
   set_layout_vars
 }
-# /etc/toutwaf.layout remembers a HOME layout (so that --update / --uninstall find it again even after an uninstall that kept the data)
 LAYOUT_FILE="$(p /etc/toutwaf.layout)"
 write_layout_file() {
   [ "$LAYOUT" = home ] && [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ] || return 0
   printf '# written by install.sh: installation home of this host (bin/ conf/ data/ logs/)\nHOME=%s\n' "$HOME_DIR" >"$LAYOUT_FILE" && chmod 0644 "$LAYOUT_FILE"
   return 0
 }
-# EX_*: paths of an installation that already exists (read from its systemd units, else from the usual places)
 EX_FOUND=0; EX_BIN=""; EX_CONF=""; EX_DATA=""; EX_LOG=""; EX_HOME=""
 detect_existing_layout() {
   EX_FOUND=0; EX_BIN=""; EX_CONF=""; EX_DATA=""; EX_LOG=""
@@ -6745,7 +6488,6 @@ detect_existing_layout() {
     for x in "$EX_DATA" "$EX_LOG" "$EX_CONF" "$EX_BIN"; do valid_home "$x" || { EX_DATA=""; break; }; done
     [ -n "$EX_DATA" ] && { EX_FOUND=1; return 0; }
   done
-  # no unit (staging, or units removed): look for configuration / binaries in the usual places
   if [ -f "$(p /etc/toutwaf/toutwaf-cp.yaml)" ] || [ -f "$(p /etc/toutwaf/toutwaf-dp.yaml)" ] || [ -f "$(p /var/lib/toutwaf/toutwaf.db)" ] \
      || [ -x "$(p /usr/local/bin/toutwaf-cp)" ] || [ -x "$(p /usr/local/bin/toutwaf-dp)" ]; then
     EX_FOUND=1; EX_CONF=/etc/toutwaf; EX_DATA=/var/lib/toutwaf; EX_LOG=/var/log/toutwaf; EX_BIN="${TOUTWAF_BIN_DIR:-/usr/local/bin}"; return 0
@@ -6773,7 +6515,6 @@ resolve_layout() {
 }
 resolve_layout
 conf_get() { [ -r "$INSTALLER_CONF" ] && sed -n "s/^$1=//p" "$INSTALLER_CONF" | head -n1 || true; }
-# precedence: --channel / TOUTWAF_CHANNEL > a non-stable DEFAULT_CHANNEL baked into this copy > remembered installer.conf > stable
 decide_channel() {
   [ -n "$CHANNEL" ] && return 0
   if [ "$DEFAULT_CHANNEL" != stable ]; then CHANNEL="$DEFAULT_CHANNEL"; return 0; fi
@@ -6785,18 +6526,14 @@ write_installer_conf() {
   if [ "$STAGING" = 1 ] || [ "$DRY_RUN" = 1 ]; then return 0; fi
   [ -d "$(dirname "$INSTALLER_CONF")" ] || return 0
   local _rv _rb; _rv="$(conf_get INSTALLED_VERSION)"; _rb="$(conf_get INSTALLED_BUILD)"
-  local _na=0; if agent_refused; then _na=1; fi   # (read before the file is rewritten, like the two above)
-  # CHANNEL: used by --update and by the control plane's "update available" check; BASE_URL only when a mirror was given
+  local _na=0; if agent_refused; then _na=1; fi
   { printf '# written by install.sh: release channel used by --update and by the console "update available" check (stable = branch main, dev = branch dev)\nCHANNEL=%s\n' "$CHANNEL"
     case "$BASE_URL" in http://*|https://*) printf 'BASE_URL=%s\n' "$BASE_URL";; esac
     [ "$SKIP_OS_CHECK" = 0 ] || printf '# the installation was made with --skip-os-check (unsupported system): updates keep skipping the compatibility check\nSKIP_OS_CHECK=1\n'
     [ "$_na" = 0 ] || printf '# the installation was made with --no-agent: the ToutWAF agent is not installed on this node, also at an update (install.sh --update --agent takes it back)\nNO_AGENT=1\n'
-    # what this installation runs (see record_installed): kept as it was until the new binaries are in service
     [ -z "$_rv" ] || printf '# version and build the installer put in service (read by the console when a binary cannot name its own build)\nINSTALLED_VERSION=%s\nINSTALLED_BUILD=%s\n' "$_rv" "${_rb:-unknown}"; } >"$INSTALLER_CONF" && chmod 0644 "$INSTALLER_CONF"
   return 0
 }
-# record_installed VERSION BUILD: remember what is now in service, next to CHANNEL in installer.conf. Installations made before builds existed have
-# no such lines: their build reads as unknown, which counts as different from any published build.
 record_installed() {
   [ "$DRY_RUN" = 0 ] || return 0
   [ -n "${1:-}" ] || return 0
@@ -6807,14 +6544,6 @@ record_installed() {
     && chmod 0644 "$INSTALLER_CONF.new" && mv -f "$INSTALLER_CONF.new" "$INSTALLER_CONF"
   return 0
 }
-# --- version rule (begin) ---------------------------------------------------------------------------------------------------------------
-# THE rule of ToutWAF versions in this script (the same in the control plane, the console, the publisher, install.ps1 and the release tools:
-# spec/version-vectors.json is the table they all pass, docs/release/VERSIONS.md explains it).
-#   [v] N.N.N [.N] [-pre-release]   N = 0 or 1-9 digits without leading zero; pre-release = dot-separated identifiers [0-9A-Za-z-] (numeric ones without
-#   leading zero, 41 characters at most); 0.6.1 and 0.6.1.0 are the SAME version (an absent fourth component is 0); a pre-release is below its release;
-#   0.6.1 < 0.6.1.1 < 0.6.2; numeric component by component, never lexical (no `sort -V`: it orders 0.6.1 below 0.6.1.0 and differs between systems).
-# _ver_split V LOOSE: sets _VC (four integers) and _VP (pre-release identifiers); returns 1 when V is not a version. LOOSE=1 also takes what the channel
-# may carry for the older fields ("2" for min_installer, "1.2", build metadata "+x", free-form pre-release text); LOOSE=0 is the strict format above.
 _ver_split() {
   local LC_ALL=C v="${1-}" core pre="" id i
   _VC=(0 0 0 0); _VP=()
@@ -6838,9 +6567,7 @@ _ver_split() {
   fi
   return 0
 }
-# ver_valid V: true when V is a ToutWAF version (strict format above; a leading "v" is dropped).
 ver_valid() { _ver_split "${1-}" 0; }
-# ver_canon V: prints the canonical spelling (no "v", no fourth component of 0: 0.6.1.0 -> 0.6.1); false when V is not a version.
 ver_canon() {
   local out
   _ver_split "${1-}" 0 || return 1
@@ -6848,11 +6575,10 @@ ver_canon() {
   if [ "${#_VP[@]}" -gt 0 ]; then local IFS=.; out="$out-${_VP[*]}"; fi
   printf '%s' "$out"
 }
-# _ver_cmp A B LOOSE: prints -1, 0 or 1; returns 2 (prints nothing) when A or B is not a version.
 _ver_cmp() {
   local LC_ALL=C i x y nx ny
   local -a ac ap bc bp
-  _ver_split "${1-}" "${3:-0}" || return 2; ac=("${_VC[@]}"); ap=(${_VP[@]+"${_VP[@]}"})   # (the ${x[@]+...} form: an empty array is not "unbound" for bash < 4.4)
+  _ver_split "${1-}" "${3:-0}" || return 2; ac=("${_VC[@]}"); ap=(${_VP[@]+"${_VP[@]}"})
   _ver_split "${2-}" "${3:-0}" || return 2; bc=("${_VC[@]}"); bp=(${_VP[@]+"${_VP[@]}"})
   for i in 0 1 2 3; do
     if [ "$((10#${ac[i]}))" -lt "$((10#${bc[i]}))" ]; then echo -1; return 0; fi
@@ -6864,7 +6590,7 @@ _ver_cmp() {
   for ((i = 0; i < ${#ap[@]} && i < ${#bp[@]}; i++)); do
     x="${ap[i]}"; y="${bp[i]}"
     nx=0; ny=0; [[ "$x" =~ ^[0-9]+$ ]] && nx=1; [[ "$y" =~ ^[0-9]+$ ]] && ny=1
-    if [ "$nx$ny" = 11 ]; then   # two numbers: by value (leading zeros dropped, then length, then digits: no overflow)
+    if [ "$nx$ny" = 11 ]; then
       x="${x#"${x%%[!0]*}"}"; y="${y#"${y%%[!0]*}"}"; x="${x:-0}"; y="${y:-0}"
       if [ "${#x}" -lt "${#y}" ]; then echo -1; return 0; fi
       if [ "${#x}" -gt "${#y}" ]; then echo 1; return 0; fi
@@ -6878,16 +6604,8 @@ _ver_cmp() {
   if [ "${#ap[@]}" -gt "${#bp[@]}" ]; then echo 1; return 0; fi
   echo 0
 }
-# ver_cmp A B: prints -1, 0 or 1 for two versions of the strict format; returns 2 (and prints nothing) when either is not a version.
 ver_cmp() { _ver_cmp "${1-}" "${2-}" 0; }
-# semver_lt A B: true when A < B (pre-release < release; "-dev.N" compared numerically; 0.6.1 == 0.6.1.0). The loose reading of the fields channel.json carries
-# for older purposes ("2", "1.2", a "+build" suffix); anything that is not a version is never less than anything.
 semver_lt() { local r; r="$(_ver_cmp "${1-}" "${2-}" 1)" || return 1; [ "$r" = -1 ]; }
-# --- version rule (end) ------------------------------------------------------------------------------------------------------------------
-# update_state CUR_VERSION CUR_BUILD NEW_VERSION NEW_BUILD  ->  newer | rebuilt | older | same
-# THE rule (the same in the data plane, the control plane and the console): an update exists when the published version is newer, OR the versions
-# are equal and the published build differs from the installed one. An installed build that is unknown counts as different; a published build the
-# channel does not state cannot differ from anything.
 update_state() {
   local cb nb; cb="$(clean_build "${2:-}")"; nb="$(clean_build "${4:-}")"
   if semver_lt "$1" "$3"; then echo newer; return 0; fi
@@ -6895,16 +6613,13 @@ update_state() {
   if [ -n "$nb" ] && [ "$nb" != "$cb" ]; then echo rebuilt; return 0; fi
   echo same
 }
-# channel.json (flat scalars + one array of flat objects + the "yanked" array); no jq needed
 CH_VERSION=""; CH_BUILD=""; CH_MIN=""; CH_JSON=""; CH_EMPTY=0; CH_QUERY=""
 ch_flat() { printf '%s' "$CH_JSON" | tr -d '\n\r'; }
-# the members of the TOP-LEVEL object only: nested arrays and objects (assets, yanked, a history of "releases" that carry their own "version" and "build") are dropped first
 ch_top() { ch_flat | sed -e 's/^[[:space:]]*{//' -e 's/}[[:space:]]*$//' -e ':a' -e 's/\[[^][{}]*\]//g' -e 's/{[^{}]*}//g' -e 't a'; }
-ch_str() { ch_top | grep -o "\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n1 | sed 's/^[^:]*:[[:space:]]*"\(.*\)"$/\1/' || true; }   # the string value of a top-level key
-fetch_channel() {   # returns 1 when unreachable / not JSON / without a version (CH_EMPTY=1 then: a valid channel.json saying that nothing is published)
+ch_str() { ch_top | grep -o "\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n1 | sed 's/^[^:]*:[[:space:]]*"\(.*\)"$/\1/' || true; }
+fetch_channel() {
   CH_EMPTY=0
   if ! curl_s -fsSL --retry 2 --connect-timeout 10 --max-time 30 -o "$TMP/channel.json" "$(repo_base)/channel.json$CH_QUERY" 2>>"$LOG"; then
-    # the primary source is unreachable: the GitHub copy of the same signed channel (not when a mirror or another repository was chosen)
     [ -z "$BASE_URL" ] && [ -n "$SRC_FALLBACK" ] && [ "$SRC_ROOT" != "$SRC_FALLBACK" ] || return 1
     SRC_ROOT="$SRC_FALLBACK"
     curl_s -fsSL --retry 2 --connect-timeout 10 --max-time 30 -o "$TMP/channel.json" "$(repo_base)/channel.json$CH_QUERY" 2>>"$LOG" || return 1
@@ -6914,30 +6629,22 @@ fetch_channel() {   # returns 1 when unreachable / not JSON / without a version 
   CH_VERSION="$(ch_str version | tr -d '[:space:]')"
   CH_BUILD="$(clean_build "$(ch_str build)")"
   CH_MIN="$(ch_flat | sed -n 's/.*"min_installer"[[:space:]]*:[[:space:]]*"\{0,1\}\([0-9.]*\).*/\1/p' | head -n1)"
-  # "version": "" (or no version at all) in a channel.json that names its channel: the channel exists and has nothing published yet (deploy/RELEASE-LAYOUT.md)
   if [ -z "$CH_VERSION" ] && ch_flat | grep -q '"channel"[[:space:]]*:'; then CH_EMPTY=1; fi
   [ -n "$CH_VERSION" ]
 }
 ch_yanked() { ch_flat | sed -n 's/.*"yanked"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' | grep -qF "\"${1#v}\""; }
-ch_asset_sha() {   # asset name -> sha256 from channel.json
+ch_asset_sha() {
   ch_flat | grep -o '{[^{}]*}' | grep -F "\"name\"" | grep -F "\"$1\"" | head -n1 | sed -n 's/.*"sha256"[[:space:]]*:[[:space:]]*"\([0-9a-fA-F]*\)".*/\1/p' | tr 'A-F' 'a-f'
 }
 
-# ------------------------------------------------------------------------------------------------ addresses + panel data
-# urlhost ADDR: an IPv6 literal goes between brackets in a URL (https://[2001:db8::1]:9443/), a name or an IPv4 address does not
 urlhost() { case "$1" in \[*) printf '%s' "$1";; *:*) printf '[%s]' "$1";; *) printf '%s' "$1";; esac; }
-# hostport HOST PORT: host:port for a URL or a bracketed IPv6 literal
 hostport() { printf '%s:%s' "$(urlhost "$1")" "$2"; }
-# has_ipv6: the kernel has IPv6 (not disabled with ipv6.disable=1)
 has_ipv6() { [ -e /proc/net/if_inet6 ]; }
-# any_addr: the address the services listen on: [::] answers IPv6 AND IPv4 (dual stack) when the kernel has IPv6, else 0.0.0.0
 any_addr() { if has_ipv6 && [ "$(cat /proc/sys/net/ipv6/conf/all/disable_ipv6 2>/dev/null || echo 0)" != 1 ]; then printf '[::]'; else printf '0.0.0.0'; fi; }
-# local_ips6: the global IPv6 addresses of the machine (not link-local), without the temporary privacy addresses
 local_ips6() {
   { if have ip; then ip -6 -o addr show scope global 2>/dev/null | grep -v -E 'temporary|deprecated' | awk '{print $4}' | cut -d/ -f1
     fi; } | grep -E '^[0-9a-fA-F:]+$' | grep -F ':' | sort -u || true
 }
-# local_ips: IPv6 first, then IPv4
 local_ips() { { local_ips6; local_ips4; } | awk 'NF && !s[$0]++' || true; }
 local_ips4() {
   { if have ip; then ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1
@@ -6949,7 +6656,6 @@ detect_public_ip() {
   if [ -n "$PUBLIC_HOST" ]; then PUBLIC_IP="$PUBLIC_HOST"; return 0; fi
   [ "$STAGING" = 1 ] && return 0
   local u ip
-  # IPv6 first (curl -6), then IPv4 (curl -4)
   for u in https://api64.ipify.org https://ifconfig.me/ip https://icanhazip.com; do
     ip="$(curl -6 -fsS --max-time 4 "$u" 2>/dev/null | tr -d '[:space:]' || true)"
     if [[ "$ip" =~ ^[0-9a-fA-F:]+$ && "$ip" == *:* ]]; then PUBLIC_IP="$ip"; return 0; fi
@@ -6961,12 +6667,11 @@ detect_public_ip() {
   return 0
 }
 
-# json_str KEY / json_raw KEY read flat scalars from $JSON
 JSON=""
 json_str() { printf '%s' "$JSON" | tr -d '\n' | sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\(\(\\.\|[^"\\]\)*\)".*/\1/p' | head -n1 | sed 's/\\"/"/g; s/\\\\/\\/g'; }
 json_raw() { printf '%s' "$JSON" | tr -d '\n' | sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*\([^,}"[:space:]]*\).*/\1/p' | head -n1; }
 BS_PATH=""; BS_USER=""; BS_PASS=""; BS_SETUP_TOKEN=""; BS_SETUP_PATH=""; BS_PORTS=""; BS_LINKS=""; BS_OK=0; BS_CREATED=0
-parse_bootstrap() {   # $JSON -> BS_*   (contract: docs/panel-access.md; secrets stay in shell variables, never in the log)
+parse_bootstrap() {
   BS_PATH="$(json_str panel_path)"; BS_USER="$(json_str admin_user)"; BS_PASS="$(json_str admin_password)"
   BS_SETUP_TOKEN="$(json_str setup_token)"; BS_SETUP_PATH="$(json_str setup_path)"
   [ "$(json_raw created)" = true ] && BS_CREATED=1 || BS_CREATED=0
@@ -6976,7 +6681,6 @@ parse_bootstrap() {   # $JSON -> BS_*   (contract: docs/panel-access.md; secrets
       pr="$(printf '%s' "$o" | sed -n 's/.*"proto"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p')"
       pu="$(printf '%s' "$o" | sed -n 's/.*"purpose"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
       [ -n "$pt" ] && printf '%s|%s|%s\n' "$pt" "${pr:-tcp}" "$pu"; done || true)"
-  # --print-links: links[] = {kind: local|public, host, url}
   BS_LINKS="$(printf '%s' "$JSON" | tr -d '\n' | sed -n 's/.*"links"[[:space:]]*:[[:space:]]*\[\(.*\)\][^]]*$/\1/p' | grep -o '{[^{}]*}' | while IFS= read -r o; do
       k="$(printf '%s' "$o" | sed -n 's/.*"kind"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p')"
       u="$(printf '%s' "$o" | sed -n 's/.*"url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
@@ -6985,16 +6689,11 @@ parse_bootstrap() {   # $JSON -> BS_*   (contract: docs/panel-access.md; secrets
   if [ -n "$BS_PATH" ]; then BS_OK=1; else BS_OK=0; fi
   return 0
 }
-# toutwaf-cp offline command (always the real binary unless TOUTWAF_CP_BIN overrides it); never logs stdout (secrets)
-cp_offline() {   # args... ; stdout = the command's output, stderr -> installer log
+cp_offline() {
   local exe cfgargs=(); exe="$(cp_exe)"
   [ -f "$(p "$CONF_DIR/toutwaf-cp.yaml")" ] && cfgargs=(--config "$(p "$CONF_DIR/toutwaf-cp.yaml")")
   "$exe" "$1" "${@:2}" --data "$(p "$DATA_DIR")" "${cfgargs[@]}" 2>>"$LOG" </dev/null
 }
-# Contract (docs/panel-access.md):
-#   toutwaf-cp bootstrap --data DIR [--public-host H] [--private-host H] [--listen-port N] [--keep-token] --json
-#   toutwaf-cp bootstrap --print-links --data DIR [--setup-token T] --json
-# $1 = bootstrap | print-links ; sets JSON and BS_* ; returns 1 when the control plane has no usable `bootstrap` command.
 cp_bootstrap() {
   local exe out rc=0; exe="$(cp_exe)"; JSON=""; BS_OK=0; BS_PASS=""; BS_SETUP_TOKEN=""; BS_SETUP_PATH=""; BS_CREATED=0
   [ -x "$exe" ] || return 1
@@ -7013,10 +6712,7 @@ cp_bootstrap() {
   return 1
 }
 BS_KEEP_TOKEN=0
-# Is the data directory already bootstrapped (path + owner)? Read-only probe, so a re-run never mints a second account.
 cp_is_bootstrapped() { local o; o="$(cp_offline bootstrap --print-links --no-lookup --json)" && case "$o" in *'"panel_path"'*) true;; *) false;; esac; }
-# On a re-run / update the account and the path exist: keep a still-valid setup token, and never show a setup link for an
-# account that was not created now (the link would reopen the web setup of a configured installation).
 prepare_panel_run() {
   PANEL_RAN=1; BS_KEEP_TOKEN=0
   if cp_is_bootstrapped; then BS_KEEP_TOKEN=1; fi
@@ -7025,25 +6721,17 @@ prepare_panel_run() {
     cp_offline setup-link --revoke --json >/dev/null 2>&1 || true
     BS_SETUP_TOKEN=""; BS_SETUP_PATH=""
   fi
-  # the control plane's own list of console URLs (every up non-loopback IPv4 + the public host), secrets kept aside
   local sp="$BS_PASS" st="$BS_SETUP_TOKEN" spp="$BS_SETUP_PATH" su="$BS_USER" scr="$BS_CREATED" sports="$BS_PORTS"
   if cp_bootstrap print-links; then :; fi
   BS_PASS="$sp"; BS_SETUP_TOKEN="$st"; BS_SETUP_PATH="$spp"; BS_USER="$su"; BS_CREATED="$scr"; BS_PORTS="$sports"; BS_OK=1
   return 0
 }
-# --links / re-run without bootstrap: panel path + the real links; the user name comes from the account list
 cp_links() {
   cp_bootstrap print-links || { BS_OK=0; return 0; }
   BS_USER="$(cp_offline admin list --json | tr -d '\n' | sed -n 's/.*"username"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ all-in-one: link the local data plane
-# `all` = control plane + data plane on one machine, so nothing may be left to the administrator. The control plane (offline, on its own
-# database) mints a one-time enrolment token and writes THE single `control_plane:` block of toutwaf-dp.yaml: idempotent (an already linked
-# node is not touched, a duplicated block is merged, a stale token is replaced), validated by `toutwaf-dp check-config` before the file is
-# swapped, previous file kept when the new one is refused. Runs on install AND on update, which repairs installations made before this
-# existed (data plane left standalone: policy v1, sites answering HTTP 421). The token is never printed or logged.
 DP_LINK=""; DP_CFG_CHANGED=0
 link_local_dp() {
   { [ "$COMPONENT" = all ] && [ -z "$CP_URL" ] && [ "$DRY_RUN" = 0 ]; } || return 0
@@ -7052,11 +6740,7 @@ link_local_dp() {
   if [ ! -x "$exe" ]; then DP_LINK=failed; warn "$(t dp_link_fail "$exe")"; warn "$(t dp_link_fail_hint)"; return 0; fi
   [ -f "$(p "$CONF_DIR/toutwaf-cp.yaml")" ] && cfgargs=(--config "$(p "$CONF_DIR/toutwaf-cp.yaml")")
   errf="$(mktemp 2>/dev/null || true)"; [ -n "$errf" ] || errf=/dev/null
-  [ "$STAGING" = 0 ] || cfgargs+=(--ca-file "$DATA_DIR/tls/console.crt")     # staged: the configuration keeps the logical (unprefixed) paths
-  # enroll-local opens the database (a write: it mints the enrolment token) while the running control plane may hold it: a log of gigabytes left
-  # by an earlier run is being merged, or an index is being built, and SQLite answers "database is locked (5) (SQLITE_BUSY)" after its 10 s of
-  # patience. That is a busy database, not a broken link: try again a few times (TOUTWAF_LINK_TRIES, TOUTWAF_LINK_PAUSE), only for that error;
-  # any other error, and the last busy one, are reported as before (never hidden).
+  [ "$STAGING" = 0 ] || cfgargs+=(--ca-file "$DATA_DIR/tls/console.crt")
   local tries="${TOUTWAF_LINK_TRIES:-6}" pause="${TOUTWAF_LINK_PAUSE:-10}" attempt=1
   while :; do
     rc=0
@@ -7069,8 +6753,8 @@ link_local_dp() {
     break
   done
   [ "$attempt" -le 1 ] || log "data plane link: $attempt attempt(s), last status $rc"
-  if [ "$STAGING" = 0 ]; then chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR" 2>/dev/null || true; fi   # the offline run may have created database files as root
-  if [ "$STAGING" = 0 ] && have restorecon; then restorecon -RF "$CONF_DIR" >/dev/null 2>&1 || true; fi   # the new file gets the context of the directory (SELinux)
+  if [ "$STAGING" = 0 ]; then chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR" 2>/dev/null || true; fi
+  if [ "$STAGING" = 0 ] && have restorecon; then restorecon -RF "$CONF_DIR" >/dev/null 2>&1 || true; fi
   if [ "$errf" != /dev/null ]; then cat "$errf" >>"$LOG" 2>/dev/null; fi
   if [ "$rc" -ne 0 ]; then
     msg="$(tr '\n\t' '  ' <"$errf" 2>/dev/null | cut -c1-500)"; [ "$errf" = /dev/null ] || rm -f "$errf"
@@ -7083,28 +6767,24 @@ link_local_dp() {
   [ "$errf" = /dev/null ] || rm -f "$errf"
   JSON="$out"; act="$(json_str action)"; chg="$(json_raw changed)"; blocks="$(json_raw blocks_before)"; JSON=""
   case "$act" in added|refreshed) DP_LINK=linked;; repaired) DP_LINK=repaired;; remote) DP_LINK=remote;; *) DP_LINK=same;; esac
-  if [[ "${blocks:-0}" =~ ^[0-9]+$ ]] && [ "${blocks:-0}" -gt 1 ] && [ "$chg" = true ]; then DP_LINK=repaired; fi   # duplicated blocks merged (whatever else changed)
-  [ "$chg" = true ] && DP_CFG_CHANGED=1      # a new control_plane block needs a restart of the data plane, not a reload
+  if [[ "${blocks:-0}" =~ ^[0-9]+$ ]] && [ "${blocks:-0}" -gt 1 ] && [ "$chg" = true ]; then DP_LINK=repaired; fi
+  [ "$chg" = true ] && DP_CFG_CHANGED=1
   info "data plane link: $act (changed=$chg)"
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ optional firewall module
-# "Also let ToutWAF manage this machine's firewall": switches the Firewall module on (setting modules.firewall.enabled) and nothing else. No rule
-# is loaded: the first change the administrator makes in the console goes through the trial (countdown, automatic rollback, anti-lockout guard).
-# Never blocking: a failure is a warning and the module can be switched on later in Settings > Modules.
 FW_MODULE_RESULT=""
 enable_firewall_module() {
   [ "$FW_MODULE" = 1 ] || return 0
   want_cp || return 0
-  [ "$DRY_RUN" = 0 ] || return 0      # (the step line already says what would be done)
+  [ "$DRY_RUN" = 0 ] || return 0
   local exe errf out msg rc=0 cfgargs=()
   exe="$(cp_exe)"
   if [ ! -x "$exe" ]; then FW_MODULE_RESULT=failed; warn "$(t fwmod_fail "$exe")"; return 0; fi
   [ -f "$(p "$CONF_DIR/toutwaf-cp.yaml")" ] && cfgargs=(--config "$(p "$CONF_DIR/toutwaf-cp.yaml")")
   errf="$(mktemp 2>/dev/null || true)"; [ -n "$errf" ] || errf=/dev/null
   out="$("$exe" module enable firewall --data "$(p "$DATA_DIR")" ${cfgargs[@]+"${cfgargs[@]}"} --json 2>"$errf" </dev/null)" || rc=$?
-  if [ "$STAGING" = 0 ]; then chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR" 2>/dev/null || true; fi   # the offline run may have created database files as root
+  if [ "$STAGING" = 0 ]; then chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR" 2>/dev/null || true; fi
   if [ "$errf" != /dev/null ]; then cat "$errf" >>"$LOG" 2>/dev/null; fi
   if [ "$rc" -ne 0 ]; then
     msg="$(tr '\n\t' '  ' <"$errf" 2>/dev/null | cut -c1-300)"; [ "$errf" = /dev/null ] || rm -f "$errf"
@@ -7116,9 +6796,6 @@ enable_firewall_module() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ optional ToutWAF Backup client
-# ed25519_check PEM MESSAGE SIGNATURE_B64_FILE: true when the signature (base64 of the raw 64 bytes) is valid for the message under that Ed25519 key.
-# openssl when it can verify Ed25519 (>= 3.0), else the embedded pure-Python verifier of the release check; neither: false (fail closed).
 ed25519_check() {
   local pem="$1" msg="$2" sigb64="$3" py ok=1
   tr -d '[:space:]' <"$sigb64" | base64 -d >"$TMP/bk-sig.bin" 2>/dev/null || return 1
@@ -7132,7 +6809,6 @@ ed25519_check() {
   "$py" "$TMP/bk-ed25519.py" "$(pubkey_raw "$pem")" "$TMP/bk-sig.bin" "$msg" >>"$LOG" 2>&1 && ok=0
   return "$ok"
 }
-# backup_client_pem: prints the path of the PEM public key to check the ToutWAF Backup release with, nothing when there is none
 backup_client_pem() {
   local k="$BACKUP_CLIENT_PUBKEY" raw pem="$TMP/backup-release-pub.pem"
   if [ -z "$k" ] && [ -r "$(p "$CONF_DIR/backup-release.pub")" ]; then k="$(p "$CONF_DIR/backup-release.pub")"; fi
@@ -7146,7 +6822,6 @@ backup_client_pem() {
   [ "$(pubkey_raw "$pem" | base64 -d 2>/dev/null | wc -c)" = 32 ] || return 0
   printf '%s' "$pem"
 }
-# install_backup_client: never blocking (a warning, and the client can be installed later), never installs anything that did not verify.
 install_backup_client() {
   [ "$BACKUP_CLIENT" = 1 ] || return 0
   want_cp || return 0
@@ -7157,7 +6832,6 @@ install_backup_client() {
   pem="$(backup_client_pem)"
   if [ -z "$pem" ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_nokey)"; return 0; fi
   mkdir -p "$TMP/bkc" || return 0
-  # release 0.2.0 of ToutWAF Backup: one pointer per channel (channels/stable.json); the old channel.json stays for older installers (it points at 0.1.x, signed with the previous key)
   fetch "$base/channels/stable.json" "$TMP/bkc/channel.json" 2>/dev/null \
     || fetch "$base/channel.json" "$TMP/bkc/channel.json" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "cannot download $base/channels/stable.json or $base/channel.json")"; return 0; }
   ver="$BACKUP_CLIENT_VERSION"
@@ -7187,14 +6861,11 @@ install_backup_client() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ summary
 SUMMARY_PORTS=""
-build_ports() {   # lines: port|proto|purpose   (deduplicated by port/proto)
+build_ports() {
   SUMMARY_PORTS=""
   if want_cp; then
     if [ -n "$BS_PORTS" ]; then
-      # the control plane names its ports; our localized purposes win for the well-known ones. 80/443 are the data plane's: added below
-      # from its configured ports when one is installed here (otherwise they belong to the nodes).
       SUMMARY_PORTS="$(printf '%s\n' "$BS_PORTS" | awk -F'|' -v cp="$CP_PORT" -v pc="$(t p_console)" -v pd="$(t p_dpapi)" 'BEGIN{OFS="|"} ($1==80||$1==443){next} $1==cp{$3=pc} $1==9444{$3=pd} {print}')"$'\n'
     else SUMMARY_PORTS="$CP_PORT|tcp|$(t p_console)"$'\n'; fi
     printf '%s' "$SUMMARY_PORTS" | grep -q '^9444|' || SUMMARY_PORTS+="9444|tcp|$(t p_dpapi)"$'\n'
@@ -7205,7 +6876,7 @@ build_ports() {   # lines: port|proto|purpose   (deduplicated by port/proto)
   SUMMARY_PORTS="$(printf '%s' "$SUMMARY_PORTS" | awk -F'|' 'NF>2 && !seen[$1 "/" $2]++')"$'\n'
   return 0
 }
-panel_urls() {   # one "label|url" per line: the control plane's links[] when known, else our own address detection
+panel_urls() {
   local h k u path="${BS_PATH:+$BS_PATH/}" seen=" "
   if [ -n "$BS_LINKS" ]; then
     while IFS='|' read -r k u; do
@@ -7222,8 +6893,8 @@ panel_urls() {   # one "label|url" per line: the control plane's links[] when kn
   fi
   return 0
 }
-setup_urls() {   # one "label|url" per line: the one-time setup link on every local IPv4 and on the public address
-  [ -n "$BS_SETUP_TOKEN" ] || return 0      # no token = setup already completed, the link would be dead
+setup_urls() {
+  [ -n "$BS_SETUP_TOKEN" ] || return 0
   local h sp="$BS_SETUP_PATH"
   if [ -z "$sp" ]; then sp="/${BS_PATH:+$BS_PATH/}setup"; fi
   case "$sp" in /*) ;; *) sp="/$sp";; esac
@@ -7235,7 +6906,6 @@ setup_urls() {   # one "label|url" per line: the one-time setup link on every lo
 }
 setup_url() { setup_urls | head -n1 | cut -d'|' -f2; }
 
-# render_summary tty|plain
 render_summary() {
   local mode="$1" lab url pt pr pu hb="" he=""
   if [ "$mode" = tty ]; then hb="$B"; he="$R"; fi
@@ -7301,7 +6971,6 @@ write_summary_file() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ status / links
 cmd_status() {
   local rc=0 s u pt code
   banner; box_top "$(t st_title)"
@@ -7345,7 +7014,6 @@ cmd_status() {
     for pt in "$CP_PORT" 9444; do
       if port_listening "$pt"; then box_line "$pt/tcp: $(paint "$GRN" "$OKM $(t st_listening)")"; else box_line "$pt/tcp: $(paint "$RED" "$ERM $(t st_closed)")"; rc=1; fi
     done
-    # /healthz is a machine endpoint: it needs no panel path and a probe of "/" would count as a guessing attempt (lockout)
     code="$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 3 "https://127.0.0.1:$CP_PORT/healthz" 2>/dev/null || true)"
     if [ "$code" = 200 ]; then box_line "https://127.0.0.1:$CP_PORT/healthz (HTTP $code): $(paint "$GRN" "$OKM $(t st_healthy)")"
     else box_line "https://127.0.0.1:$CP_PORT/healthz: $(paint "$RED" "$ERM $(t st_unhealthy)")"; rc=1; fi
@@ -7363,7 +7031,6 @@ cmd_links() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ uninstall
 FW_CLOSED=0
 cmd_uninstall() {
   local a s b l
@@ -7375,13 +7042,10 @@ cmd_uninstall() {
     ask_yn a "$(t q_purge)" 0; [ "$a" = 1 ] || die "$(t aborted)"
   fi
   detect_installed; load_existing_ports
-  # the activation of the common licence (key TP-...) is freed at the licence site while the console still runs; best effort, never blocks
   if [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ] && [ -x "$BIN_DIR/toutwafctl" ]; then timeout 30 "$BIN_DIR/toutwafctl" license deactivate --quiet >>"$LOG" 2>&1 || true; fi
-  # firewall rules added by ToutWAF go first (the helper remembers exactly what it added); then the helper itself
   if [ "$STAGING" = 0 ] && [ -x "$BIN_DIR/toutwaf-blocklist" ]; then run "$BIN_DIR/toutwaf-blocklist" clear >>"$LOG" 2>&1 || true; fi
   if [ "$STAGING" = 0 ] && [ -x "$BIN_DIR/toutwaf-firewall" ]; then run "$BIN_DIR/toutwaf-firewall" close >>"$LOG" 2>&1 || true; FW_CLOSED=1; fi
-  dns_server_revert quiet   # the stub resolver and the port 53 rules this installer changed for the DNS server of the console
-  # the agent this installer put on the node with it (node_agent_step) leaves with the node; an agent installed by another way is not touched
+  dns_server_revert quiet
   if [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ] && [ -f "$CONF_DIR/agent-by-installer" ] && [ -x /usr/local/sbin/toutwaf-agent ]; then
     if [ "$PURGE" = 1 ]; then /usr/local/sbin/toutwaf-agent uninstall --purge >>"$LOG" 2>&1 || true; else /usr/local/sbin/toutwaf-agent uninstall >>"$LOG" 2>&1 || true; fi
     rm -f "$CONF_DIR/agent-by-installer"
@@ -7390,7 +7054,7 @@ cmd_uninstall() {
     if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl disable --now "$s" >>"$LOG" 2>&1 || true; fi
     run rm -f "$(p /etc/systemd/system/$s)"
   done
-  if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl stop toutwaf-upgrade-rollback.timer toutwaf-upgrade-rollback.service >>"$LOG" 2>&1 || true; fi   # transient units of an update in progress
+  if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl stop toutwaf-upgrade-rollback.timer toutwaf-upgrade-rollback.service >>"$LOG" 2>&1 || true; fi
   if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl daemon-reload; fi
   for b in toutwaf-dp toutwaf-cp toutwafctl toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay toutwaf-cloudlink toutwaf-install; do run rm -f "$(p "$BIN_DIR/$b")" "$(p "$BIN_DIR/$b.prev")"; done
   run rm -f "$(p /etc/logrotate.d/toutwaf)" "$(p /etc/sysctl.d/90-toutwaf.conf)" "$(p /usr/lib/sysusers.d/toutwaf.conf)" "$(p /usr/lib/tmpfiles.d/toutwaf.conf)" "$(p /etc/firewalld/services/toutwaf-dp.xml)"
@@ -7401,16 +7065,16 @@ cmd_uninstall() {
     done
   done
   run rm -f "$(p "$CONF_DIR/firewall.conf")" "$(p "$CONF_DIR/firewall.managed")"
-  if [ "$STAGING" = 0 ] && [ "${FW_CLOSED:-0}" = 0 ] && firewalld_running; then   # installation without the helper (older versions)
+  if [ "$STAGING" = 0 ] && [ "${FW_CLOSED:-0}" = 0 ] && firewalld_running; then
     run firewall-cmd --permanent --remove-service=toutwaf-dp >/dev/null 2>&1 || true
     run firewall-cmd --permanent --remove-port="$CP_PORT/tcp" >/dev/null 2>&1 || true
     run firewall-cmd --reload >/dev/null 2>&1 || true
   fi
   selinux_remove
   if [ "$PURGE" = 1 ]; then
-    run rm -rf "$(p "$CONF_DIR")" "$(p "$DATA_DIR")" "$(p "$LOG_DIR")" "$(p "${DATA_DIR}-upgrade")"   # the last one holds copies of the database kept by the update helper: only --purge removes it
+    run rm -rf "$(p "$CONF_DIR")" "$(p "$DATA_DIR")" "$(p "$LOG_DIR")" "$(p "${DATA_DIR}-upgrade")"
     if [ "$LAYOUT" = home ]; then rmdir "$(p "$BIN_DIR")" "$(p "$HOME_DIR")" 2>/dev/null || true; fi
-    run rm -f "$LAYOUT_FILE"   # only when empty: the parent directory and foreign content stay
+    run rm -f "$LAYOUT_FILE"
     if [ "$STAGING" = 0 ] && have userdel; then run userdel "$SVC_USER" >/dev/null 2>&1 || true; fi
     say "  $(paint "$GRN" "$OKM") $(t un_purged)"
   else
@@ -7420,14 +7084,9 @@ cmd_uninstall() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ prerequisites
-# dnf and yum wait for ever for a package manager that holds their lock ("Waiting for process with pid N to finish"): no mirror, no time limit,
-# nothing on the screen of the console that asked for the installation. pkg_lock_holder names the holder (empty when there is none);
-# pkg_wait_lock waits for it, for TOUTWAF_PKG_LOCK_WAIT seconds at most (default 600), says whom it waits for, and fails with a message that
-# tells what to look at instead of leaving the installation (and the root helper that runs it) hanging.
 pkg_lock_holder() {
-  local f pid; local -a locks=(/var/cache/dnf/metadata_lock.pid /var/run/yum.pid /run/yum.pid)   # (an array: the IFS of this script is not blank)
-  [ -z "${TOUTWAF_TEST_PKG_LOCKS:-}" ] || IFS=' ' read -ra locks <<<"$TOUTWAF_TEST_PKG_LOCKS"   # (the variable is a test hook)
+  local f pid; local -a locks=(/var/cache/dnf/metadata_lock.pid /var/run/yum.pid /run/yum.pid)
+  [ -z "${TOUTWAF_TEST_PKG_LOCKS:-}" ] || IFS=' ' read -ra locks <<<"$TOUTWAF_TEST_PKG_LOCKS"
   for f in "${locks[@]}"; do
     [ -r "$f" ] || continue
     pid="$(tr -dc '0-9' <"$f" 2>/dev/null | head -c 10)"
@@ -7453,18 +7112,17 @@ pkg_wait_lock() {
   return 0
 }
 
-# pkg_install PM pkg...: non-interactive install with the native package manager (never a partial system upgrade)
 pkg_install() {
   local pm="$1" out; shift
-  mirror_setup || true   # ToutWAF's mirror first, the distribution's repositories as fallback (once per run)
+  mirror_setup || true
   case "$pm" in dnf|yum) pkg_wait_lock || return 1;; esac
   case "$pm" in
     dnf) run dnf "${MIRROR_DNF_OPTS[@]+"${MIRROR_DNF_OPTS[@]}"}" install -y "$@";;
     yum) run yum "${MIRROR_DNF_OPTS[@]+"${MIRROR_DNF_OPTS[@]}"}" install -y "$@";;
-    apt)   # another apt / dpkg (unattended-upgrades, cloud-init) may hold the lock for a while: wait for it, and try once more after a failure
+    apt)
       local try=1 rc
       while :; do
-        run apt-get -o DPkg::Lock::Timeout=300 update -qq || true   # a repository that is unhappy is not ours to fix: the install tells
+        run apt-get -o DPkg::Lock::Timeout=300 update -qq || true
         rc=0; DEBIAN_FRONTEND=noninteractive run apt-get -o DPkg::Lock::Timeout=300 install -y --no-install-recommends "$@" || rc=$?
         [ "$rc" = 0 ] && return 0
         [ "$try" -ge 2 ] && return "$rc"
@@ -7472,12 +7130,11 @@ pkg_install() {
       done;;
     zypper) run zypper --non-interactive install --no-recommends "$@";;
     pacman)
-      # never "pacman -Sy <pkg>": a partial upgrade breaks Arch. The package databases must already be synchronised.
       if [ "$DRY_RUN" = 1 ]; then run pacman -S --needed --noconfirm "$@"; return 0; fi
       if out="$(pacman -S --needed --noconfirm "$@" 2>&1 </dev/null)"; then printf '%s\n' "$out"; return 0; fi
       printf '%s\n' "$out"
       case "$out" in
-        *[Ll]andlock*|*"restricting filesystem access"*)   # kernel / container without Landlock: pacman 7 cannot sandbox its downloads
+        *[Ll]andlock*|*"restricting filesystem access"*)
           log "pacman sandbox (Landlock) unavailable here: retrying with --disable-sandbox"; pacman -S --needed --noconfirm --disable-sandbox "$@" </dev/null;;
         *"target not found"*|*"failed retrieving file"*|*"could not resolve"*) warn "$(t cp_prereq_arch)"; return 1;;
         *) return 1;;
@@ -7492,15 +7149,12 @@ install_pkgs() {
   [ -n "$fam" ] || die "cannot install prerequisites automatically: no known package manager (dnf, yum, apt-get, zypper, pacman); install curl, tar, coreutils and libcap tools, then re-run"
   need() { n="$(pf_pkg "$fam" "$1")"; if [ -n "$n" ] && [ "$n" != "-" ]; then missing+=("$n"); fi; return 0; }
   have curl || need curl; have tar || need tar; have gzip || need gzip; have sha256sum || need coreutils; have awk || need awk
-  if [ -z "$TARBALL" ]; then have openssl || need openssl; fi   # release signature (Ed25519)
+  if [ -z "$TARBALL" ]; then have openssl || need openssl; fi
   have setcap || need libcap
   [ -d /etc/ssl/certs ] || [ -d /etc/pki/tls/certs ] || need ca
-  # SELinux python utilities (semanage), only when SELinux is on and the family has them
   if [ "$NO_SELINUX" = 0 ] && have getenforce && [ "$(getenforce 2>/dev/null)" != "Disabled" ] && ! have semanage; then need selinux; fi
-  # logrotate is optional: without it the log files simply are not rotated
   if ! have logrotate; then n="$(pf_pkg "$fam" logrotate)"; if [ -n "$n" ] && [ "$n" != "-" ]; then optional+=("$n"); fi; fi
   [ ${#missing[@]} -gt 0 ] || [ ${#optional[@]} -gt 0 ] || return 0
-  # package manager: the family's, falling back to whatever is installed
   case "$(pf_fam "$fam" 3)" in
     dnf) if have dnf; then pm=dnf; elif have yum; then pm=yum; fi;;
     apt) have apt-get && pm=apt;;
@@ -7522,18 +7176,12 @@ install_pkgs() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ fetch
-# curl_s: curl that keeps a download which started on https on https: a redirect to plain http is refused (curl -L follows it by default)
 curl_s() { local a pr=(); for a in "$@"; do case "$a" in https://*) pr=(--proto-redir "=https"); break;; esac; done; curl "${pr[@]+"${pr[@]}"}" "$@"; }
 fetch() { curl_s -fsSL --retry 3 --connect-timeout 15 -o "$2" "$1"; }
 
-# Release signature trust anchor. It lives HERE (in the installer you run), never in channel.json: the copy of the public key that
-# channel.json advertises is informational and must not be trusted. Overridden by TOUTWAF_RELEASE_PUBKEY, then by $CONF_DIR/release.pub.
-# RELEASE_PUBKEY_ID = first 16 hex chars of sha256(raw public key), same as publisher/internal/sign Fingerprint (checked by a test).
 RELEASE_PUBKEY_DEFAULT='gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0='
 RELEASE_PUBKEY_ID='3fc61b30f128ff14'
 
-# release_pubkey: prints the path of a PEM public key (Ed25519): TOUTWAF_RELEASE_PUBKEY, else $CONF_DIR/release.pub, else the built-in key
 release_pubkey() {
   local k="${TOUTWAF_RELEASE_PUBKEY:-}" raw pem="$TMP/release-pub.pem"
   if [ -z "$k" ] && [ -r "$(p "$CONF_DIR/release.pub")" ]; then k="$(p "$CONF_DIR/release.pub")"; fi
@@ -7545,10 +7193,6 @@ release_pubkey() {
   esac
   printf '%s' "$pem"
 }
-# ed25519_py FILE: writes the fallback verifier (pure Python, RFC 8032 section 5.1.7, Python >= 3.6, only hashlib) used when openssl cannot verify
-# Ed25519 (OpenSSL 1.1.1 on RHEL / Alma / Rocky / Oracle 8). Usage: python ed25519.py PUBLIC_KEY_BASE64 SIGNATURE_FILE MESSAGE_FILE
-# Exit 0 = valid, 1 = invalid (also: wrong lengths, S >= L, point not on the curve), 2 = usage / internal error. deploy/tests/compat-test.sh runs
-# this very text against the five RFC 8032 vectors (plus tampered / malformed variants) and a signature made by the Go signer.
 ed25519_py() {
   cat >"$1" <<'TW_ED25519_PY'
 import sys, hashlib, base64
@@ -7618,7 +7262,6 @@ except Exception:
 sys.exit(0 if verify(pub, sig, msg) else 1)
 TW_ED25519_PY
 }
-# openssl_ed25519_ok: true when this openssl really verifies Ed25519 (probe: RFC 8032 test vector 2, one-byte message: OpenSSL 3.x refuses an empty one with "Could not allocate 0 bytes")
 openssl_ed25519_ok() {
   have openssl || return 1
   local pk="3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
@@ -7628,7 +7271,6 @@ openssl_ed25519_ok() {
   hx "$sg" >"$TMP/probe.sig"; printf '\x72' >"$TMP/probe.msg"
   openssl pkeyutl -verify -pubin -inkey "$TMP/probe.pem" -rawin -in "$TMP/probe.msg" -sigfile "$TMP/probe.sig" >>"$LOG" 2>&1
 }
-# python3_bin: prints a Python 3 interpreter (python3, el8's platform-python, or python when it is version 3), nothing when there is none
 python3_bin() {
   local c
   for c in python3 /usr/libexec/platform-python python; do
@@ -7636,14 +7278,10 @@ python3_bin() {
   done
   return 0
 }
-# pubkey_raw PEM: raw 32-byte public key, base64 (the last 32 bytes of the SPKI DER)
 pubkey_raw() { sed '/-----/d' "$1" | tr -d '[:space:]' | base64 -d 2>/dev/null | tail -c 32 | base64 -w0; }
-# pubkey_id PEM: key id (first 16 hex chars of sha256 of the raw 32-byte public key)
 pubkey_id() { pubkey_raw "$1" | base64 -d | sha256sum | cut -c1-16; }
 
-# resolve the release to install: sets RESOLVED_VERSION (and CH_* from channel.json when reachable)
 resolve_release() {
-  # a pinned version is a version (X.Y.Z or X.Y.Z.W, optionally -pre-release) and is used in its canonical spelling: the release directory of 0.6.1.0 is releases/0.6.1
   if [ "$VERSION" != latest ]; then
     ver_valid "$VERSION" || die "--version must be latest or a version X.Y.Z or X.Y.Z.W (optionally followed by -pre-release such as -dev), not: $VERSION"
     VERSION="$(ver_canon "$VERSION")"
@@ -7651,7 +7289,6 @@ resolve_release() {
   local pinned=0; [ "$VERSION" != latest ] && pinned=1
   if ! fetch_channel; then
     if [ "$CH_EMPTY" = 1 ] && [ "$pinned" = 0 ]; then
-      # not a network problem: the channel is reachable and says that no version is published on it. Say that, and what to do.
       local other=dev; [ "$CHANNEL" != dev ] || other=stable
       die "$(t e_nover "$CHANNEL" "$other" "$other")"
     fi
@@ -7664,11 +7301,7 @@ resolve_release() {
   return 0
 }
 
-# verify_signature: SHA256SUMS.sig (base64 of the raw signature over SHA256SUMS) against the trust anchor. Used by the installer and,
-# because toutwaf-upgrade downloads and runs this very script with --update, by the in-console update too.
-# Policy: a bad signature ALWAYS aborts, and so does a missing one (there is no exemption for any version).
-# Engine: openssl when it can verify Ed25519 (>= 3.0), else the embedded pure-Python verifier; neither available: refused (fail closed).
-verify_signature() {   # $1 = base URL of the release directory, $2 = its cache-bypass query ("" or "?b=<build>")
+verify_signature() {
   local pem code rc=0 kid mode="" py="" okv=0
   pem="$(release_pubkey)"
   if [ "$DRY_RUN" = 1 ] && [ -n "${TOUTWAF_TEST_NO_OPENSSL_ED25519:-}" ]; then
@@ -7681,9 +7314,7 @@ verify_signature() {   # $1 = base URL of the release directory, $2 = its cache-
   fi
   code="$(curl_s -fsSL --retry 3 --connect-timeout 15 -o "$TMP/SHA256SUMS.sig" -w '%{http_code}' "$1/SHA256SUMS.sig${2:-}" 2>>"$LOG")" || rc=$?
   if [ "$rc" != 0 ]; then
-    if [ "$code" = 404 ] || [ "$rc" = 37 ]; then   # not published (37: file:// mirror without the file)
-      # No exemption for "old" versions: the version comes from the unsigned channel.json (or --version), so whoever controls the mirror could claim any
-      # version below the first signed release and have an unsigned archive installed on its SHA-256 alone.
+    if [ "$code" = 404 ] || [ "$rc" = 37 ]; then
       die "release signature missing ($1/SHA256SUMS.sig): every release is signed, installation refused"
     fi
     die "cannot download the release signature ($1/SHA256SUMS.sig)"
@@ -7705,16 +7336,10 @@ verify_signature() {   # $1 = base URL of the release directory, $2 = its cache-
 }
 
 SRC_DIR=""; RESOLVED_VERSION=""
-# The public mirror (raw.githubusercontent.com) caches for a few minutes, and a development version is republished under the SAME path: right after a
-# publication an installer could read the new channel.json with the old SHA256SUMS. Every file of a release directory is therefore asked for with a
-# cache-bypass parameter that belongs to the publication, "?b=<build>" (the build read in channel.json), so that a new build can never be answered with
-# the files cached for the previous one. No build announced (older channel.json, a version pinned that is not the channel's): no parameter. A file
-# mirror (file://) has no cache: no parameter either.
 release_build() { if [ -n "$CH_JSON" ] && [ "$RESOLVED_VERSION" = "$CH_VERSION" ]; then printf '%s' "$CH_BUILD"; fi; }
-release_q() {   # BUILD -> "?b=BUILD" for an http(s) mirror, nothing otherwise
+release_q() {
   case "$(repo_base)" in http://*|https://*) [ -z "${1:-}" ] || printf '?b=%s' "$1";; esac
 }
-# One more read of channel.json, with its own cache-bypass parameter "?t=<date>", after the files of a release disagreed with each other.
 refresh_channel() {
   case "$(repo_base)" in http://*|https://*) CH_QUERY="?t=$(date +%s)";; esac
   local frc=0; fetch_channel || frc=$?
@@ -7724,12 +7349,7 @@ refresh_channel() {
   if [ "$RESOLVED_VERSION" = "$CH_VERSION" ]; then NEW_BUILD="$CH_BUILD"; fi
   return 0
 }
-# installer_self: the path of this very file, or nothing when the installer was started straight from the download (curl | bash, bash <(curl ...)):
-# bash then reads the script from a pipe, there is no file to read back.
 installer_self() { local f="${INSTALLER_SELF:-$0}"; if [ -f "$f" ] && [ -r "$f" ]; then printf '%s' "$f"; fi; return 0; }
-# installer_fingerprint_notice [FILE]: at a terminal, an installation says the SHA-256 of the installer it is (to compare with the one published with
-# the release, on another channel than the download: S-04, docs/securite/installateurs.md), or says why it cannot. Unattended runs add nothing.
-# shellcheck disable=SC2120  # the optional FILE is given by deploy/tests/installer-trust-test.sh, the installation itself passes none
 installer_fingerprint_notice() {
   local f="${1-$(installer_self)}"
   interactive || return 0
@@ -7737,11 +7357,6 @@ installer_fingerprint_notice() {
   else say "  $(t ins_fp_pipe install.sh)"; fi
   return 0
 }
-# cmd_verify_self (--verify-self): is THIS file the installer that the SIGNED SHA256SUMS of the release lists? The signature is checked with the key of this
-# installation first (verify_signature, as for an archive), then the SHA-256 of this file against the line "install.sh". Nothing is installed or changed.
-# What it proves and what it does not: it detects a copy that is not the published one (a swapped mirror, a modified file); it cannot protect against the
-# publisher's own signing key, nor tell the person where the first copy came from if the key it uses is the one this very file carries
-# (docs/securite/installateurs.md: compare the SHA-256 with another channel too).
 cmd_verify_self() {
   local self hx rel q listed
   self="$(installer_self)"
@@ -7758,7 +7373,7 @@ cmd_verify_self() {
   say "  $(t ins_vs_ok "$RESOLVED_VERSION" "$hx")"
   return 0
 }
-obtain_binaries() {   # sets SRC_DIR to a directory holding the binaries
+obtain_binaries() {
   local tb="$TARBALL"
   if [ -z "$tb" ]; then
     local asset="toutwaf-linux-$ARCH.tar.gz" rel q attempt=1 want got chsha which
@@ -7776,7 +7391,6 @@ obtain_binaries() {   # sets SRC_DIR to a directory holding the binaries
         [ -z "$chsha" ] || [ "$chsha" = "$got" ] || which="channel.json"
       fi
       [ -n "$which" ] || break
-      # the files do not agree with each other. Once: read channel.json again past the cache, then start over; the second time: stop, saying why and what to do
       if [ "$attempt" = 1 ] && refresh_channel; then
         attempt=2; warn "$(t w_mirror "$asset")"; continue
       fi
@@ -7788,10 +7402,8 @@ obtain_binaries() {   # sets SRC_DIR to a directory holding the binaries
     [ -f "$tb" ] || die "tarball not found: $tb"
   fi
   mkdir -p "$TMP/out"; tar -xzf "$tb" -C "$TMP/out"
-  # layout: toutwaf-<version>-linux-<arch>/bin/{toutwaf-dp,toutwaf-cp,toutwafctl}; a flat archive is accepted too
   if [ -e "$TMP/out/toutwaf-dp" ] || [ -e "$TMP/out/toutwaf-cp" ]; then SRC_DIR="$TMP/out"
   else
-    # no find/xargs: findutils is not part of minimal images (Rocky/Alma 8 container images)
     local d="" f
     for f in "$TMP"/out/*/bin/toutwaf-dp "$TMP"/out/*/bin/toutwaf-cp "$TMP"/out/*/toutwaf-dp "$TMP"/out/*/toutwaf-cp "$TMP"/out/*/*/bin/toutwaf-dp "$TMP"/out/*/*/bin/toutwaf-cp; do
       if [ -f "$f" ]; then d="$(dirname "$f")"; break; fi
@@ -7799,18 +7411,14 @@ obtain_binaries() {   # sets SRC_DIR to a directory holding the binaries
     [ -n "$d" ] && SRC_DIR="$d" || die "no binaries in the archive (expected toutwaf-<version>-linux-$ARCH/bin/)"
   fi
   read_archive_identity
-  # The signature covers SHA256SUMS, not the version it belongs to: an unsigned channel.json can announce 0.6.2 over the (genuinely signed) files of
-  # 0.6.0. The archive's own VERSION, protected by the signed hash, must be the version we resolved (rollback / downgrade by replay).
   [ -n "$TARBALL" ] || check_archive_version
 }
-# check_archive_version: refuse an archive whose VERSION is not the release that was resolved (0.6.1 and 0.6.1.0 are the same release)
 check_archive_version() {
-  [ -n "$ARCHIVE_VERSION" ] || return 0   # archives from before the VERSION file
+  [ -n "$ARCHIVE_VERSION" ] || return 0
   local a w; a="$(ver_canon "$ARCHIVE_VERSION" || true)"; w="$(ver_canon "$RESOLVED_VERSION" || true)"
   [ -n "$a" ] && [ "$a" = "$w" ] && return 0
   die "$(t e_archive_ver "$ARCHIVE_VERSION" "$RESOLVED_VERSION")"
 }
-# the archive says what it holds: VERSION and BUILD next to bin/ (older archives have no BUILD)
 ARCHIVE_VERSION=""; ARCHIVE_BUILD=""
 read_archive_identity() {
   local top f
@@ -7825,22 +7433,15 @@ read_archive_identity() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ extras
-# The second asset of a release: toutwaf-extras.tar.gz, or toutwaf-extras-<n>of<m>.tar.gz when it is cut (every part under 90 MiB). It holds
-# toutwaf-extras-<version>/{agent-dist/toutwaf-agent-windows-*.exe, av-dist/toutwaf-av-*, LICENSE, VERSION, BUILD}. It is listed in the signed SHA256SUMS
-# like the archive, so the one signature check covers it; its SHA-256 is compared with SHA256SUMS (and with channel.json when that is the channel's version).
-# An installation without the extras works: it does not offer Windows nor the antivirus, and says what to do. A problem with the extras is NEVER fatal
-# here (only a bad signature, which verify_signature handles for the whole release).
-extras_names() {   # the extras files SHA256SUMS lists, parts in order; prints nothing when the release carries none
+extras_names() {
   [ -f "$TMP/SHA256SUMS" ] || return 0
   awk '$2 ~ /^toutwaf-extras(-[0-9]+of[0-9]+)?\.tar\.gz$/ {print $2}' "$TMP/SHA256SUMS" | sort -t- -k3,3n
 }
-extras_fail() {   # KEY ARGS...: remember that the extras are not installed, say why and what to do
+extras_fail() {
   EXTRAS_RESULT=failed; EXTRAS_DIR=""
   warn "$(t "$@")"
   return 0
 }
-# extras_wanted PATH: a regular file (not a link) whose place and name are the ones of the contract: agent-dist/toutwaf-agent-windows-{amd64,arm64}.exe, av-dist/toutwaf-av-<system>-<arch>
 extras_wanted() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 1
   case "$(basename "$(dirname "$1")")/$(basename "$1")" in
@@ -7849,7 +7450,6 @@ extras_wanted() {
   esac
   return 1
 }
-# extras_unpack FILE...: unpack the parts into $TMP/extras/out and check that they are the release's; sets EXTRAS_DIR; prints nothing
 extras_unpack() {
   local f out="$TMP/extras/out" d top nfiles=0 v b
   rm -rf "$out"; mkdir -p "$out"
@@ -7860,7 +7460,6 @@ extras_unpack() {
   for top in "$out"/toutwaf-extras-*; do [ -d "$top" ] && { d="$top"; break; }; done
   [ -n "$d" ] || { extras_fail w_extras_bad "$(basename "$1")"; return 0; }
   v="$(head -n1 "$d/VERSION" 2>/dev/null | tr -d ' \t\r\n')"; b="$(clean_build "$(head -n1 "$d/BUILD" 2>/dev/null)")"
-  # they must belong to the release that was installed (or is being installed): a Windows agent of another version would not match the console
   if [ -n "$ARCHIVE_VERSION" ] && [ -n "$v" ] && [ "$v" != "$ARCHIVE_VERSION" ]; then extras_fail w_extras_ver "$v" "$ARCHIVE_VERSION"; return 0; fi
   if [ -n "$ARCHIVE_BUILD" ] && [ -n "$b" ] && [ "$b" != "$ARCHIVE_BUILD" ]; then extras_fail w_extras_ver "$v ($b)" "$ARCHIVE_VERSION ($ARCHIVE_BUILD)"; return 0; fi
   for f in "$d"/agent-dist/* "$d"/av-dist/*; do extras_wanted "$f" && nfiles=$((nfiles + 1)); done
@@ -7868,21 +7467,18 @@ extras_unpack() {
   EXTRAS_DIR="$d"; EXTRAS_COUNT="$nfiles"; EXTRAS_VERSION="${v:-$ARCHIVE_VERSION}"; EXTRAS_BUILD="${b:-$ARCHIVE_BUILD}"
   return 0
 }
-# obtain_extras: sets EXTRAS_DIR (unpacked) or EXTRAS_RESULT (none | failed | skipped); never stops the installation
 obtain_extras() {
   EXTRAS_DIR=""; EXTRAS_RESULT=""
   if [ "$NO_EXTRAS" = 1 ]; then EXTRAS_RESULT=skipped; return 0; fi
   want_cp || { EXTRAS_RESULT=skipped; return 0; }
   mkdir -p "$TMP/extras"
   local files=() f want got n ch rel q names parts i total=0 attempt
-  # ---- local files (offline)
   if [ -n "$EXTRAS_LOCAL" ] || { [ -n "$TARBALL" ] && ls "$(dirname "$TARBALL")"/toutwaf-extras*.tar.gz >/dev/null 2>&1; }; then
     local oldifs="$IFS" list="$EXTRAS_LOCAL"; IFS=:
     for f in $list; do [ -z "$f" ] || files+=("$f"); done
     IFS="$oldifs"
-    if [ ${#files[@]} -eq 0 ]; then for f in "$(dirname "$TARBALL")"/toutwaf-extras*.tar.gz; do files+=("$f"); done; fi   # next to the archive: they belong together
+    if [ ${#files[@]} -eq 0 ]; then for f in "$(dirname "$TARBALL")"/toutwaf-extras*.tar.gz; do files+=("$f"); done; fi
     for f in "${files[@]}"; do [ -f "$f" ] || { extras_fail w_extras_nofile "$f"; return 0; }; done
-    # a SHA256SUMS next to a file is used to check it; without one the file is trusted as the archive given with --tarball is
     for f in "${files[@]}"; do
       n="$(basename "$f")"
       if [ -f "$(dirname "$f")/SHA256SUMS" ]; then
@@ -7894,15 +7490,14 @@ obtain_extras() {
     extras_unpack "${files[@]}"
     return 0
   fi
-  [ -z "$TARBALL" ] || { EXTRAS_RESULT=none; return 0; }   # an archive given by hand, no extras given with it
-  # ---- download: the signed SHA256SUMS of the release says which files are the extras
+  [ -z "$TARBALL" ] || { EXTRAS_RESULT=none; return 0; }
   rel="$(repo_base)/releases/$RESOLVED_VERSION"; q="$(release_q "$(release_build)")"
   if [ ! -f "$TMP/SHA256SUMS" ] || [ "$SIG_OK_FOR" != "$RESOLVED_VERSION|$(release_build)" ]; then
     if ! fetch "$rel/SHA256SUMS$q" "$TMP/SHA256SUMS" 2>>"$LOG"; then extras_fail "$(extras_key w_extras_dl)" "SHA256SUMS"; return 0; fi
-    verify_signature "$rel" "$q"      # a bad signature aborts, as for the archive
+    verify_signature "$rel" "$q"
   fi
   names="$(extras_names)"
-  if [ -z "$names" ]; then EXTRAS_RESULT=none; return 0; fi    # a release from before the extras: nothing to install
+  if [ -z "$names" ]; then EXTRAS_RESULT=none; return 0; fi
   parts=0; for f in $names; do parts=$((parts + 1)); done
   case "$names" in *of[0-9]*) i="$(printf '%s\n' "$names" | head -n1 | sed -n 's/.*-[0-9]*of\([0-9]*\)\.tar\.gz/\1/p')"; if [ "$i" != "$parts" ]; then extras_fail w_extras_inc "$parts" "$i"; return 0; fi;; esac
   files=()
@@ -7926,7 +7521,6 @@ obtain_extras() {
   extras_unpack "${files[@]}"
   return 0
 }
-# install_extras: put the unpacked extras next to the data of the control plane and record which release they are of
 install_extras() {
   [ -n "$EXTRAS_DIR" ] || return 0
   local f dst own grp n=0 recorded="" sub
@@ -7937,7 +7531,6 @@ install_extras() {
   for f in "$EXTRAS_DIR"/agent-dist/* "$EXTRAS_DIR"/av-dist/*; do
     extras_wanted "$f" || continue
     dst="$(p "$DATA_DIR/$(basename "$(dirname "$f")")/$(basename "$f")")"
-    # a copy next to the final name, moved over it: a program being downloaded by a machine is never half replaced
     if run install -m 0640 -o "$own" -g "$grp" "$f" "$dst.new" && run mv -f "$dst.new" "$dst"; then n=$((n + 1)); recorded="$recorded\"$(basename "$f")\","; else warn "could not install $(basename "$f")"; run rm -f "$dst.new"; fi
   done
   if [ "$n" -gt 0 ] && [ "$DRY_RUN" = 0 ]; then
@@ -7950,7 +7543,6 @@ install_extras() {
   info "$(t s_extras_ok "$n" "$DATA_DIR")"
   return 0
 }
-# the extras are installed for THIS release: extras.json says the version and the build, and every program it listed is still there
 extras_current() {
   local j v b
   j="$(p "$DATA_DIR/extras.json")"
@@ -7958,7 +7550,6 @@ extras_current() {
   v="$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' "$j" | head -n1)"; b="$(sed -n 's/.*"build":"\([^"]*\)".*/\1/p' "$j" | head -n1)"
   [ -n "$v" ] && [ "$v" = "${1:-}" ] || return 1
   [ -z "${2:-}" ] || [ "$b" = "$2" ] || return 1
-  # every program extras.json lists is still there
   local f d
   for f in $(grep -o '"toutwaf-[^"]*"' "$j" | tr -d '"'); do
     case "$f" in toutwaf-agent-*) d=agent-dist;; *) [ "$AV_OFFERED" = 1 ] || continue; d=av-dist;; esac
@@ -7967,7 +7558,6 @@ extras_current() {
   return 0
 }
 extras_step() { obtain_extras; install_extras; return 0; }
-# an update that finds nothing new for the programs still brings the extras when they are missing or of another build (a first install made without network, an older installer)
 extras_maintain() {
   want_cp && [ "$NO_EXTRAS" = 0 ] || return 0
   [ "$DRY_RUN" = 0 ] || return 0
@@ -7977,7 +7567,6 @@ extras_maintain() {
   extras_report
   return 0
 }
-# the summary line for the extras (the warning with the cause is already there)
 extras_report() {
   case "$EXTRAS_RESULT" in
     ok) say "  $BUL $(t s_extras_ok "$EXTRAS_COUNT" "$DATA_DIR")";;
@@ -7986,7 +7575,6 @@ extras_report() {
   esac
   return 0
 }
-# --extras-only: the extras of the installed release, nothing else is touched
 cmd_extras() {
   banner; detect_installed
   [ "$INST_CP" = 1 ] || { say "  $(t extras_needs_cp)"; return 1; }
@@ -8005,13 +7593,10 @@ cmd_extras() {
   [ "$EXTRAS_RESULT" = ok ]
 }
 
-# ------------------------------------------------------------------------------------------------ system setup
 create_user() {
   [ "$STAGING" = 1 ] && return 0
   local NOLOGIN; NOLOGIN="$(command -v nologin 2>/dev/null || true)"
   [ -x "$NOLOGIN" ] || { for NOLOGIN in /usr/sbin/nologin /sbin/nologin /usr/bin/nologin /bin/false; do [ -x "$NOLOGIN" ] && break; done; }
-  # The system group is also what lets `toutwafctl` sign in locally without a password: its members (added by the administrator with
-  # `usermod -aG toutwaf USER`, never by this installer) may open <data>/ctl.sock. Each machine has its own group.
   getent group "$SVC_USER" >/dev/null || run groupadd --system "$SVC_USER"
   id "$SVC_USER" >/dev/null 2>&1 || run useradd --system --gid "$SVC_USER" --home-dir "$DATA_DIR" --no-create-home --shell "$NOLOGIN" --comment "ToutWAF service account" "$SVC_USER"
 }
@@ -8019,7 +7604,6 @@ create_user() {
 make_dirs() {
   local d par
   if [ "$LAYOUT" = home ]; then
-    # the parent of the home (/var by default, or whatever --home names) is created only when absent and never modified when it exists
     par="${HOME_DIR%/*}"; [ -n "$par" ] || par=/
     [ -d "$(p "$par")" ] || run install -d -m 0755 "$(p "$par")"
     if [ ! -d "$(p "$HOME_DIR")" ]; then run install -d -m 0755 "$(p "$HOME_DIR")"; fi
@@ -8033,15 +7617,12 @@ make_dirs() {
   done
 }
 
-# refuse a directory on a noexec mount: the binaries could not start from there
 check_noexec() {
   [ "$STAGING" = 1 ] && return 0
   have findmnt || return 0
   findmnt -no OPTIONS -T "$1" 2>/dev/null | tr ',' '\n' | grep -qx noexec && die "$(t home_noexec "$1")"
   return 0
 }
-# sudo's secure_path, as the sudoers files set it ("" when none is set: sudo then keeps the PATH of the caller). RHEL, AlmaLinux and Rocky
-# replace PATH by /sbin:/bin:/usr/sbin:/usr/bin, which does not hold /usr/local/bin: `sudo toutwafctl` then fails with "command not found".
 sudo_secure_path() {
   local f v sp=""
   for f in "$(p /etc/sudoers)" "$(p /etc/sudoers.d)"/*; do
@@ -8051,7 +7632,6 @@ sudo_secure_path() {
   done
   printf '%s' "$sp"
 }
-# the directory of that secure_path the CLIs are linked into: /usr/local/bin when it is listed, else /usr/bin ("" when sudo has none)
 secure_link_dir() {
   local sp d; sp="$(sudo_secure_path)"; [ -n "$sp" ] || return 0
   for d in /usr/local/bin /usr/bin /bin /usr/local/sbin /usr/sbin /sbin; do
@@ -8059,9 +7639,8 @@ secure_link_dir() {
   done
   return 0
 }
-# the CLIs stay on PATH when the binaries live under HOME, and on the PATH sudo uses (secure_path): the commands work with `sudo`
 link_cli() {
-  local IFS=' ' b l d dirs="" sd; sd="$(secure_link_dir)"   # (dirs is a blank separated list)
+  local IFS=' ' b l d dirs="" sd; sd="$(secure_link_dir)"
   [ "$BIN_DIR" = /usr/local/bin ] || dirs=/usr/local/bin
   if [ -n "$sd" ] && [ "$sd" != "$BIN_DIR" ] && [ "$sd" != /usr/local/bin ]; then dirs="$dirs $sd"; fi
   for d in $dirs; do
@@ -8074,18 +7653,18 @@ link_cli() {
   done
   return 0
 }
-install_binary() {    # name ; returns 1 when already up to date
+install_binary() {
   local name="$1" src="$SRC_DIR/$1" dst; dst="$(p "$BIN_DIR/$name")"
   [ -e "$src" ] || { [ "$DRY_RUN" = 1 ] && return 0; die "$name missing from the release"; }
   if [ -x "$dst" ] && [ "$FORCE" = 0 ] && same_file "$src" "$dst"; then info "$name already up to date"; return 1; fi
   run install -d -m 0755 "$(p "$BIN_DIR")" || die "cannot create $BIN_DIR"
-  if [ -x "$dst" ]; then run cp -p "$dst" "$dst.prev"; fi            # rollback copy
-  { run install -m 0755 "$src" "$dst.new" && run mv -f "$dst.new" "$dst"; } || die "cannot install $dst"   # atomic replace
+  if [ -x "$dst" ]; then run cp -p "$dst" "$dst.prev"; fi
+  { run install -m 0755 "$src" "$dst.new" && run mv -f "$dst.new" "$dst"; } || die "cannot install $dst"
   info "installed $dst"
   return 0
 }
 
-write_if_absent() {   # dest mode owner:group  (content on stdin)
+write_if_absent() {
   local dest="$1" mode="$2" own="$3"
   if [ -e "$dest" ]; then cat >"$dest.dist"; chmod "$mode" "$dest.dist"; if [ "$STAGING" = 0 ]; then chown "$own" "$dest.dist"; fi; info "keeping existing $dest (new defaults in $(basename "$dest").dist)"; return 0; fi
   cat >"$dest"; chmod "$mode" "$dest"; if [ "$STAGING" = 0 ]; then chown "$own" "$dest"; fi
@@ -8098,7 +7677,6 @@ dp_config() {
   [ -e "$dest" ] || fresh=1
   {
     cat <<EOF
-# ToutWAF data plane - node configuration (full reference: toutwaf-dp print-config)
 group: ${NODE_GROUP:-default}
 data_dir: $DATA_DIR
 certs_dir: $DATA_DIR/certs
@@ -8106,11 +7684,8 @@ listen:
   http: ["$(any_addr):$HTTP_PORT"]       # [::] = IPv6 and IPv4 on the same socket (0.0.0.0 on a kernel without IPv6)
   https: ["$(any_addr):$HTTPS_PORT"]
 EOF
-    # HTTP/3 (QUIC): only when asked for (--http3); UDP stays closed otherwise
     if [ "$(http3_on)" = 1 ]; then echo "  h3: true               # HTTP/3 (QUIC) on UDP $HTTPS_PORT: the installer opens that UDP port in firewalld / ufw"; fi
     cat <<EOF
-  # proxy_protocol: optional      # when behind a TCP load balancer sending PROXY protocol ...
-  # proxy_protocol_from: ["203.0.113.10"]   # ... and the address(es) of that load balancer: a PROXY header is believed ONLY from these
 admin:
   listen: 127.0.0.1:9101          # /healthz /metrics /status /debug/inspect (loopback only; the token is made at the first start: <data_dir>/admin.token)
 tls:
@@ -8142,7 +7717,6 @@ EOF
   fi
   if [ "$fresh" = 1 ] && [ -z "$CP_URL" ] && [ ! -e "$(p "$CONF_DIR/policy.yaml")" ]; then
     cat <<'EOF' | write_if_absent "$(p "$CONF_DIR/policy.yaml")" 0640 "root:$SVC_USER"
-# Local policy (standalone mode). Edit and save: the data plane reloads it within 2 seconds, no restart.
 version: 1
 node_group: default
 apps:
@@ -8153,8 +7727,6 @@ apps:
       - url: http://127.0.0.1:8080
     mode: detect              # detect first, then block once the false positives are reviewed
     settings:
-      # No TLS certificate is installed yet (place one under certs_dir or configure ACME / the control plane), so do not
-      # redirect plain HTTP to an HTTPS listener that cannot complete a handshake. Remove these once HTTPS works.
       REDIRECT_HTTP_TO_HTTPS: false
       HSTS: false
 EOF
@@ -8165,33 +7737,22 @@ EOF
 cp_config() {
   [ "$DRY_RUN" = 1 ] && return 0
   local pubhost="${PUBLIC_HOST:-$(fqdn)}" cpf lic; cpf="$(p "$CONF_DIR/toutwaf-cp.yaml")"; lic="$(licence_yaml)"
-  if [ -n "$lic" ] && [ -e "$cpf" ]; then   # a configuration that exists is kept: the section is added only when it has none
+  if [ -n "$lic" ] && [ -e "$cpf" ]; then
     if grep -q '^license:' "$cpf"; then warn "$cpf already has a license: section: the licence options are not applied (use: toutwafctl license pin / api-url)"
     else printf '\n# common licence (added by the installer options --licence-api-url / --licence-pin)\n%s\n' "$lic" >>"$cpf"; info "licence site settings added to $cpf"; fi
     lic=""
   fi
   cat <<EOF | write_if_absent "$cpf" 0640 "root:$SVC_USER"
-# ToutWAF control plane
 data_dir: $DATA_DIR
 public_url: https://$(hostport "$pubhost" "$CP_PORT")
 listen:
   console: ":$CP_PORT"
   dp: ":9444"
-# TLS: without tls.cert / tls.key the control plane generates (and renews) a self-signed certificate in
-# $DATA_DIR/tls. To use your own certificate, copy it to $CONF_DIR/certs and uncomment:
-# tls:
-#   cert: $CONF_DIR/certs/console.crt
-#   key: $CONF_DIR/certs/console.key
 $(db_yaml)
 dataplane:
   inspect_url: http://127.0.0.1:9101/debug/inspect
-  # public ports of the data plane on this machine: what the Docteur ToutWAF and the configuration assistant check
   http_port: $HTTP_PORT
   https_port: $HTTPS_PORT
-# Telemetry to the publisher space (app.toutwaf.com): the attacks ToutWAF blocked and aggregate figures, never the content of requests nor
-# legitimate visitors. OPT-IN: without "enabled: true" NOTHING is sent until an administrator accepts it in the console (first-run wizard, or
-# Settings > Privacy and telemetry); "enabled: false" is zero telemetry. Once an administrator saved the choice in the console, the console
-# wins over this file. Details: docs/confidentialite-telemetrie.md
 telemetry:
 $(if [ "$NO_TELEMETRY" = 1 ]; then echo "  enabled: false"; elif [ "${TELEMETRY_OPTIN:-0}" = 1 ]; then echo "  enabled: true"; else echo "  # enabled: (not set: the administrator is asked in the console)"; fi)
 ${lic:+# common licence of ToutPanel and ToutWAF (installer options --licence-api-url / --licence-pin)
@@ -8199,32 +7760,16 @@ $lic}
 EOF
   [ -z "$lic" ] || [ -z "$LICENCE_PINNED" ] || info "licence site key(s) pinned, fingerprint: $(printf '%s' "$LICENCE_PINNED" | cut -d' ' -f1 | paste -sd, -)"
   cat <<EOF | write_if_absent "$(p "$CONF_DIR/cp.env")" 0640 "root:$SVC_USER"
-# Extra command-line arguments and environment for toutwaf-cp (see https://github.com/$REPO)
 TOUTWAF_CP_ARGS=--config $CONF_DIR/toutwaf-cp.yaml
 EOF
   return 0
 }
 
-# systemd ignores (with a warning) directives it does not know; older releases (RHEL 8 / Rocky 8 / Alma 8: 239) lack the newer
-# sandboxing options. sd_opt MINVER LINE prints the line only when the running systemd is at least MINVER (or its version is unknown).
 SD_VER=""
 sd_opt() {
   if [ -z "$SD_VER" ]; then SD_VER="$(systemctl --version 2>/dev/null | awk 'NR==1{print $2}')"; [[ "$SD_VER" =~ ^[0-9]+$ ]] || SD_VER=999; fi
   if [ "$SD_VER" -ge "$1" ]; then printf '%s\n' "$2"; else printf '# %s (needs systemd >= %s, running %s)\n' "$2" "$1" "$SD_VER"; fi
 }
-# Sandbox of the root helpers (audit S-10: toutwaf-jobs/fw/relay/time/sysupdate/vpn/upgrade scored 8.9 to 9.4 "exposed" in
-# `systemd-analyze security`). Each helper runs a short fixed list of actions as root; what is added is only what the helper provably does not
-# use (deploy/tests/helper-sandbox-test.sh pins these choices, runs the helper tests under the capability set and checks the scores):
-#   basic   jobs, sysupdate, upgrade: they run the package manager or the installer (setuid files, services, kernel modules, sysctl,
-#           namespaces, the clock of a tzdata or chrony script...): only realtime scheduling is denied. RestrictSUIDSGID, ProtectSystem,
-#           ProtectKernel*, a capability set or a syscall filter would stop a package from installing.
-#   net     fw, vpn: files, systemctl, and nft / ip / wg over netlink: + native syscalls only, the @system-service filter (the syscalls the
-#           helpers use, measured with strace over their tests, are all in it), no change of personality, kernel log and cgroups read-only.
-#           (the vpn helper writes a sysctl file and applies it: no ProtectKernelTunables; both load rules: no capability set.)
-#   small   relay, time: files, systemctl / timedatectl over the system bus: + kernel tunables and modules, hostname, namespaces,
-#           devices, only local sockets, and the capabilities of a root that rewrites files of another owner. The clock helper keeps the
-#           clock syscalls and CAP_SYS_TIME (timedatectl set-time); the relay helper writes the configuration of the data plane and
-#           restarts it: no ProtectSystem.
 sd_helper_sandbox() {
   local kind="$1" clock="${2:-protect}"
   sd_opt 231 RestrictRealtime=yes
@@ -8249,7 +7794,6 @@ sd_helper_sandbox() {
   fi
   return 0
 }
-# StateDirectory= / LogsDirectory= make systemd create /var/lib/toutwaf and /var/log/toutwaf: only wanted for the legacy locations
 state_dir_lines() {
   if [ "$DATA_DIR" = /var/lib/toutwaf ]; then printf 'StateDirectory=toutwaf\nStateDirectoryMode=0750\n'; fi
   if [ "$LOG_DIR" = /var/log/toutwaf ]; then printf 'LogsDirectory=toutwaf\nLogsDirectoryMode=0750\n'; fi
@@ -8264,7 +7808,6 @@ Description=ToutWAF data plane (reverse proxy / WAAP)
 Documentation=https://github.com/$REPO
 After=network-online.target$(if want_cp || [ "${INST_CP:-0}" = 1 ]; then printf ' toutwaf-cp.service'; fi)
 Wants=network-online.target
-# A crash loop must never end the service for good: without this systemd gives up after 5 starts in 10 s (start-limit-hit) and the unit stays stopped.
 StartLimitIntervalSec=0
 
 [Service]
@@ -8277,7 +7820,6 @@ ExecStart=$BIN_DIR/toutwaf-dp --config $CONF_DIR/toutwaf-dp.yaml run
 ExecReload=/bin/kill -HUP \$MAINPID
 Restart=always
 RestartSec=1s
-# the data plane serves the traffic: the OOM killer spares it (the console is taken first); throttled before it takes the whole machine
 OOMScoreAdjust=-500
 $(sd_opt 240 MemoryHigh=85%)
 TimeoutStopSec=40s
@@ -8285,7 +7827,6 @@ WatchdogSec=60s
 LimitNOFILE=1048576
 TasksMax=infinity
 Environment=RUST_BACKTRACE=1
-# --- sandboxing -----------------------------------------------------------------------------
 NoNewPrivileges=yes
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
@@ -8327,11 +7868,9 @@ Description=ToutWAF control plane (API, console, policy distribution)
 Documentation=https://github.com/$REPO
 After=network-online.target
 Wants=network-online.target
-# A crash loop must never end the service for good: without this systemd gives up after 5 starts in 10 s (start-limit-hit) and the unit stays stopped.
 StartLimitIntervalSec=0
 
 [Service]
-# Type=notify: READY=1 when the listeners are open, WATCHDOG=1 only while the console answers its own /healthz (a stuck console is restarted after WatchdogSec)
 Type=notify
 NotifyAccess=main
 User=$SVC_USER
@@ -8341,7 +7880,6 @@ ExecStart=$BIN_DIR/toutwaf-cp \$TOUTWAF_CP_ARGS
 Restart=always
 RestartSec=2s
 WatchdogSec=60s
-# memory: the runtime keeps its heap under 70 % by itself (GOMEMLIMIT set at start); the OOM killer takes the console before the data plane
 OOMScoreAdjust=300
 $(sd_opt 240 MemoryHigh=75%)
 $(sd_opt 240 MemoryMax=90%)
@@ -8362,15 +7900,11 @@ $(sd_opt 242 ProtectHostname=yes)
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
-# AF_NETLINK: Go lists the network interfaces through netlink. Without it the console cannot list the addresses of this machine (only the
-# public link is shown), the Doctor cannot tell which addresses are this machine's, and the certificate of the console misses its IP address.
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 LockPersonality=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources @mount @swap @reboot @raw-io @obsolete @debug @cpu-emulation @clock
-# A call the filter refuses fails with EPERM instead of killing the process (the default is SIGSYS): the terminal of the console starts a shell, which inherits this filter, and
-# ncurses, chown, cp -a... make calls from the groups above; killed by SIGSYS the shell ended at once and the terminal "opened no session".
 SystemCallErrorNumber=EPERM
 UMask=0027
 ReadWritePaths=$DATA_DIR $LOG_DIR
@@ -8402,78 +7936,33 @@ EOF
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ root helpers
-# toutwaf-cp and toutwaf-dp run as the unprivileged `toutwaf` user in a read-only sandbox, so they cannot upgrade anything or touch
-# the firewall. Each action goes through a small root helper that is started by a systemd path unit when the service account drops
-# a request file into $DATA_DIR, validates every value again, does the work and writes a status file the control plane reads back:
-#   toutwaf-upgrade   download + verify + install a release, health check, automatic rollback  (console: Updates; DP: update_engine)
-#   toutwaf-firewall  open the ports ToutWAF needs in firewalld / ufw                            (console: Settings > Firewall; this installer)
-#   toutwaf-blocklist put the large blocklists into the kernel (nftables, one table of its own)  (console: Lists > Kernel blocking)
-#   toutwaf-vpn       put the files of the VPN module on the machine, start / stop the tunnels, read their state (console: VPN)
-#   toutwaf-fw        load the nftables rules of the Firewall module with a root rollback timer, read them back (console: Firewall)
-#   toutwaf-jobs      run the privileged jobs of the scheduled tasks: a FIXED list (log rotation, journal vacuum; the power menu and self-repair verbs), no command from the request (console: Scheduled tasks, power menu)
-#   toutwaf-relay     rewrite control_plane.relay of toutwaf-dp.yaml (atomic, checked, rolled back on failure) for the console: Nodes > Relays
-#   toutwaf-time      show and change the clock of the machine: time zone, NTP on/off, NTP servers, the date and time themselves; five fixed actions, every value checked again (console: Settings > Date, time and time zone)
-# The scripts carry a "toutwaf-<name>-proto: N" marker that the control plane checks before offering the button.
-emit_helper() {   # NAME  (template on stdin)
+emit_helper() {
   local dst tmp; dst="$(p "$BIN_DIR/$1")"; tmp="$dst.new"
   sed -e "s#@DATA_DIR@#$DATA_DIR#g" -e "s#@CONF_DIR@#$CONF_DIR#g" -e "s#@BIN_DIR@#$BIN_DIR#g" -e "s#@REPO@#$REPO#g" -e "s#@SVC_USER@#$SVC_USER#g" -e "s#@RELEASE_PUBKEY@#$RELEASE_PUBKEY_DEFAULT#g" >"$tmp"
-  chmod 0755 "$tmp"; mv -f "$tmp" "$dst"   # new inode: a helper that is running right now (it is updating us) keeps reading its old copy
+  chmod 0755 "$tmp"; mv -f "$tmp" "$dst"
 }
 write_helpers() {
   local sd="$1"
   emit_helper toutwaf-upgrade <<'TW_UPGRADE_TPL'
 #!/usr/bin/env bash
 # toutwaf-upgrade-proto: 2
-#
-# toutwaf-upgrade request   (called by toutwaf-dp with TW_DESIRED_ENGINE_VERSION) record a data-plane upgrade request
-# toutwaf-upgrade apply     (root; called by toutwaf-upgrade.service) perform the pending request
-# toutwaf-upgrade recover   (root; called by toutwaf-upgrade-guard.service at boot) finish or undo an update that was interrupted
-#
-# The control plane (user toutwaf, read-only sandbox) and the data plane cannot upgrade anything themselves: they only write
-# @DATA_DIR@/upgrade-request (KEY=VALUE). toutwaf-upgrade.path notices it and starts toutwaf-upgrade.service, which runs
-# this script as root. Everything in the request file is untrusted input here and is validated again, key by key.
-# Progress and the outcome are written to @DATA_DIR@/upgrade-status (STATE=queued|running|succeeded|failed|rolled_back)
-# and @DATA_DIR@/upgrade.log, which the control plane reads back (also after its own restart).
-#
-# `apply` hands the update to `toutwafctl upgrade-host apply` (docs/design/update-resilience.md): that program copies itself to a
-# root-only versioned directory and runs from the copy, downloads and verifies everything (Ed25519 signature, SHA-256, disk space,
-# compatibility, the new programs start, the database migration works on a copy) BEFORE it stops or replaces anything, saves the
-# current version, arms a transient systemd timer that rolls back by itself, runs the installer, watches the health for a
-# configurable window (5 minutes) and rolls back when it fails. This script is only the entry point and, for an installation whose
-# toutwafctl predates `upgrade-host` (the first update after the feature arrives), the fallback below: the former behaviour, but with
-# bounded steps, a heartbeat, the sources of install.sh (GitLab first, GitHub next, the direct address of upgrade.conf last) and a
-# status that can never be left at "running".
 set -uo pipefail
-# `set -u` makes an unbound variable fatal, and a helper that dies of it, silently, leaves the console waiting for an update that never
-# runs (the incident that led to this block). So: every variable this script reads is given a value right here, before anything else; the
-# exit trap (on_exit) turns ANY exit that comes without an outcome into a "failed" status with the reason, and jlog writes one line to the
-# journal for every failure. deploy/tests/upgrade-helper-test.sh runs the fallback with a fake environment and with a variable made unbound.
-exec 3>&2   # the journal: the standard error the service was started with, kept apart from the one captured below
+exec 3>&2
 DATA_DIR='@DATA_DIR@'; CONF_DIR='@CONF_DIR@'; BIN_DIR='@BIN_DIR@'; REPO='@REPO@'; SVC_USER='@SVC_USER@'
 comp=""; chan=""; ver=""; xonly=""; dg=0; job=""; trc=0; rc=0; got=0; base=""; direct=""; br=main; tmp=""; v=""; l=""; msg=""
-args=(); to=(); trees=(); VWHY=""; vrefused=0; VREF=0; SVER=""
-RELEASE_KEY_DEFAULT='@RELEASE_PUBKEY@'   # the built-in trust anchor, the one of install.sh (TOUTWAF_RELEASE_PUBKEY, then $CONF_DIR/release.pub, take precedence)
+args=(); to=(); trees=(); VWHY=""; vrefused=0; VREF=0; SVER=""; VABS=0; VCHV=""
+RELEASE_KEY_DEFAULT='@RELEASE_PUBKEY@'
 errf=""; TOOK=0; LAST_ERR=""
 STATE_DIR="${DATA_DIR}-upgrade"
 REQ="$DATA_DIR/upgrade-request"; STATUS="$DATA_DIR/upgrade-status"; LOGF="$DATA_DIR/upgrade.log"; INSTLOG="$DATA_DIR/upgrade-installer.log"
 CTL="$BIN_DIR/toutwafctl"
-# the download sources, as in install.sh
 SRC_PRIMARY="${TOUTWAF_SRC_PRIMARY:-https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw}"; SRC_FALLBACK="https://raw.githubusercontent.com/$REPO"
 if [ -n "${TOUTWAF_REPO:-}" ]; then SRC_PRIMARY="$SRC_FALLBACK"; SRC_FALLBACK=""; fi
-# the service account owns $DATA_DIR and can swap any name in it at any moment: root reads its request and writes its answers only through these
-# >>> hostio: how root touches the files of the service account (deploy/helpers/hostio.sh; deploy/tests/hostio-test.sh checks the copies) >>>
-# The account owns the data directory and can change any name in it at any moment: a link to a file of root, a FIFO that holds
-# root in open(2) for ever, a file with a second name. Nothing it wrote is opened without O_NOFOLLOW | O_NONBLOCK or judged by a
-# path that is opened later; nothing of root's is written through a path it could have swapped (no chown/chmod by path).
-_dd_nofollow() {   # 0 when dd can open with iflag=nofollow,nonblock (GNU dd; not busybox)
+_dd_nofollow() {
   [ -n "${_DD_NF:-}" ] || { dd iflag=nofollow,nonblock if=/dev/null of=/dev/null count=0 2>/dev/null && _DD_NF=1 || _DD_NF=0; }
   [ "$_DD_NF" = 1 ]
 }
 _bounded() { local s="$1"; shift; if command -v timeout >/dev/null 2>&1; then timeout "$s" "$@"; else "$@"; fi; }
-# copy_safe SRC DST MAX   0: DST holds a copy of SRC; 1: SRC does not exist; 2: refused. SRC must be a regular file (no link, no FIFO,
-# no device) with one name, owned by the owner of its directory, that nobody else can write, of at most MAX bytes, and unchanged
-# while it was read. DST is a file of root's.
 copy_safe() {
   local src="$1" dst="$2" max="$3" dir m1 m2 type uid nlink mode size
   [ -e "$src" ] || [ -L "$src" ] || return 1
@@ -8492,29 +7981,18 @@ copy_safe() {
   if [ "$m1" != "$m2" ] || [ ! -f "$dst" ] || [ -L "$dst" ] || [ "$(stat -c %s -- "$dst" 2>/dev/null || echo 999999999999)" -gt "$max" ]; then rm -f -- "$dst"; return 2; fi
   return 0
 }
-# take_request SRC DST MAX: copy_safe, then SRC is removed whatever the answer (a request left in place would start the helper again
-# and again). 0: DST holds the request; 1: there was none; 2: refused.
 take_request() {
   local rc
   copy_safe "$1" "$2" "$3"; rc=$?
   [ "$rc" -eq 1 ] || rm -f -- "$1"
   return "$rc"
 }
-# put_file DEST: stdin becomes DEST, mode 0644, owned by root: a new file under a random name (noclobber: O_EXCL), renamed over
-# DEST. A link at DEST is replaced, never written through. The account only reads these files.
 put_file() {
   local dest="$1" tmp
   tmp="$(mktemp -u -- "$dest.XXXXXX")" || return 1
   ( umask 022; set -C; cat >"$tmp" ) 2>/dev/null || { rm -f -- "$tmp"; return 1; }
   mv -fT -- "$tmp" "$dest" 2>/dev/null || { [ -L "$dest" ] && rm -f -- "$dest"; mv -f -- "$tmp" "$dest"; } || { rm -f -- "$tmp"; return 1; }
 }
-# <<< hostio <<<
-# >>> relverify: the Ed25519 signature of a release's SHA256SUMS, checked by a root helper (deploy/helpers/relverify.sh; deploy/tests/upgrade-helper-test.sh checks the copies) >>>
-# The root update helper runs the installer of a release as root: it first checks that the installer is the one the SIGNED SHA256SUMS lists.
-# Engine: openssl when it really verifies Ed25519 (OpenSSL >= 3.0), else the pure-Python verifier below (the same text as ed25519_py of
-# install.sh, RFC 8032 section 5.1.7, only hashlib), else no engine: refused (fail closed).
-#   rv_pem KEY OUT        KEY: a PEM file or text, a file holding the raw 32-byte key in base64, or that base64: OUT becomes a PEM (SPKI)
-#   rv_verify KEY SUMS SIG TMPDIR   0: valid   1: invalid   2: no engine to verify with. SIG: the file of SHA256SUMS.sig (base64 of the raw signature)
 rv_pem() {
   local k="$1" out="$2" raw
   if [ -f "$k" ]; then raw="$(cat "$k")"; else raw="$k"; fi
@@ -8523,7 +8001,6 @@ rv_pem() {
     *) { printf -- '-----BEGIN PUBLIC KEY-----\n'; { printf '\060\052\060\005\006\003\053\145\160\003\041\000'; printf '%s' "$raw" | tr -d '[:space:]' | base64 -d; } | base64 -w64; printf -- '-----END PUBLIC KEY-----\n'; } >"$out";;
   esac
 }
-# rv_openssl_ok TMPDIR: true when this openssl verifies Ed25519 (probe: RFC 8032 test vector 2, a one-byte message)
 rv_openssl_ok() {
   command -v openssl >/dev/null 2>&1 || return 1
   local w="$1" pk="3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
@@ -8540,7 +8017,7 @@ rv_python3() {
   done
   return 0
 }
-rv_py() {   # FILE: the verifier. Usage: python FILE PUBLIC_KEY_BASE64 SIGNATURE_FILE MESSAGE_FILE; exit 0 valid, 1 invalid, 2 usage
+rv_py() {
   cat >"$1" <<'TW_ED25519_PY'
 import sys, hashlib, base64
 P = 2**255 - 19
@@ -8622,10 +8099,7 @@ rv_verify() {
   rv_py "$w/rv-ed25519.py"
   "$py" "$w/rv-ed25519.py" "$(sed '/-----/d' "$pem" | tr -d '[:space:]' | base64 -d | tail -c 32 | base64 -w0)" "$bin" "$sums"
 }
-# <<< relverify <<<
 
-# a version the request may name: "latest", X.Y.Z or X.Y.Z.W (components 0 or 1-9 digits without leading zero), optionally -pre-release (dot-separated
-# identifiers of [0-9A-Za-z-], a numeric one without leading zero). The same format as the other readers (spec/version-vectors.json); a leading "v" is not accepted.
 valid_version() {
   local v="${1:-}" pre id
   [[ "$v" == latest ]] && return 0
@@ -8642,22 +8116,18 @@ valid_job()     { [[ -z "${1:-}" || "${1:-}" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; }
 req_get() { sed -n "s/^${1:-}=//p" "${priv:-/dev/null}" 2>/dev/null | tail -n1 | tr -d '\r'; }
 conf_get() { sed -n "s/^${1:-}=//p" "$CONF_DIR/installer.conf" 2>/dev/null | head -n1 | tr -d '\r"'"'"; }
 uconf_get() { sed -n "s/^${1:-}=//p" "$CONF_DIR/upgrade.conf" 2>/dev/null | head -n1 | tr -d '\r"'"'"; }
-# jlog MESSAGE: one line in the journal for every failure (the service's standard error goes there; a run by hand gets syslog)
 jlog() {
   printf 'toutwaf-upgrade: %s\n' "$*" >&3 2>/dev/null || printf 'toutwaf-upgrade: %s\n' "$*"
   if [ -z "${JOURNAL_STREAM:-}" ] && command -v logger >/dev/null 2>&1; then logger -t toutwaf-upgrade -p daemon.err -- "$*" 2>/dev/null || true; fi
 }
-# the resilient implementation is there when the installed toutwafctl answers its self-test
 have_host() { [ -x "$CTL" ] && "$CTL" upgrade-host selftest 2>/dev/null | grep -qx 'toutwaf-upgrade-host 1'; }
 
 S_STATE=""; S_PHASE=""; S_CHANNEL=""; S_FROM=""; S_TO=""; S_FROM_BUILD=""; S_TO_BUILD=""; S_JOB=""; S_MSG=""; S_STARTED=""; S_FINISHED=""
 FINAL=0; BEAT_PID=""; inst=""; out=""; priv=""; plogf=""; pinst=""
-# the status is a new file of root's renamed over the old name (put_file): a link left there by the service account is replaced, never followed
 write_status() {
   { printf 'STATE=%s\nPHASE=%s\nCHANNEL=%s\nFROM=%s\nTO=%s\nFROM_BUILD=%s\nTO_BUILD=%s\nJOB=%s\nSTARTED=%s\nFINISHED=%s\nHEARTBEAT=%s\n' "$S_STATE" "$S_PHASE" "$S_CHANNEL" "$S_FROM" "$S_TO" "$S_FROM_BUILD" "$S_TO_BUILD" "$S_JOB" "$S_STARTED" "$S_FINISHED" "$(date +%s)"
     printf 'MESSAGE=%s\n' "$(printf '%s' "$S_MSG" | tr -d '\000-\037' | cut -c1-300)"; } | put_file "$STATUS" || true
 }
-# the log is kept in a private file of root's and published (a new file renamed over $LOGF) after every line: nothing is appended through a name of the account
 plog() { [ -n "$plogf" ] || return 0; printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >>"$plogf"; put_file "$LOGF" <"$plogf" 2>/dev/null || true; }
 cur_version() {
   local v=""
@@ -8665,19 +8135,15 @@ cur_version() {
   if [ -z "$v" ] && [ -x "$BIN_DIR/toutwaf-dp" ]; then v="$("$BIN_DIR/toutwaf-dp" --version 2>/dev/null | awk 'NR==1{print $2}')"; fi
   printf '%s' "$v"
 }
-# the build of what is installed ("unknown" when the binaries name none): the version keeps one name between two publications of the dev channel
 cur_build() {
   local b=""
   if [ -x "$BIN_DIR/toutwaf-cp" ]; then b="$("$BIN_DIR/toutwaf-cp" version 2>/dev/null | sed -n 's/.*(build \([^) ]*\)).*/\1/p' | head -n1)"; fi
   if [ -z "$b" ] && [ -x "$BIN_DIR/toutwaf-dp" ]; then b="$("$BIN_DIR/toutwaf-dp" --version 2>/dev/null | sed -n 's/.*(build \([^) ]*\)).*/\1/p' | head -n1)"; fi
   printf '%s' "${b:-unknown}"
 }
-fail() {   # message
+fail() {
   S_STATE=failed; S_PHASE=Failed; S_MSG="${1:-the update failed}"; S_FINISHED="$(date +%s)"; FINAL=1; write_status; plog "ERROR $S_MSG"; jlog "ERROR $S_MSG"; exit 1
 }
-# whatever happens, the update never ends without an outcome: once the request is taken, ANY exit that comes before the final status (a signal, an
-# unbound variable, a command that failed in a way nobody foresaw) writes "failed" with the reason, in the status the console reads and in the
-# journal. A SIGKILL is covered by the heartbeat: the console treats a status that stops beating as dead after a few minutes.
 on_exit() {
   local rc=$?
   trap - EXIT
@@ -8688,7 +8154,7 @@ on_exit() {
     [ -n "$S_MSG" ] || S_MSG="the update helper stopped unexpectedly (exit $rc${LAST_ERR:+: $LAST_ERR}): see 'journalctl -u toutwaf-upgrade'"
     write_status; plog "ERROR $S_MSG"; jlog "ERROR $S_MSG"
   fi
-  if [ -n "$errf" ]; then   # what the script itself printed to its standard error goes to the journal now
+  if [ -n "$errf" ]; then
     if [ -s "$errf" ]; then cat "$errf" >&3 2>/dev/null; fi
     rm -f "$errf"
   fi
@@ -8698,12 +8164,7 @@ on_exit() {
   [ -z "$plogf" ] || rm -f "$plogf"
   [ -z "$pinst" ] || rm -f "$pinst"
 }
-# curl_s: curl that keeps a download which started on https on https: a redirect to plain http is refused (curl -L follows it by default)
 curl_s() { local a pr=(); for a in "$@"; do case "$a" in https://*) pr=(--proto-redir "=https"); break;; esac; done; curl "${pr[@]+"${pr[@]}"}" "$@"; }
-# downgrade_grant VERSION: ALLOW_DOWNGRADE=1 in the request (a file the service account writes) is not enough to go back: root must have created the flag
-# $CONF_DIR/allow-downgrade (toutwafctl upgrade-host allow-downgrade --version X): a plain file of root's that nobody else can write, naming THIS version, that
-# expires (a day at most). It is consumed by the update that uses it. 0: allowed (the flag is removed); 1: refused, VWHY says why. (S-04; the same rules as
-# controlplane/internal/upgradehost/downgrade.go)
 downgrade_grant() {
   local want="$1" f="$CONF_DIR/allow-downgrade" st uid mode size gv exp now
   VWHY=""
@@ -8723,11 +8184,6 @@ downgrade_grant() {
   rm -f -- "$f"
   return 0
 }
-# fetch_installer TREE VERSION OUT: the installer that is about to run as root must be the one that the SIGNED SHA256SUMS of the release lists
-# (S-04: the mutable copy of the branch used to be run as it came, trusted as far as the HTTPS connection). TREE is the root of a release tree
-# (channel.json, releases/<version>/...). The signature is checked with the key of this installation (TOUTWAF_RELEASE_PUBKEY, $CONF_DIR/release.pub,
-# else the built-in one), then the installer of releases/<version>/ (the immutable copy; else the one of the branch) must have the listed SHA-256.
-# 0: OUT holds the verified installer. 1: refused or not reachable, VWHY says why and vrefused=1 when something was there but not verified.
 fetch_installer() {
   local t="$1" want="$2" out="$3" d ch build="" q="" k listed got rc
   VWHY=""
@@ -8739,10 +8195,17 @@ fetch_installer() {
     valid_version "$want" && [ "$want" != latest ] || { VWHY="channel.json names no valid version"; rm -rf "$d"; return 1; }
     build="$(printf '%s\n' "$ch" | sed -n 's/^[[:space:]]*"build"[[:space:]]*:[[:space:]]*"\([0-9a-f]\{12\}\)".*$/\1/p' | head -n1)"
   fi
-  # a mirror that caches (raw.githubusercontent.com) is asked past its cache for the build that was announced
   case "$t" in http://*|https://*) [ -z "$build" ] || q="?b=$build";; esac
-  curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 60 -o "$d/SHA256SUMS" "$t/releases/$want/SHA256SUMS$q" 2>>"$plogf" || { VWHY="SHA256SUMS of $want cannot be read"; rm -rf "$d"; return 1; }
-  vrefused=1; VREF=1   # from here on a source answered: whatever is wrong is a refusal, not a network problem
+  if ! curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 60 -o "$d/SHA256SUMS" "$t/releases/$want/SHA256SUMS$q" 2>>"$plogf"; then
+    VWHY="SHA256SUMS of $want cannot be read"
+    if [ ! -s "$d/channel.json" ] && curl_s -fsSL --connect-timeout 15 --max-time 30 -o "$d/channel.json" "$t/channel.json" 2>>"$plogf"; then
+      VABS=$((VABS+1)); VCHV="$(tr -d '\r' <"$d/channel.json" | sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*$/\1/p' | head -n1)"
+      valid_version "$VCHV" || VCHV=""
+      VWHY="this source answers but does not publish the version $want (its channel publishes ${VCHV:-nothing})"
+    fi
+    rm -rf "$d"; return 1
+  fi
+  vrefused=1; VREF=1
   if ! curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 60 -o "$d/SHA256SUMS.sig" "$t/releases/$want/SHA256SUMS.sig$q" 2>>"$plogf"; then
     VWHY="the release $want carries no signature (SHA256SUMS.sig)"; rm -rf "$d"; return 1
   fi
@@ -8757,7 +8220,6 @@ fetch_installer() {
   esac
   listed="$(sed -n 's/^\([0-9A-Fa-f]\{64\}\)[[:space:]][[:space:]]*\*\{0,1\}install\.sh[[:space:]]*$/\1/p' "$d/SHA256SUMS" | tr 'A-F' 'a-f' | tail -n1)"
   [ -n "$listed" ] || { VWHY="the signed SHA256SUMS of $want does not list install.sh, which would run as root"; rm -rf "$d"; return 1; }
-  # the immutable copy of the release first, then (releases published before the copies were kept there) the one of the branch
   if ! curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 120 -o "$out" "$t/releases/$want/install.sh$q" 2>>"$plogf" || ! head -c2 "$out" | grep -q '^#!'; then
     curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 120 -o "$out" "$t/install.sh" 2>>"$plogf" || { VWHY="install.sh cannot be downloaded"; rm -rf "$d"; return 1; }
   fi
@@ -8775,7 +8237,12 @@ case "${1:-request}" in
     v="${TW_DESIRED_ENGINE_VERSION:-latest}"; [ -n "$v" ] || v=latest
     valid_version "$v" || { jlog "ERROR request refused: invalid version '$v'"; echo "toutwaf-upgrade: invalid version '$v'" >&2; exit 1; }
     tmp="$(mktemp "$REQ.XXXXXX")" || { jlog "ERROR request not recorded: cannot create a file next to $REQ"; exit 1; }
-    printf 'PROTO=2\nCOMPONENT=dp\nCHANNEL=%s\nVERSION=%s\nALLOW_DOWNGRADE=0\nJOB=\n' "$(conf_get CHANNEL | grep -x -e stable -e dev || echo stable)" "$v" >"$tmp"
+    c="${TW_DESIRED_ENGINE_CHANNEL:-}"
+    if ! valid_channel "$c"; then
+      c="$(conf_get CHANNEL | grep -x -e stable -e dev || echo stable)"
+      case "$v" in *-dev|*-dev.*) c=dev;; esac
+    fi
+    printf 'PROTO=2\nCOMPONENT=dp\nCHANNEL=%s\nVERSION=%s\nALLOW_DOWNGRADE=0\nJOB=\n' "$c" "$v" >"$tmp"
     mv -f "$tmp" "$REQ" || { jlog "ERROR request not recorded: cannot move $tmp to $REQ"; rm -f "$tmp"; exit 1; }
     echo "toutwaf-upgrade: upgrade to $v requested (applied by toutwaf-upgrade.service)";;
   recover)
@@ -8785,22 +8252,17 @@ case "${1:-request}" in
   apply)
     [ "$(id -u)" -eq 0 ] || { jlog "ERROR apply refused: must run as root"; echo "toutwaf-upgrade apply must run as root" >&2; exit 1; }
     [ -e "$REQ" ] || [ -L "$REQ" ] || exit 0
-    # the resilient path: the request file is read (and consumed) by the Go program, from its staged copy
     if have_host; then
       exec "$CTL" upgrade-host apply --data-dir "$DATA_DIR" --conf-dir "$CONF_DIR" --bin-dir "$BIN_DIR" --state-dir "$STATE_DIR" --svc-user "$SVC_USER"
     fi
-    # ---- the fallback: this installation's toutwafctl does not know `upgrade-host` yet
-    errf="$(mktemp)" && exec 2>>"$errf"   # from here the shell's own complaints (an unbound variable...) are kept and reach the journal and the status
+    errf="$(mktemp)" && exec 2>>"$errf"
     priv="$(mktemp)"; plogf="$(mktemp)"; pinst="$(mktemp)"
     if [ -z "$priv" ] || [ -z "$plogf" ] || [ -z "$pinst" ]; then jlog "ERROR cannot create temporary files (disk full?)"; exit 1; fi
-    # the request is copied by copy_safe (a regular file of the account, one name, nobody else can write it, at most 4 KiB, no link, no FIFO) and removed
     take_request "$REQ" "$priv" 4096; trc=$?
     [ "$trc" -ne 1 ] || exit 0
-    # from here on the console is waiting for an outcome: whatever stops this script, on_exit writes it
     TOOK=1; S_STARTED="$(date +%s)"; S_STATE=running; S_PHASE="Checking the request"
     if [ "$trc" -eq 0 ]; then S_JOB="$(req_get JOB)"; valid_job "$S_JOB" || S_JOB=""; fi
     if [ "$trc" -ne 0 ]; then S_JOB=""; fail "invalid update request: the file was refused (it must be a plain file owned by the owner of the data directory, not writable by anyone else, 4 KiB at most)"; fi
-    # legacy request (protocol 1): one line holding the version
     if grep -q '=' "$priv"; then
       comp="$(req_get COMPONENT)"; chan="$(req_get CHANNEL)"; ver="$(req_get VERSION)"; dg="$(req_get ALLOW_DOWNGRADE)"; job="$(req_get JOB)"
     else
@@ -8811,15 +8273,12 @@ case "${1:-request}" in
     if ! { valid_comp "$comp" && valid_channel "$chan" && valid_version "$ver" && valid_job "$job"; }; then S_JOB=""; fail "invalid update request"; fi
     [ "$dg" = 1 ] || dg=0
     write_status
-    # a heartbeat for as long as this helper lives, whatever the installer is doing
     ( while sleep 10; do touch -h "$STATUS" 2>/dev/null; [ -s "$pinst" ] && put_file "$INSTLOG" <"$pinst" 2>/dev/null; done ) & BEAT_PID=$!
     plog "update requested: component=$comp channel=$chan version=$ver downgrade_allowed=$dg (fallback helper: this toutwafctl has no upgrade-host)"
     br=main; [ "$chan" = dev ] && br=dev
     base="$(conf_get BASE_URL)"; case "$base" in http://*|https://*) ;; *) base="";; esac
-    # the installer comes from the first source that answers AND whose release is signed with the key of this installation: a mirror, or GitLab,
-    # then GitHub, then the direct address of upgrade.conf. An installer that the signed SHA256SUMS does not describe is never run (S-04).
     trees=()
-    if [ -n "${TOUTWAF_INSTALLER_URL:-}" ]; then :   # the operator's own installer (below): never the signed one
+    if [ -n "${TOUTWAF_INSTALLER_URL:-}" ]; then :
     elif [ -n "$base" ]; then trees+=("$base")
     else
       trees+=("$SRC_PRIMARY/$br"); [ -z "$SRC_FALLBACK" ] || trees+=("$SRC_FALLBACK/$br")
@@ -8829,7 +8288,6 @@ case "${1:-request}" in
     S_PHASE="Downloading the installer"; write_status
     got=0
     if [ -n "${TOUTWAF_INSTALLER_URL:-}" ]; then
-      # an installer named by upgrade.env is not the signed one: it runs as root only when the operator says it twice
       [ "${TOUTWAF_ALLOW_UNSIGNED_INSTALLER:-}" = 1 ] || fail "the installer refused: TOUTWAF_INSTALLER_URL names an installer that the signed SHA256SUMS does not cover; set TOUTWAF_ALLOW_UNSIGNED_INSTALLER=1 in $CONF_DIR/upgrade.env to run it anyway. Nothing was changed"
       plog "WARNING the installer comes from TOUTWAF_INSTALLER_URL, not from the signed release (TOUTWAF_ALLOW_UNSIGNED_INSTALLER=1)"
       plog "$S_PHASE ($TOUTWAF_INSTALLER_URL)"
@@ -8845,16 +8303,16 @@ case "${1:-request}" in
     fi
     if [ "$got" != 1 ]; then
       if [ "$vrefused" = 1 ]; then fail "the installer was refused: $msg. Nothing was changed"; fi
+      if [ "$VABS" -gt 0 ] && [ "$ver" != latest ]; then
+        fail "the version $ver does not exist in the $chan channel (branch $br; that channel publishes ${VCHV:-no release}). Nothing was changed. The console that asked for it follows another channel: update the console and this node from the same channel (CHANNEL in $CONF_DIR/installer.conf of this node is $(conf_get CHANNEL | grep -x -e stable -e dev || echo stable))"
+      fi
       fail "cannot download the installer from any source (${trees[*]+${trees[*]}}${TOUTWAF_INSTALLER_URL:-}). Nothing was changed; check the network of this server or set DIRECT_URL in $CONF_DIR/upgrade.conf"
     fi
-    # a downgrade (or a withdrawn release) needs more than the request: the flag of root, for this very version, consumed here (S-04)
     if [ "$dg" = 1 ]; then
       [ -n "${TOUTWAF_INSTALLER_URL:-}" ] && SVER="$ver"
       downgrade_grant "$SVER" || fail "ALLOW_DOWNGRADE needs the flag of root, and $VWHY. As root: toutwafctl upgrade-host allow-downgrade --version ${SVER:-X}. Nothing was changed"
       plog "downgrade allowed by $CONF_DIR/allow-downgrade for $SVER (consumed by this update)"
     fi
-    # EXTRAS_ONLY=1: only the extras of the installed release (the Windows agents, the antivirus programs) are installed, nothing is replaced or restarted;
-    # the installer downloads them, checks them against the signed SHA256SUMS like the archive, and installs them (install.sh --extras-only)
     xonly="$(req_get EXTRAS_ONLY)"
     if [ "$xonly" = 1 ]; then args=(--extras-only --component "$comp" --channel "$chan" --yes --no-color --quiet)
     else args=(--update --component "$comp" --channel "$chan" --yes --no-color --quiet); fi
@@ -8865,11 +8323,8 @@ case "${1:-request}" in
     out="$(mktemp)"
     to=(); command -v timeout >/dev/null 2>&1 && to=(timeout 1200)
     TOUTWAF_PROGRESS_FILE="$pinst" "${to[@]+"${to[@]}"}" bash "$inst" "${args[@]}" >"$out" 2>&1 </dev/null; rc=$?
-    # the installer's own messages (errors, rollback notices) go to the log too
     sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g' "$out" | grep -v '^[[:space:]]*$' | tail -n 40 | while IFS= read -r l; do plog "$l"; printf '%s\n' "$l" >>"$pinst"; done
     put_file "$INSTLOG" <"$pinst" 2>/dev/null || true
-    # what the installer corrected by itself ("[autofix] Problem detected: ...; correction applied: ...; new attempt: ..."): said in the log of the update
-    # and, for a success, in its message: an update that had to correct something is never silent about it
     afl="$(sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g' "$pinst" "$out" 2>/dev/null | grep -F '[autofix] ' | sed 's/^[^[]*\[autofix\] /[autofix] /' | awk '!s[$0]++' | tail -n 20 || true)"
     [ -z "$afl" ] || while IFS= read -r l; do plog "installer: $l"; done <<<"$afl"
     S_TO="$(cur_version)"; [ -n "$S_TO" ] || S_TO="$ver"
@@ -8893,28 +8348,11 @@ esac
 TW_UPGRADE_TPL
   emit_helper toutwaf-firewall <<'TW_FIREWALL_TPL'
 #!/usr/bin/env bash
-# toutwaf-firewall-proto: 1
-#
-# toutwaf-firewall status                       scan the host firewall and write @DATA_DIR@/firewall-status
-# toutwaf-firewall open [--dp 80,443] [--dp-udp 443|none] [--console PORT [--console-from CIDR]] [--agent PORT --agent-from CIDR]
-#                                               open ports (installer, root). --dp-udp is HTTP/3 (QUIC): the UDP port of the HTTPS listener, only
-#                                               when firewall.conf records it (DP_UDP_PORTS, written only when HTTP/3 is on); `none` closes the
-#                                               UDP rules this helper added
-# toutwaf-firewall apply                        (root; toutwaf-firewall.service) perform @DATA_DIR@/firewall-request (ACTION open, status or
-#                                               revoke: take back one data-plane API rule this helper added, from one source)
-# toutwaf-firewall close                        remove every rule this helper added (uninstall)
-# toutwaf-firewall print                        print the exact commands for this host
-#
-# Drives firewalld and ufw only. nftables-only and iptables-only hosts are never modified: the exact commands are printed and
-# reported (RESULT=unmanaged). Only ports recorded by the installer in @CONF_DIR@/firewall.conf (root-owned) can be opened,
-# only tcp (and, for the data plane when HTTP/3 is on, the one udp port DP_UDP_PORTS), and only with a validated source network. The data-plane API port is never opened to everyone.
-# Rules added here are remembered in @CONF_DIR@/firewall.managed so that `close` removes exactly those and nothing else.
+# toutwaf-firewall-proto: 2
 set -uo pipefail
 DATA_DIR='@DATA_DIR@'; CONF_DIR='@CONF_DIR@'; SVC_USER='@SVC_USER@'
 REQ="$DATA_DIR/firewall-request"; STATUS="$DATA_DIR/firewall-status"; CONF="$CONF_DIR/firewall.conf"; MANAGED="$CONF_DIR/firewall.managed"
 have() { command -v "$1" >/dev/null 2>&1; }
-# firewalld_running: true only when the daemon is really up. "firewall-cmd --state" alone is not a safe probe: with firewalld installed but stopped it
-# triggers D-Bus activation (starts the daemon as a side effect, or blocks ~50 s when it cannot start, e.g. in a container)
 firewalld_running() {
   have firewall-cmd || return 1
   if [ -d /run/systemd/system ] && have systemctl; then systemctl is-active --quiet firewalld 2>/dev/null || return 1
@@ -8922,10 +8360,8 @@ firewalld_running() {
   if have timeout; then timeout 20 firewall-cmd --state >/dev/null 2>&1; else firewall-cmd --state >/dev/null 2>&1; fi
 }
 
-# ---- validation (the request file is writable by the service account: never trust it) ------------------------------------
 valid_port() { [[ "$1" =~ ^[0-9]{1,5}$ ]] && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
 valid_job()  { [[ -z "$1" || "$1" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; }
-# a source is an IPv4/IPv6 address or CIDR, nothing else (no spaces, quotes, newlines: it ends up in a firewall rule)
 valid_src()  {
   [[ "$1" =~ ^[0-9a-fA-F:.]{2,45}(/[0-9]{1,3})?$ ]] || return 1
   case "$1" in */0) return 1;; esac
@@ -8935,18 +8371,11 @@ valid_src()  {
 fam() { [[ "$1" == *:* ]] && echo ipv6 || echo ipv4; }
 conf_get() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | tail -n1 | tr -d '\r"'"'"; }
 in_list() { local x="$1"; shift; local i; for i in "$@"; do [ "$i" = "$x" ] && return 0; done; return 1; }
-# >>> hostio: how root touches the files of the service account (deploy/helpers/hostio.sh; deploy/tests/hostio-test.sh checks the copies) >>>
-# The account owns the data directory and can change any name in it at any moment: a link to a file of root, a FIFO that holds
-# root in open(2) for ever, a file with a second name. Nothing it wrote is opened without O_NOFOLLOW | O_NONBLOCK or judged by a
-# path that is opened later; nothing of root's is written through a path it could have swapped (no chown/chmod by path).
-_dd_nofollow() {   # 0 when dd can open with iflag=nofollow,nonblock (GNU dd; not busybox)
+_dd_nofollow() {
   [ -n "${_DD_NF:-}" ] || { dd iflag=nofollow,nonblock if=/dev/null of=/dev/null count=0 2>/dev/null && _DD_NF=1 || _DD_NF=0; }
   [ "$_DD_NF" = 1 ]
 }
 _bounded() { local s="$1"; shift; if command -v timeout >/dev/null 2>&1; then timeout "$s" "$@"; else "$@"; fi; }
-# copy_safe SRC DST MAX   0: DST holds a copy of SRC; 1: SRC does not exist; 2: refused. SRC must be a regular file (no link, no FIFO,
-# no device) with one name, owned by the owner of its directory, that nobody else can write, of at most MAX bytes, and unchanged
-# while it was read. DST is a file of root's.
 copy_safe() {
   local src="$1" dst="$2" max="$3" dir m1 m2 type uid nlink mode size
   [ -e "$src" ] || [ -L "$src" ] || return 1
@@ -8965,31 +8394,25 @@ copy_safe() {
   if [ "$m1" != "$m2" ] || [ ! -f "$dst" ] || [ -L "$dst" ] || [ "$(stat -c %s -- "$dst" 2>/dev/null || echo 999999999999)" -gt "$max" ]; then rm -f -- "$dst"; return 2; fi
   return 0
 }
-# take_request SRC DST MAX: copy_safe, then SRC is removed whatever the answer (a request left in place would start the helper again
-# and again). 0: DST holds the request; 1: there was none; 2: refused.
 take_request() {
   local rc
   copy_safe "$1" "$2" "$3"; rc=$?
   [ "$rc" -eq 1 ] || rm -f -- "$1"
   return "$rc"
 }
-# put_file DEST: stdin becomes DEST, mode 0644, owned by root: a new file under a random name (noclobber: O_EXCL), renamed over
-# DEST. A link at DEST is replaced, never written through. The account only reads these files.
 put_file() {
   local dest="$1" tmp
   tmp="$(mktemp -u -- "$dest.XXXXXX")" || return 1
   ( umask 022; set -C; cat >"$tmp" ) 2>/dev/null || { rm -f -- "$tmp"; return 1; }
   mv -fT -- "$tmp" "$dest" 2>/dev/null || { [ -L "$dest" ] && rm -f -- "$dest"; mv -f -- "$tmp" "$dest"; } || { rm -f -- "$tmp"; return 1; }
 }
-# <<< hostio <<<
 
 CONF_DP=""; CONF_DP_UDP=""; CONF_CONSOLE=""; CONF_AGENT=""
 load_conf() {
   CONF_DP="$(conf_get DP_PORTS | tr ',' ' ')"; CONF_CONSOLE="$(conf_get CONSOLE_PORT)"; CONF_AGENT="$(conf_get AGENT_PORT)"
-  CONF_DP_UDP="$(conf_get DP_UDP_PORTS | tr ',' ' ')"   # HTTP/3 (QUIC): empty unless HTTP/3 is on for this node
+  CONF_DP_UDP="$(conf_get DP_UDP_PORTS | tr ',' ' ')"
 }
 
-# ---- backend detection ------------------------------------------------------------------------------------------------------
 BACKEND=none; ACTIVE=0; TOOLS=""
 detect() {
   BACKEND=none; ACTIVE=0; TOOLS=""
@@ -9002,7 +8425,6 @@ detect() {
   fi
 }
 
-# ---- what is open (only the ports ToutWAF cares about) -----------------------------------------------------------------------
 all_ports() { echo $CONF_DP $CONF_CONSOLE $CONF_AGENT; }
 OPEN=""
 add_open() { OPEN="${OPEN:+$OPEN,}tcp:$1${2:+@$2}"; }
@@ -9036,14 +8458,13 @@ scan_open() {
 }
 
 JOB=""
-write_status() {   # RESULT MESSAGE
+write_status() {
   { printf 'BACKEND=%s\nACTIVE=%s\nOPEN=%s\nTOOLS=%s\nCHECKED=%s\nRESULT=%s\nJOB=%s\n' "$BACKEND" "$ACTIVE" "$OPEN" "$TOOLS" "$(date +%s)" "$1" "$JOB"
     printf 'MESSAGE=%s\n' "$(printf '%s' "$2" | tr -d '\000-\037' | cut -c1-300)"; } | put_file "$STATUS"
 }
 
-# ---- commands (printed for hosts we do not drive, and by `print`) -----------------------------------------------------------
-PRINT_UDP=""   # udp ports (HTTP/3) to print commands for
-print_commands() {   # backend  dp-ports  console  console-from  agent  agent-from
+PRINT_UDP=""
+print_commands() {
   local b="$1" dp="$2" con="$3" cfrom="$4" ag="$5" afrom="$6" p
   for p in $dp; do
     case "$b" in
@@ -9057,7 +8478,7 @@ print_commands() {   # backend  dp-ports  console  console-from  agent  agent-fr
       nftables) echo "nft add rule inet filter input udp dport $p accept";; iptables) echo "iptables -I INPUT -p udp --dport $p -j ACCEPT";;
     esac
   done
-  rule_cmd() {   # port from
+  rule_cmd() {
     local port="$1" from="$2"
     case "$b" in
       firewalld) if [ -n "$from" ]; then echo "firewall-cmd --permanent --add-rich-rule='rule family=\"$(fam "$from")\" source address=\"$from\" port port=\"$port\" protocol=\"tcp\" accept'"; else echo "firewall-cmd --permanent --add-port=$port/tcp"; fi;;
@@ -9073,14 +8494,12 @@ print_commands() {   # backend  dp-ports  console  console-from  agent  agent-fr
   return 0
 }
 
-# ---- managed list ------------------------------------------------------------------------------------------------------------
 managed_has() { grep -qxF -- "$1" "$MANAGED" 2>/dev/null; }
 managed_add() { managed_has "$1" || printf '%s\n' "$1" >>"$MANAGED"; chmod 0644 "$MANAGED" 2>/dev/null || true; }
 managed_del() { [ -f "$MANAGED" ] || return 0; local t; t="$(mktemp)"; grep -vxF -- "$1" "$MANAGED" >"$t"; cat "$t" >"$MANAGED"; rm -f "$t"; }
 
-# ---- opening ----------------------------------------------------------------------------------------------------------------
 fwd_rich() { printf 'rule family="%s" source address="%s" port port="%s" protocol="tcp" accept' "$(fam "$2")" "$2" "$1"; }
-open_firewalld() {   # dp-ports console cfrom agent afrom dp-udp-ports
+open_firewalld() {
   local dp="$1" con="$2" cfrom="$3" ag="$4" afrom="$5" dpu="${6:-}" p rule
   if [ -n "$dp" ]; then
     local xml=/etc/firewalld/services/toutwaf-dp.xml tmpx desc="ToutWAF reverse proxy: HTTP and HTTPS (UDP stays closed: HTTP/3 is off)"
@@ -9094,13 +8513,11 @@ open_firewalld() {   # dp-ports console cfrom agent afrom dp-udp-ports
     if ! firewall-cmd --permanent --query-service=toutwaf-dp >/dev/null 2>&1; then firewall-cmd --permanent --add-service=toutwaf-dp >/dev/null || return 1; fi
     managed_add "firewalld service toutwaf-dp"
   fi
-  # HTTP/3 without the data-plane service in the same request (an update that only changes it): the plain udp port, tracked on its own
   if [ -z "$dp" ] && [ -n "$dpu" ]; then
     for p in $dpu; do
       firewall-cmd --permanent --query-port="$p/udp" >/dev/null 2>&1 || { firewall-cmd --permanent --add-port="$p/udp" >/dev/null || return 1; managed_add "firewalld port $p/udp"; }
     done
   fi
-  # and the plain udp ports this helper added that are no longer wanted
   if [ -f "$MANAGED" ]; then
     while IFS= read -r l; do
       case "$l" in "firewalld port "*/udp) pt="${l#firewalld port }"; [[ "$pt" =~ ^[0-9]{1,5}/udp$ ]] || continue
@@ -9124,14 +8541,13 @@ open_firewalld() {   # dp-ports console cfrom agent afrom dp-udp-ports
 }
 open_ufw() {
   local dp="$1" con="$2" cfrom="$3" ag="$4" afrom="$5" dpu="${6:-}" p out l
-  ufw_allow() {   # key  args...
+  ufw_allow() {
     local key="$1"; shift
     out="$(ufw "$@" 2>&1)" || return 1
     case "$out" in *Skipping*) ;; *) managed_add "ufw $key";; esac
   }
   for p in $dp; do ufw_allow "allow $p/tcp" allow "$p/tcp" comment ToutWAF || return 1; done
   for p in $dpu; do ufw_allow "allow $p/udp" allow "$p/udp" comment ToutWAF || return 1; done
-  # the udp rules this helper added that are no longer wanted (HTTP/3 turned off)
   if [ -f "$MANAGED" ]; then
     while IFS= read -r l; do
       case "$l" in "ufw allow "*/udp) p="${l#ufw allow }"; p="${p%/udp}"; [[ "$p" =~ ^[0-9]{1,5}$ ]] || continue
@@ -9146,11 +8562,10 @@ open_ufw() {
   return 0
 }
 
-do_open() {   # dp-ports console cfrom agent afrom dp-udp-ports   (already syntactically valid; dp-udp-ports "none" = close the udp rules)
+do_open() {
   local dp="$1" con="$2" cfrom="$3" ag="$4" afrom="$5" dpu="${6:-}" p
   load_conf
   [ "$dpu" != none ] || dpu=""
-  # only what the installer recorded for this host
   for p in $dp; do in_list "$p" $CONF_DP || { write_status error "port $p is not a data-plane port recorded in firewall.conf"; return 1; }; done
   for p in $dpu; do in_list "$p" $CONF_DP_UDP || { write_status error "udp port $p is not recorded in firewall.conf (HTTP/3 is not on for this node)"; return 1; }; done
   PRINT_UDP="$dpu"
@@ -9179,9 +8594,7 @@ do_open() {   # dp-ports console cfrom agent afrom dp-udp-ports   (already synta
 
 do_status() { detect; scan_open; write_status ok "${1:-scan}"; }
 
-# revoke: take back ONE rule this helper added (data-plane API port, one source), the console's "remove" of a server opened automatically.
-# Only a rule remembered in $MANAGED is removed: a rule the owner added by hand is never touched.
-do_revoke() {   # agent afrom
+do_revoke() {
   local ag="$1" afrom="$2" rule key
   load_conf
   [ -n "$ag" ] && [ "$ag" = "$CONF_AGENT" ] || { write_status error "port $ag is not the data-plane API port recorded in firewall.conf"; return 1; }
@@ -9204,7 +8617,7 @@ do_revoke() {   # agent afrom
   write_status ok "rule removed"
 }
 
-parse_open_args() {   # sets A_DP A_DPU A_CON A_CFROM A_AG A_AFROM from "$@"; returns 1 on invalid input
+parse_open_args() {
   A_DP=""; A_DPU=""; A_CON=""; A_CFROM=""; A_AG=""; A_AFROM=""
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -9228,6 +8641,169 @@ parse_open_args() {   # sets A_DP A_DPU A_CON A_CFROM A_AG A_AFROM from "$@"; re
   return 0
 }
 
+DNS_STATUS="$DATA_DIR/dns-role-status"; DNS_UNDO="$CONF_DIR/dns-server.undo"
+SYSD="${TOUTWAF_SYSD:-/etc/systemd/system}"; ETC="${TOUTWAF_ETC:-/etc}"; RUNDIR="${TOUTWAF_RUN:-/run}"; PROCDIR="${TOUTWAF_PROC:-/proc}"
+DNS_UNIT="$SYSD/toutwaf-cp.service"; DNS_DROPIN="$SYSD/toutwaf-cp.service.d/50-toutwaf-dns.conf"
+D_ACT=""; D_PORT=unknown; D_USERS=""; D_CAPS=0; D_STUB=none; D_FW=none; D_FWOPEN=0
+dns_status() {
+  { printf 'ACTION=%s\nRESULT=%s\nPORT=%s\nUSERS=%s\nCAPS=%s\nSTUB=%s\nFIREWALL=%s\nFW_OPEN=%s\nCHECKED=%s\nJOB=%s\n' "$D_ACT" "$1" "$D_PORT" \
+      "$(printf '%s' "$D_USERS" | tr -cd 'A-Za-z0-9_.,@ -' | cut -c1-120)" "$D_CAPS" "$D_STUB" "$D_FW" "$D_FWOPEN" "$(date +%s)" "$JOB"
+    printf 'MESSAGE=%s\n' "$(printf '%s' "$2" | tr -d '\000-\037' | cut -c1-300)"; } | put_file "$DNS_STATUS"
+}
+dns_undo_add() { grep -qxF -- "$1" "$DNS_UNDO" 2>/dev/null || { printf '%s\n' "$1" >>"$DNS_UNDO"; chmod 0600 "$DNS_UNDO" 2>/dev/null || true; }; }
+dns_unit_caps() { grep -qs '^AmbientCapabilities=.*CAP_NET_BIND_SERVICE' "$DNS_UNIT" "$DNS_DROPIN"; }
+dns_port() {
+  local out line addr name stub=0 other=0 ours=0 users=""
+  D_PORT=free; D_USERS=""
+  have ss || { D_PORT=unknown; return 0; }
+  out="$(ss -H -ltunp 'sport = :53' 2>/dev/null || true)"
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    addr="$(awk '{print $5}' <<<"$line")"; addr="${addr%:*}"; addr="${addr%%\%*}"; addr="${addr#[}"; addr="${addr%]}"
+    name="$(sed -n 's/.*users:(("\([^"]*\)".*/\1/p' <<<"$line")"
+    case "$addr:$name" in
+      127.0.0.53:systemd-resolve*|127.0.0.54:systemd-resolve*) stub=1;;
+      *:toutwaf-cp) ours=1;;
+      *) other=1; case " $users " in *" ${name:-?} "*) ;; *) users="$users ${name:-?}";; esac;;
+    esac
+  done <<<"$out"
+  if [ "$other" = 1 ]; then D_PORT=busy; D_USERS="${users# }"
+  elif [ "$stub" = 1 ]; then D_PORT=stub
+  elif [ "$ours" = 1 ]; then D_PORT=ours; fi
+  return 0
+}
+dns_caps_on() {
+  dns_unit_caps && return 0
+  [ -f "$DNS_UNIT" ] || return 1
+  local tmp; tmp="$(mktemp "$DNS_UNIT.XXXXXX")" || return 1
+  sed -e 's/^CapabilityBoundingSet=$/CapabilityBoundingSet=CAP_NET_BIND_SERVICE/' -e 's/^AmbientCapabilities=$/AmbientCapabilities=CAP_NET_BIND_SERVICE/' "$DNS_UNIT" >"$tmp" \
+    && chmod 0644 "$tmp" && mv -f "$tmp" "$DNS_UNIT" || { rm -f "$tmp"; return 1; }
+  if ! dns_unit_caps; then
+    mkdir -p "$(dirname "$DNS_DROPIN")" || return 1
+    printf '# written by ToutWAF (DNS role of the console): the right to bind port 53. Removed when the role goes.\n[Service]\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE\nAmbientCapabilities=CAP_NET_BIND_SERVICE\n' >"$DNS_DROPIN" || return 1
+  fi
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  dns_unit_caps && return 10
+  return 1
+}
+dns_caps_off() {
+  local tmp ch=0
+  if [ -f "$DNS_DROPIN" ]; then rm -f "$DNS_DROPIN"; rmdir "$(dirname "$DNS_DROPIN")" 2>/dev/null || true; ch=1; fi
+  if grep -qs '^AmbientCapabilities=CAP_NET_BIND_SERVICE$' "$DNS_UNIT"; then
+    tmp="$(mktemp "$DNS_UNIT.XXXXXX")" || return 1
+    sed -e 's/^CapabilityBoundingSet=CAP_NET_BIND_SERVICE$/CapabilityBoundingSet=/' -e 's/^AmbientCapabilities=CAP_NET_BIND_SERVICE$/AmbientCapabilities=/' "$DNS_UNIT" >"$tmp" \
+      && chmod 0644 "$tmp" && mv -f "$tmp" "$DNS_UNIT" || { rm -f "$tmp"; return 1; }
+    ch=1
+  fi
+  [ "$ch" = 0 ] || systemctl daemon-reload >/dev/null 2>&1 || true
+  return 0
+}
+dns_cp_needs_restart() {
+  local pid capeff ps us
+  pid="$(systemctl show -p MainPID --value toutwaf-cp 2>/dev/null)"; [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+  capeff="$(sed -n 's/^CapEff:[[:space:]]*//p' "$PROCDIR/$pid/status" 2>/dev/null)"; [[ "$capeff" =~ ^[0-9a-fA-F]{1,16}$ ]] || return 1
+  [ $(( 0x$capeff & 0x400 )) -eq 0 ] || return 1
+  ps="$(stat -c %Y "$PROCDIR/$pid" 2>/dev/null)"; us="$(stat -c %Y "$DNS_UNIT" 2>/dev/null)"
+  [ -f "$DNS_DROPIN" ] && { local ds; ds="$(stat -c %Y "$DNS_DROPIN" 2>/dev/null)"; [ "${ds:-0}" -gt "${us:-0}" ] && us="$ds"; }
+  [[ "$ps" =~ ^[0-9]+$ && "$us" =~ ^[0-9]+$ ]] && [ "$ps" -le "$us" ]
+}
+dns_stub_release() {
+  local dropin="$ETC/systemd/resolved.conf.d/toutwaf-dns.conf" rc="$ETC/resolv.conf" real="$RUNDIR/systemd/resolve/resolv.conf" prev
+  grep -qs '^nameserver' "$real" || { D_STUB=kept; return 1; }
+  mkdir -p "$(dirname "$dropin")" || { D_STUB=kept; return 1; }
+  dns_undo_add "systemctl restart systemd-resolved"
+  printf '# written by ToutWAF (DNS role of the console): frees port 53. Removed when the role goes.\n[Resolve]\nDNSStubListener=no\n' >"$dropin"
+  dns_undo_add "rm -f '$dropin'"
+  if [ -L "$rc" ]; then
+    prev="$(readlink "$rc")"
+    case "$prev" in *stub-resolv.conf) ln -sfn "$(dirname "$prev")/resolv.conf" "$rc" && dns_undo_add "ln -sfn '$prev' '$rc'";; esac
+  fi
+  systemctl restart systemd-resolved >/dev/null 2>&1 || { D_STUB=kept; return 1; }
+  D_STUB=released; return 0
+}
+dns_nft_chains() {
+  nft list ruleset 2>/dev/null | awk '
+    $1=="table" && ($2=="ip"||$2=="ip6"||$2=="inet") { fam=$2; tab=$3; ch=""; next }
+    $1=="chain" { ch=$2; hook=0; flt=0; ours=0; next }
+    ch!="" && /hook input/ { hook=1; if ($0 ~ /policy drop/) flt=1; next }
+    ch!="" && /comment "toutwaf-dns"/ { ours=1; next }
+    ch!="" && /(^|[ \t])(drop|reject)($|[ \t])/ { flt=1; next }
+    ch!="" && $1=="}" { if (hook && flt) print fam, tab, ch, ours; ch=""; next }'
+}
+dns_fw_open() {
+  local pr f t c ours all=1
+  detect; D_FW="$BACKEND"; D_FWOPEN=0
+  case "$BACKEND" in
+    firewalld)
+      for pr in udp tcp; do
+        if ! firewall-cmd --query-port="53/$pr" >/dev/null 2>&1; then
+          dns_undo_add "firewall-cmd --reload"
+          firewall-cmd --permanent --add-port="53/$pr" >/dev/null 2>&1 && dns_undo_add "firewall-cmd --permanent --remove-port=53/$pr" || all=0
+          firewall-cmd --reload >/dev/null 2>&1 || true
+        fi
+      done
+      D_FWOPEN="$all";;
+    ufw)
+      for pr in udp tcp; do
+        if ! grep -Eq "^53(/${pr})?[[:space:]]+ALLOW" <<<"$(ufw status 2>/dev/null)"; then
+          ufw allow "53/$pr" >/dev/null 2>&1 && dns_undo_add "ufw delete allow 53/$pr" || all=0
+        fi
+      done
+      D_FWOPEN="$all";;
+    nftables)
+      while read -r f t c ours; do
+        [[ "$f" =~ ^(ip|ip6|inet)$ && "$t" =~ ^[A-Za-z0-9_.-]{1,64}$ && "$c" =~ ^[A-Za-z0-9_.-]{1,64}$ ]] || continue
+        [ "$ours" = 1 ] && continue
+        if nft insert rule "$f" "$t" "$c" meta l4proto '{ tcp, udp }' th dport 53 accept comment '"toutwaf-dns"' >/dev/null 2>&1; then
+          dns_undo_add "nft -a list chain $f $t $c 2>/dev/null | sed -n 's/.*comment \"toutwaf-dns\".*# handle \\([0-9][0-9]*\\)\$/\\1/p' | while read -r h; do nft delete rule $f $t $c handle \$h; done"
+        else all=0; fi
+      done < <(dns_nft_chains)
+      D_FWOPEN="$all";;
+    iptables) D_FW=unmanaged; D_FWOPEN=0;;
+    *) D_FW=none; D_FWOPEN=1;;
+  esac
+  return 0
+}
+do_dns_prepare() {
+  local rc restart=0
+  D_ACT=dns_prepare
+  [ -d /run/systemd/system ] || [ -n "${TOUTWAF_SYSD:-}" ] || { dns_status error "this machine does not run systemd: the right on port 53 cannot be given here"; return 1; }
+  dns_caps_on; rc=$?
+  case "$rc" in 0|10) D_CAPS=1;; *) D_CAPS=0;; esac
+  dns_port
+  if [ "$D_PORT" = stub ] && dns_stub_release; then
+    for _ in 1 2 3 4 5 6; do dns_port; [ "$D_PORT" = stub ] || break; sleep 0.5; done
+  fi
+  dns_fw_open
+  if [ "$D_CAPS" = 0 ]; then dns_status error "the unit of the console could not be given the right on port 53 (see: journalctl -u toutwaf-firewall)"; return 1; fi
+  if [ "$D_PORT" = busy ]; then dns_status busy "port 53 is held by another program ($D_USERS): it is never stopped by ToutWAF"; return 0; fi
+  if [ "$D_PORT" = stub ]; then D_USERS=systemd-resolved; dns_status busy "port 53 is held by the stub resolver of systemd-resolved, which could not be released (no upstream resolver is known, or it did not restart): it was left as it is"; return 0; fi
+  if dns_cp_needs_restart; then restart=1; fi
+  if [ "$restart" = 1 ]; then
+    dns_status restarting "the console is restarted once to take the right on port 53"
+    systemctl --no-block restart toutwaf-cp >/dev/null 2>&1 || { dns_status error "the console could not be restarted (see: journalctl -u toutwaf-firewall)"; return 1; }
+    return 0
+  fi
+  dns_status ok "the machine is ready for the DNS role"
+  return 0
+}
+do_dns_revert() {
+  local line
+  D_ACT=dns_revert
+  if [ -f "$DNS_UNDO" ] && [ ! -L "$DNS_UNDO" ] && [ -O "$DNS_UNDO" ]; then
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      bash -c "$line" >/dev/null 2>&1 || true
+    done < <(tac "$DNS_UNDO")
+    rm -f "$DNS_UNDO"
+  fi
+  dns_caps_off
+  dns_unit_caps && D_CAPS=1 || D_CAPS=0
+  dns_port; detect; D_FW="$BACKEND"
+  dns_status ok "the machine is back as it was before the DNS role"
+  return 0
+}
+
 TMPOPEN="$(mktemp)"; trap 'rm -f "$TMPOPEN"' EXIT
 case "${1:-}" in
   status) [ "$(id -u)" -eq 0 ] || { echo "toutwaf-firewall must run as root" >&2; exit 1; }; load_conf; do_status; cat "$STATUS" 2>/dev/null | sed -n '1,3p';;
@@ -9237,7 +8813,6 @@ case "${1:-}" in
     do_open "$A_DP" "$A_CON" "$A_CFROM" "$A_AG" "$A_AFROM" "$A_DPU"; exit $?;;
   apply)
     [ "$(id -u)" -eq 0 ] || { echo "toutwaf-firewall must run as root" >&2; exit 1; }
-    # a private copy first (the service account can rewrite the file while we read it, or put a link or a FIFO in its place)
     trap 'rm -f "$TMPOPEN" "$TMPOPEN.req"' EXIT
     take_request "$REQ" "$TMPOPEN.req" 4096; rc=$?
     [ "$rc" -ne 1 ] || exit 0
@@ -9252,7 +8827,6 @@ case "${1:-}" in
         dp="$(rq DP_PORTS | tr ',' ' ')"; con="$(rq CONSOLE_PORT)"; cf="$(rq CONSOLE_FROM)"; ag="$(rq AGENT_PORT)"; af="$(rq AGENT_FROM)"
         dpu="$(rq DP_UDP_PORTS | tr ',' ' ')"
         args=(); [ -z "$dp" ] || args+=(--dp "$(printf '%s' "$dp" | tr ' ' ',')");
-        # a request for the data-plane ports that names no udp port means "HTTP/3 off": the udp rules this helper added are closed
         if [ -n "$dpu" ]; then args+=(--dp-udp "$(printf '%s' "$dpu" | tr ' ' ',')"); elif [ -n "$dp" ]; then args+=(--dp-udp none); fi
  [ -z "$con" ] || args+=(--console "$con"); [ -z "$cf" ] || args+=(--console-from "$cf")
         [ -z "$ag" ] || args+=(--agent "$ag"); [ -z "$af" ] || args+=(--agent-from "$af")
@@ -9262,8 +8836,14 @@ case "${1:-}" in
         ag="$(rq AGENT_PORT)"; af="$(rq AGENT_FROM)"
         { valid_port "$ag" && valid_src "$af"; } || { scan_open; write_status error "invalid firewall request"; exit 1; }
         do_revoke "$ag" "$af"; rc=$?; [ "$rc" -eq 2 ] && rc=0; exit "$rc";;
+      dns_prepare) do_dns_prepare; exit $?;;
+      dns_revert) do_dns_revert; exit $?;;
       *) detect; scan_open; write_status error "unknown action"; exit 1;;
     esac;;
+  dns-prepare|dns-revert)
+    [ "$(id -u)" -eq 0 ] || { echo "toutwaf-firewall must run as root" >&2; exit 1; }
+    if [ "$1" = dns-prepare ]; then do_dns_prepare; else do_dns_revert; fi; rc=$?
+    sed -n '1,8p' "$DNS_STATUS" 2>/dev/null; exit "$rc";;
   close)
     [ "$(id -u)" -eq 0 ] || { echo "toutwaf-firewall must run as root" >&2; exit 1; }
     detect; load_conf
@@ -9283,7 +8863,6 @@ case "${1:-}" in
       [ "$BACKEND" = firewalld ] && firewall-cmd --reload >/dev/null 2>&1
       rm -f "$MANAGED"
     elif [ "$BACKEND" = firewalld ]; then
-      # installation made before rules were tracked: it only ever added the toutwaf-dp service (and the console port)
       firewall-cmd --permanent --remove-service=toutwaf-dp >/dev/null 2>&1
       [ -n "$CONF_CONSOLE" ] && firewall-cmd --permanent --remove-port="$CONF_CONSOLE/tcp" >/dev/null 2>&1
       firewall-cmd --reload >/dev/null 2>&1
@@ -9295,33 +8874,12 @@ case "${1:-}" in
     b="$BACKEND"; [ "$b" != none ] || b=firewalld
     PRINT_UDP="$CONF_DP_UDP"
     print_commands "$b" "$CONF_DP" "$CONF_CONSOLE" "" "$CONF_AGENT" ""; exit 0;;
-  *) echo "usage: toutwaf-firewall status|open ...|apply|close|print" >&2; exit 2;;
+  *) echo "usage: toutwaf-firewall status|open ...|apply|close|print|dns-prepare|dns-revert" >&2; exit 2;;
 esac
 TW_FIREWALL_TPL
   emit_helper toutwaf-blocklist <<'TW_BLOCKLIST_TPL'
 #!/usr/bin/env bash
 # toutwaf-blocklist-proto: 1
-#
-# toutwaf-blocklist apply     (root; toutwaf-blocklist.service) perform @DATA_DIR@/blocklist-request
-# toutwaf-blocklist status    write @DATA_DIR@/blocklist-status (is the table in the kernel, how many entries, how many packets dropped)
-# toutwaf-blocklist clear     remove the table (uninstall, or the console switch turned off)
-#
-# Puts the large blocklists of ToutWAF into the kernel (nftables) so that the packets of a listed address are dropped before the
-# proxy ever sees them. The request file and the lists are written by the control plane (the unprivileged service account), so
-# for root they are untrusted input:
-#   * the request carries nothing but ACTION and JOB; the lists are read from two fixed files and copied first (a symbolic link or
-#     anything but a regular file is refused);
-#   * every line is checked as an address or a network of the public Internet (IPv4: a.b.c.d[/8..32], not private, loopback,
-#     link-local, shared, documentation or multicast space; IPv6: inside 2000::/3, /16..128, not the documentation prefix); a line
-#     that is not exactly that is dropped and counted, so nothing can reach the nftables file but addresses (no space, brace, comma,
-#     semicolon or newline can survive the check);
-#   * only ONE table is ever touched, "inet toutwaf_block" (replaced atomically in one transaction), only the TCP ports of the data
-#     plane recorded by the installer in @CONF_DIR@/firewall.conf are filtered, and an "allow" set (the addresses the owner trusts)
-#     is accepted before anything is dropped;
-#   * no shell is started from the data: the only programs run are nft, awk, sed, sha256sum, dd, cat, stat, mktemp and mv; the files of the
-#     service account are opened without following a link or waiting for a writer, and the answers are new files renamed in place (hostio).
-# The table lives in the kernel only: it is gone after a reboot, and the control plane asks for it again when it starts. The
-# data plane enforces the same lists itself, so a missing table loses speed, never protection.
 set -uo pipefail
 DATA_DIR='@DATA_DIR@'; CONF_DIR='@CONF_DIR@'; SVC_USER='@SVC_USER@'
 REQ="$DATA_DIR/blocklist-request"; STATUS="$DATA_DIR/blocklist-status"; LISTDIR="$DATA_DIR/kernel-blocklist"; CONF="$CONF_DIR/firewall.conf"
@@ -9329,18 +8887,11 @@ RUNDIR=/run/toutwaf-blocklist; STATE="$RUNDIR/state"
 TABLE=toutwaf_block; MAX_BLOCK=3000000; MAX_ALLOW=4096; MAX_BYTES=134217728
 have() { command -v "$1" >/dev/null 2>&1; }
 valid_job() { [[ -z "$1" || "$1" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; }
-# >>> hostio: how root touches the files of the service account (deploy/helpers/hostio.sh; deploy/tests/hostio-test.sh checks the copies) >>>
-# The account owns the data directory and can change any name in it at any moment: a link to a file of root, a FIFO that holds
-# root in open(2) for ever, a file with a second name. Nothing it wrote is opened without O_NOFOLLOW | O_NONBLOCK or judged by a
-# path that is opened later; nothing of root's is written through a path it could have swapped (no chown/chmod by path).
-_dd_nofollow() {   # 0 when dd can open with iflag=nofollow,nonblock (GNU dd; not busybox)
+_dd_nofollow() {
   [ -n "${_DD_NF:-}" ] || { dd iflag=nofollow,nonblock if=/dev/null of=/dev/null count=0 2>/dev/null && _DD_NF=1 || _DD_NF=0; }
   [ "$_DD_NF" = 1 ]
 }
 _bounded() { local s="$1"; shift; if command -v timeout >/dev/null 2>&1; then timeout "$s" "$@"; else "$@"; fi; }
-# copy_safe SRC DST MAX   0: DST holds a copy of SRC; 1: SRC does not exist; 2: refused. SRC must be a regular file (no link, no FIFO,
-# no device) with one name, owned by the owner of its directory, that nobody else can write, of at most MAX bytes, and unchanged
-# while it was read. DST is a file of root's.
 copy_safe() {
   local src="$1" dst="$2" max="$3" dir m1 m2 type uid nlink mode size
   [ -e "$src" ] || [ -L "$src" ] || return 1
@@ -9359,30 +8910,24 @@ copy_safe() {
   if [ "$m1" != "$m2" ] || [ ! -f "$dst" ] || [ -L "$dst" ] || [ "$(stat -c %s -- "$dst" 2>/dev/null || echo 999999999999)" -gt "$max" ]; then rm -f -- "$dst"; return 2; fi
   return 0
 }
-# take_request SRC DST MAX: copy_safe, then SRC is removed whatever the answer (a request left in place would start the helper again
-# and again). 0: DST holds the request; 1: there was none; 2: refused.
 take_request() {
   local rc
   copy_safe "$1" "$2" "$3"; rc=$?
   [ "$rc" -eq 1 ] || rm -f -- "$1"
   return "$rc"
 }
-# put_file DEST: stdin becomes DEST, mode 0644, owned by root: a new file under a random name (noclobber: O_EXCL), renamed over
-# DEST. A link at DEST is replaced, never written through. The account only reads these files.
 put_file() {
   local dest="$1" tmp
   tmp="$(mktemp -u -- "$dest.XXXXXX")" || return 1
   ( umask 022; set -C; cat >"$tmp" ) 2>/dev/null || { rm -f -- "$tmp"; return 1; }
   mv -fT -- "$tmp" "$dest" 2>/dev/null || { [ -L "$dest" ] && rm -f -- "$dest"; mv -f -- "$tmp" "$dest"; } || { rm -f -- "$tmp"; return 1; }
 }
-# <<< hostio <<<
 conf_get() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | tail -n1 | tr -d '\r"'"'"; }
 
 JOB=""; TMP=""
 cleanup() { [ -z "$TMP" ] || rm -rf "$TMP"; }
 trap cleanup EXIT
 
-# state of the table as the last successful apply left it (a file in /run: it disappears with the table, at reboot)
 S_APPLIED=0; S_B4=0; S_B6=0; S_A4=0; S_A6=0; S_REJ=0; S_PORTS=""; S_SRC=""
 load_state() {
   S_APPLIED=0; S_B4=0; S_B6=0; S_A4=0; S_A6=0; S_REJ=0; S_PORTS=""; S_SRC=""
@@ -9397,13 +8942,11 @@ load_state() {
     esac
   done <"$STATE"
 }
-# the chain, not the table: listing a table prints every element of its sets (many seconds for a million networks)
 CHAIN=""
 table_present() { CHAIN="$(nft list chain inet "$TABLE" prerouting 2>/dev/null)"; [ -n "$CHAIN" ]; }
-# packets dropped so far by the rules of the table (sum of the two counters; after table_present)
 dropped() { printf '%s\n' "$CHAIN" | sed -n 's/.*counter packets \([0-9][0-9]*\) bytes [0-9]* drop.*/\1/p' | awk '{s += $1} END {print s + 0}'; }
 
-write_status() {   # RESULT MESSAGE
+write_status() {
   local present=0 pk=0 res="$1"
   if have nft && table_present; then present=1; pk="$(dropped)"; load_state; else S_B4=0; S_B6=0; S_A4=0; S_A6=0; S_REJ=0; S_PORTS=""; S_SRC=""; fi
   { printf 'BACKEND=nftables\nAPPLIED=%s\nBLOCK4=%s\nBLOCK6=%s\nALLOW4=%s\nALLOW6=%s\nREJECTED=%s\nPORTS=%s\nSRC=%s\nDROPPED=%s\nCHECKED=%s\nRESULT=%s\nJOB=%s\n' \
@@ -9411,8 +8954,6 @@ write_status() {   # RESULT MESSAGE
     printf 'MESSAGE=%s\n' "$(printf '%s' "$2" | tr -d '\000-\037' | cut -c1-300)"; } | put_file "$STATUS"
 }
 
-# ---- the check of every line -----------------------------------------------------------------------------------------------------
-# prints the accepted networks to OUT4 / OUT6 and "ok4 ok6 bad reserved" on stdout. Reserved space is the same list as the control plane's.
 FILTER='
 function hexval(s,   i, c, v) { v = 0; for (i = 1; i <= length(s); i++) { c = index("0123456789abcdef", substr(s, i, 1)); if (c == 0) return -1; v = v * 16 + c - 1 } return v }
 function dotted(x) { return int(x / 16777216) "." int((x % 16777216) / 65536) "." int((x % 65536) / 256) "." (x % 256) }
@@ -9454,8 +8995,6 @@ BEGIN {
 END { printf "%d %d %d %d\n", ok4, ok6, bad, res }
 '
 
-# copy_list SRC DST: a regular file of a reasonable size, copied as it is now (the service account can rewrite it any time, or put a
-# link or a FIFO in its place); no list is an empty list
 copy_list() {
   local src="$1" dst="$2" rc
   [ -d "$LISTDIR" ] && [ ! -L "$LISTDIR" ] || return 1
@@ -9463,7 +9002,7 @@ copy_list() {
   case "$rc" in 0) return 0;; 1) : >"$dst"; return 0;; *) return 1;; esac
 }
 
-emit_set() {   # NAME TYPE FILE
+emit_set() {
   printf '\tset %s {\n\t\ttype %s\n\t\tflags interval\n\t\tauto-merge\n' "$1" "$2"
   if [ -s "$3" ]; then
     printf '\t\telements = {\n'
@@ -9495,7 +9034,6 @@ do_apply() {
   local rej=$((bad1 + res1 + bad2 + res2))
   for f in block4 block6 allow4 allow6; do [ -e "$TMP/$f" ] || : >"$TMP/$f"; done
   if [ "$((b4 + b6))" -eq 0 ]; then
-    # an empty list is not a table full of nothing: remove ours so that no rule stays behind
     nft delete table inet "$TABLE" >/dev/null 2>&1 || true
     rm -f "$STATE"; write_status cleared "the block list is empty: no kernel rule"; return 0
   fi
@@ -9509,7 +9047,6 @@ do_apply() {
   } >"$TMP/rules.nft"
   local out
   if ! out="$(nft -f "$TMP/rules.nft" 2>&1)"; then
-    # one transaction: the table that was in place (if any) is untouched
     write_status error "nftables refused the list: $(printf '%s' "$out" | head -n1)"; return 1
   fi
   mkdir -p "$RUNDIR" && chmod 0755 "$RUNDIR"
@@ -9531,8 +9068,6 @@ case "${1:-}" in
   status) write_status ok "scan";;
   clear) do_clear;;
   apply)
-    # a private copy first (in a directory only root can write): the service account can rewrite the file while we read it, or put a
-    # link or a FIFO in its place
     take_request "$REQ" "$TMP/request" 4096; rc=$?
     [ "$rc" -ne 1 ] || exit 0
     [ "$rc" -eq 0 ] || exit 1
@@ -9552,20 +9087,6 @@ TW_BLOCKLIST_TPL
   emit_helper toutwaf-vpn <<'TW_VPN_TPL'
 #!/usr/bin/env bash
 # toutwaf-vpn-proto: 1
-#
-# toutwaf-vpn apply              (root; toutwaf-vpn.service) perform the pending @DATA_DIR@/vpn-request
-# toutwaf-vpn rollback RECORD    put back a change whose trial ran out (a transient systemd timer started by "apply" runs it)
-#
-# The VPN module of the console generates WireGuard / OpenVPN / strongSwan files; this helper puts them on the machine
-# (/etc/wireguard, /etc/openvpn, /etc/swanctl/conf.d), enables or disables the systemd unit and reads the state of the tunnels
-# (@DATA_DIR@/vpn-status.json, without any key). The request and the files in it are written by the unprivileged service account,
-# so for root they are untrusted input. All the work is done by `toutwafctl vpn-host`, which checks them again:
-#   * the destinations are fixed and derived from the validated record id and interface name, never taken from the request;
-#   * every configuration file is read against an allow list of directives: nothing that runs a program (PostUp, up, plugin,
-#     script-security above 1, updown...) or reads another file can get through; a symbolic link is refused;
-#   * a file that ToutWAF did not write is renamed (*.toutwaf-save) before it is replaced, nothing is ever deleted;
-#   * the route to the address of the administrator is checked before and after the start and the change is undone at once when
-#     it moved; a change of the default route stays on trial and a timer undoes it unless the console confirms it.
 set -uo pipefail
 DATA_DIR='@DATA_DIR@'; BIN_DIR='@BIN_DIR@'
 [ "$(id -u)" -eq 0 ] || { echo "toutwaf-vpn must run as root" >&2; exit 1; }
@@ -9582,21 +9103,6 @@ TW_VPN_TPL
   emit_helper toutwaf-fw <<'TW_FW_TPL'
 #!/usr/bin/env bash
 # toutwaf-fw-proto: 1
-#
-# toutwaf-fw apply              (root; toutwaf-fw.service) perform the pending @DATA_DIR@/fw-request
-# toutwaf-fw rollback TRIAL     put back the rules of a trial that was not confirmed (a transient systemd timer started by "apply" runs it)
-# toutwaf-fw boot               (root; toutwaf-fw-boot.service) load the rules the console confirmed, at boot
-#
-# The Firewall module of the console builds an nftables ruleset in ONE table of its own (inet toutwaf_fw); the control plane runs
-# without any privilege, so this helper loads it. The request and the files in it are written by the unprivileged service
-# account, so for root they are untrusted input. All the work is done by `toutwafctl fw-host`, which checks them again:
-#   * the request carries a configuration, never a script: root renders the ruleset itself (validation, strict template, lint) and
-#     refuses anything that is not exactly what the renderer writes; only our table can be touched, no other nft command exists;
-#   * the lock-out guard runs again on the root side (SSH 22, console 443/9443, agent 9444, the peers and the address of the
-#     administrator who asked): a change that would cut access is refused before anything is loaded;
-#   * `nft -c` first; then the new rules stay on trial and a transient systemd timer owned by root puts the previous ones back
-#     unless the console confirms in time, whether or not the control plane is still alive;
-#   * the rules put back are the ones root saved itself, never a copy from the request.
 set -uo pipefail
 DATA_DIR='@DATA_DIR@'; BIN_DIR='@BIN_DIR@'
 [ "$(id -u)" -eq 0 ] || { echo "toutwaf-fw must run as root" >&2; exit 1; }
@@ -9614,17 +9120,6 @@ TW_FW_TPL
   emit_helper toutwaf-jobs <<'TW_JOBS_TPL'
 #!/usr/bin/env bash
 # toutwaf-jobs-proto: 1
-#
-# toutwaf-jobs apply            (root; toutwaf-jobs.service) run the pending @DATA_DIR@/jobs-request
-#
-# The scheduled tasks of the console can ask for a privileged job. The control plane runs without any privilege, so it leaves a small
-# request file (JOB, VERB, DAYS) and this helper runs it. The request is written by the unprivileged service account, so for root it
-# is untrusted input. All the work is done by `toutwafctl jobs-host`, which checks it again:
-#   * the verb must be one of a FIXED list written in the program (logrotate, journal_vacuum, and the power_* verbs of the console's power menu
-#     and of the self-repair: restart the data plane, restart ToutWAF, stop the control plane, restart the machine); the command line of each
-#     verb is written there too: a request cannot name a program, a path, an option, a unit or a shell;
-#   * the only numbers (days of the journal to keep; seconds to wait before a power verb, at most 120) are checked against their bounds;
-#   * the answer (exit code, clipped output) goes back in @DATA_DIR@/jobs/<job>.res.json.
 set -uo pipefail
 DATA_DIR='@DATA_DIR@'; BIN_DIR='@BIN_DIR@'
 [ "$(id -u)" -eq 0 ] || { echo "toutwaf-jobs must run as root" >&2; exit 1; }
@@ -9638,42 +9133,18 @@ TW_JOBS_TPL
   emit_helper toutwaf-time <<'TW_TIME_TPL'
 #!/usr/bin/env bash
 # toutwaf-time-proto: 1
-#
-# toutwaf-time apply                      (root; toutwaf-time.service) perform the pending @DATA_DIR@/time-request, answer in @DATA_DIR@/time-result.json
-# toutwaf-time status                     print the clock of the machine as KEY=VALUE lines (reads only)
-# toutwaf-time set-timezone ZONE          IANA name of the zoneinfo database (Europe/Paris)
-# toutwaf-time set-ntp on|off             switch the NTP client on or off (timedatectl set-ntp)
-# toutwaf-time set-ntp-servers [HOST...]  1 to 8 host names or addresses for the NTP client (chrony or systemd-timesyncd); none = the servers of the distribution
-# toutwaf-time set-time RFC3339           set the clock (refused while NTP is on, or outside 2026-01-01 .. 2100-01-01)
-#
-# The console of ToutWAF can show and change the clock of the machine (Settings > Date, time and time zone). The control plane runs without any
-# privilege, so it leaves a small request file and this helper does the work. The request is written by the unprivileged service account, so for
-# root it is untrusted input and is checked again here, value by value:
-#   * the ACTION is one of the five above; there is no other word and no command line in a request;
-#   * a zone must be an IANA name (letters, digits, "_", "+", "-", at most three components, none starting with "-" or ".") that is a TZif file of the
-#     zoneinfo directory; a server is a host name or an IPv4 / IPv6 address, never a path, an option or a space; a time is RFC 3339 and a plausible one;
-#   * nothing is passed through a shell or "eval": every value is a quoted argument of timedatectl / systemctl, the drop-in files are written by this
-#     script with a fixed shape in a directory that belongs to root (no link of the service account is ever followed);
-#   * the clock is set only when NTP is off, as timedatectl itself insists.
 set -uo pipefail
 DATA_DIR='@DATA_DIR@'
 ETC="${TOUTWAF_ETC:-/etc}"; ZONEINFO="${TOUTWAF_ZONEINFO:-/usr/share/zoneinfo}"
 REQ="$DATA_DIR/time-request"; RES="$DATA_DIR/time-result.json"
-MIN_EPOCH=1767225600; MAX_EPOCH=4102444800   # 2026-01-01 .. 2100-01-01 (UTC): the machine that runs this version is never before the first and not after the second
+MIN_EPOCH=1767225600; MAX_EPOCH=4102444800
 MAX_SERVERS=8
 have() { command -v "$1" >/dev/null 2>&1; }
-# >>> hostio: how root touches the files of the service account (deploy/helpers/hostio.sh; deploy/tests/hostio-test.sh checks the copies) >>>
-# The account owns the data directory and can change any name in it at any moment: a link to a file of root, a FIFO that holds
-# root in open(2) for ever, a file with a second name. Nothing it wrote is opened without O_NOFOLLOW | O_NONBLOCK or judged by a
-# path that is opened later; nothing of root's is written through a path it could have swapped (no chown/chmod by path).
-_dd_nofollow() {   # 0 when dd can open with iflag=nofollow,nonblock (GNU dd; not busybox)
+_dd_nofollow() {
   [ -n "${_DD_NF:-}" ] || { dd iflag=nofollow,nonblock if=/dev/null of=/dev/null count=0 2>/dev/null && _DD_NF=1 || _DD_NF=0; }
   [ "$_DD_NF" = 1 ]
 }
 _bounded() { local s="$1"; shift; if command -v timeout >/dev/null 2>&1; then timeout "$s" "$@"; else "$@"; fi; }
-# copy_safe SRC DST MAX   0: DST holds a copy of SRC; 1: SRC does not exist; 2: refused. SRC must be a regular file (no link, no FIFO,
-# no device) with one name, owned by the owner of its directory, that nobody else can write, of at most MAX bytes, and unchanged
-# while it was read. DST is a file of root's.
 copy_safe() {
   local src="$1" dst="$2" max="$3" dir m1 m2 type uid nlink mode size
   [ -e "$src" ] || [ -L "$src" ] || return 1
@@ -9692,33 +9163,27 @@ copy_safe() {
   if [ "$m1" != "$m2" ] || [ ! -f "$dst" ] || [ -L "$dst" ] || [ "$(stat -c %s -- "$dst" 2>/dev/null || echo 999999999999)" -gt "$max" ]; then rm -f -- "$dst"; return 2; fi
   return 0
 }
-# take_request SRC DST MAX: copy_safe, then SRC is removed whatever the answer (a request left in place would start the helper again
-# and again). 0: DST holds the request; 1: there was none; 2: refused.
 take_request() {
   local rc
   copy_safe "$1" "$2" "$3"; rc=$?
   [ "$rc" -eq 1 ] || rm -f -- "$1"
   return "$rc"
 }
-# put_file DEST: stdin becomes DEST, mode 0644, owned by root: a new file under a random name (noclobber: O_EXCL), renamed over
-# DEST. A link at DEST is replaced, never written through. The account only reads these files.
 put_file() {
   local dest="$1" tmp
   tmp="$(mktemp -u -- "$dest.XXXXXX")" || return 1
   ( umask 022; set -C; cat >"$tmp" ) 2>/dev/null || { rm -f -- "$tmp"; return 1; }
   mv -fT -- "$tmp" "$dest" 2>/dev/null || { [ -L "$dest" ] && rm -f -- "$dest"; mv -f -- "$tmp" "$dest"; } || { rm -f -- "$tmp"; return 1; }
 }
-# <<< hostio <<<
 
-# ---- validation (never trust a request) --------------------------------------------------------------------------------------
 valid_zone() {
   local z="$1" real root
   [ "${#z}" -ge 1 ] && [ "${#z}" -le 64 ] || return 1
   [[ "$z" =~ ^[A-Za-z0-9][A-Za-z0-9_+-]*(/[A-Za-z0-9][A-Za-z0-9_+-]*){0,2}$ ]] || return 1
-  case "${z,,}" in local|posixrules|localtime|factory|posix/*|right/*) return 1;; esac   # files of the tree that are not zones of the database
+  case "${z,,}" in local|posixrules|localtime|factory|posix/*|right/*) return 1;; esac
   [ -f "$ZONEINFO/$z" ] || return 1
   real="$(readlink -f -- "$ZONEINFO/$z" 2>/dev/null)" && root="$(readlink -f -- "$ZONEINFO" 2>/dev/null)" || return 1
-  case "$real" in "$root"/*) ;; *) return 1;; esac   # a link that leaves the zoneinfo tree is refused
+  case "$real" in "$root"/*) ;; *) return 1;; esac
   [ "$(head -c4 -- "$real" 2>/dev/null)" = TZif ]
 }
 valid_ipv4() { local IFS=. o; local -a a; read -ra a <<<"$1"; [ "${#a[@]}" = 4 ] || return 1; for o in "${a[@]}"; do [[ "$o" =~ ^[0-9]{1,3}$ ]] && [ "$((10#$o))" -le 255 ] || return 1; done; }
@@ -9730,7 +9195,7 @@ valid_host() {
   if [[ "$h" == *:* ]]; then valid_ipv6 "$h"; return; fi
   [[ "$h" =~ ^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]]
 }
-valid_time() {   # RFC 3339 with a zone; the result is the epoch in EPOCH
+valid_time() {
   local t="$1"
   [[ "$t" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$ ]] || return 1
   EPOCH="$(date -u -d "$t" +%s 2>/dev/null)" || return 1
@@ -9738,7 +9203,6 @@ valid_time() {   # RFC 3339 with a zone; the result is the epoch in EPOCH
 }
 EPOCH=0
 
-# ---- the NTP client --------------------------------------------------------------------------------------------------------
 NTP_BACKEND=none; NTP_UNIT=""
 unit_exists() { have systemctl && grep -q "^$1" <<<"$(systemctl list-unit-files "$1" 2>/dev/null)"; }
 unit_active() { have systemctl && systemctl is-active --quiet "$1" 2>/dev/null; }
@@ -9752,8 +9216,7 @@ detect_ntp() {
   return 1
 }
 chrony_main() { local f; for f in "$ETC/chrony/chrony.conf" "$ETC/chrony.conf"; do [ -f "$f" ] && { printf '%s' "$f"; return 0; }; done; return 1; }
-# the directory chrony reads extra sources from, under $ETC only (a /run directory does not survive a reboot): a "sourcedir" first, else a "confdir"
-chrony_dropin() {   # prints "sources|FILE" or "conf|FILE"
+chrony_dropin() {
   local main dir
   main="$(chrony_main)" || return 1
   dir="$(sed -n 's/^[[:space:]]*sourcedir[[:space:]][[:space:]]*\([^[:space:]]*\).*/\1/p' "$main" | while IFS= read -r d; do case "$d" in "$ETC"/*) printf '%s' "$d"; break;; esac; done)"
@@ -9763,7 +9226,7 @@ chrony_dropin() {   # prints "sources|FILE" or "conf|FILE"
   return 1
 }
 timesyncd_file() { printf '%s/systemd/timesyncd.conf.d/toutwaf.conf' "$ETC"; }
-current_servers() {   # the servers this helper wrote, one line
+current_servers() {
   local f kind
   detect_ntp || return 0
   case "$NTP_BACKEND" in
@@ -9774,7 +9237,6 @@ current_servers() {   # the servers this helper wrote, one line
   return 0
 }
 
-# ---- the five actions ------------------------------------------------------------------------------------------------------
 need_tool() { have timedatectl || { echo "timedatectl is not installed on this machine" >&2; return 1; }; }
 cmd_status() {
   need_tool || return 1
@@ -9844,9 +9306,8 @@ cmd_set_time() {
   timedatectl set-time "$wall"
 }
 
-# ---- apply: one request of the console ---------------------------------------------------------------------------------------
 jesc() { printf '%s' "$1" | tr -d '\000-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | cut -c1-1500; }
-answer() {   # ID ACTION CODE OUTPUT
+answer() {
   local ok=false
   [ "$3" = 0 ] && ok=true
   printf '{"id":"%s","action":"%s","ok":%s,"code":%s,"output":"%s"}\n' "$(jesc "$1")" "$(jesc "$2")" "$ok" "$3" "$(jesc "$4")" | put_file "$RES"
@@ -9890,13 +9351,6 @@ TW_TIME_TPL
   emit_helper toutwaf-sysupdate <<'TW_SYSUPDATE_TPL'
 #!/usr/bin/env bash
 # toutwaf-sysupdate-proto: 1
-#
-# toutwaf-sysupdate apply   (root; toutwaf-sysupdate.service, started by toutwaf-sysupdate.path) perform the pending @DATA_DIR@/sysupdate-request:
-#                           scan, plan (simulation), apply or reboot, for the operating system packages of THIS machine. The request is left by the
-#                           control plane (console host) or by the data plane (a node, command update_system); both are unprivileged and the file is
-#                           untrusted input: `toutwafctl sysupdate-host apply` reads it again, refuses any key or value outside its fixed list, and
-#                           never runs a shell. Answers: @DATA_DIR@/sysupdate-result.json and, during an update, @DATA_DIR@/sysupdate-state.json.
-# (docs/design/mises-a-jour-systeme.md)
 set -u
 CTL="@BIN_DIR@/toutwafctl"
 [ "$(id -u)" -eq 0 ] || { echo "toutwaf-sysupdate must run as root" >&2; exit 1; }
@@ -9910,40 +9364,17 @@ TW_SYSUPDATE_TPL
   emit_helper toutwaf-relay <<'TW_RELAY_TPL'
 #!/usr/bin/env bash
 # toutwaf-relay-proto: 1
-#
-# toutwaf-relay apply   (root; toutwaf-relay.service) perform the pending @DATA_DIR@/relay-request, answer in @DATA_DIR@/relay-status
-# toutwaf-relay show    print the control_plane.relay block of @CONF_DIR@/toutwaf-dp.yaml (reads only)
-#
-# The console of ToutWAF can switch the relays of this node on or off (console: Nodes > Relays). The data plane runs without privilege in a read-only
-# sandbox, so it checks the order of the console (bounds, lists) and leaves a small request file; this helper does the work. The request is written
-# by the service account, so for root it is untrusted input and is checked again here, value by value:
-#   * the request is KEY=VALUE lines of a fixed list of keys, nothing else; the ACTION is "set"; there is no command line in a request;
-#   * allow is 0 or 1; max_sessions 1..16, max_seconds 60..3600, max_renewals 0..12; extra_allow at most 32 networks, each with a prefix of at
-#     least /16 (IPv4) or /48 (IPv6) and never loopback, link-local, multicast or unspecified; deny at most 32 networks. These are the bounds of the data
-#     plane (relaycfg.rs) and of the console: a value outside them is refused, never rounded;
-#   * only the `relay:` block under `control_plane:` of the configuration is rewritten, with a fixed shape built from the checked values; the rest of
-#     the file is copied as it is;
-#   * the new file is written next to the old one (same owner and mode), checked with `toutwaf-dp check-config`, put in place with one rename, the
-#     old file is kept (toutwaf-dp.yaml.relay-bak.<time>, the five newest), the service is restarted, and the old file is put back if the check or the
-#     restart fails. A request that changes nothing restarts nothing.
 set -uo pipefail
 DATA_DIR='@DATA_DIR@'; CONF_DIR='@CONF_DIR@'; BIN_DIR='@BIN_DIR@'
 REQ="$DATA_DIR/relay-request"; STATUS="$DATA_DIR/relay-status"; CONF="${TOUTWAF_DP_CONF:-$CONF_DIR/toutwaf-dp.yaml}"
 DP_UNIT="${TOUTWAF_DP_UNIT:-toutwaf-dp}"; DP_BIN="$BIN_DIR/toutwaf-dp"
 KEEP=5
 have() { command -v "$1" >/dev/null 2>&1; }
-# >>> hostio: how root touches the files of the service account (deploy/helpers/hostio.sh; deploy/tests/hostio-test.sh checks the copies) >>>
-# The account owns the data directory and can change any name in it at any moment: a link to a file of root, a FIFO that holds
-# root in open(2) for ever, a file with a second name. Nothing it wrote is opened without O_NOFOLLOW | O_NONBLOCK or judged by a
-# path that is opened later; nothing of root's is written through a path it could have swapped (no chown/chmod by path).
-_dd_nofollow() {   # 0 when dd can open with iflag=nofollow,nonblock (GNU dd; not busybox)
+_dd_nofollow() {
   [ -n "${_DD_NF:-}" ] || { dd iflag=nofollow,nonblock if=/dev/null of=/dev/null count=0 2>/dev/null && _DD_NF=1 || _DD_NF=0; }
   [ "$_DD_NF" = 1 ]
 }
 _bounded() { local s="$1"; shift; if command -v timeout >/dev/null 2>&1; then timeout "$s" "$@"; else "$@"; fi; }
-# copy_safe SRC DST MAX   0: DST holds a copy of SRC; 1: SRC does not exist; 2: refused. SRC must be a regular file (no link, no FIFO,
-# no device) with one name, owned by the owner of its directory, that nobody else can write, of at most MAX bytes, and unchanged
-# while it was read. DST is a file of root's.
 copy_safe() {
   local src="$1" dst="$2" max="$3" dir m1 m2 type uid nlink mode size
   [ -e "$src" ] || [ -L "$src" ] || return 1
@@ -9962,44 +9393,37 @@ copy_safe() {
   if [ "$m1" != "$m2" ] || [ ! -f "$dst" ] || [ -L "$dst" ] || [ "$(stat -c %s -- "$dst" 2>/dev/null || echo 999999999999)" -gt "$max" ]; then rm -f -- "$dst"; return 2; fi
   return 0
 }
-# take_request SRC DST MAX: copy_safe, then SRC is removed whatever the answer (a request left in place would start the helper again
-# and again). 0: DST holds the request; 1: there was none; 2: refused.
 take_request() {
   local rc
   copy_safe "$1" "$2" "$3"; rc=$?
   [ "$rc" -eq 1 ] || rm -f -- "$1"
   return "$rc"
 }
-# put_file DEST: stdin becomes DEST, mode 0644, owned by root: a new file under a random name (noclobber: O_EXCL), renamed over
-# DEST. A link at DEST is replaced, never written through. The account only reads these files.
 put_file() {
   local dest="$1" tmp
   tmp="$(mktemp -u -- "$dest.XXXXXX")" || return 1
   ( umask 022; set -C; cat >"$tmp" ) 2>/dev/null || { rm -f -- "$tmp"; return 1; }
   mv -fT -- "$tmp" "$dest" 2>/dev/null || { [ -L "$dest" ] && rm -f -- "$dest"; mv -f -- "$tmp" "$dest"; } || { rm -f -- "$tmp"; return 1; }
 }
-# <<< hostio <<<
 
-# ---- the answer ----------------------------------------------------------------------------------------------------------------
 R_ID=""; R_ALLOW=""
 one_line() { printf '%s' "$1" | tr -d '\000-\037\177' | cut -c1-200; }
-write_status() {   # STATE MESSAGE
+write_status() {
   { printf 'ID=%s\nSTATE=%s\nMESSAGE=%s\nALLOW=%s\nFINISHED=%s\n' "$R_ID" "$1" "$(one_line "$2")" "$R_ALLOW" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } | put_file "$STATUS"
 }
 
-# ---- validation (the request file is writable by the service account: never trust it) -----------------------------------------------
 valid_id() { [[ "$1" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; }
-in_range() {   # VALUE LOW HIGH
+in_range() {
   [[ "$1" =~ ^[0-9]{1,5}$ ]] && [ "$((10#$1))" -ge "$2" ] && [ "$((10#$1))" -le "$3" ]
 }
-valid_v4() {   # ADDRESS  (canonical: no leading zeros), sets O1 O2
+valid_v4() {
   local a="$1" o; local -a p
   [[ "$a" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || return 1
   IFS=. read -ra p <<<"$a"
   for o in "${p[@]}"; do [[ "$o" =~ ^(0|[1-9][0-9]{0,2})$ ]] && [ "$o" -le 255 ] || return 1; done
   O1="${p[0]}"; O2="${p[1]}"
 }
-valid_v6() {   # ADDRESS (lower case, as the data plane writes it), sets G1 to the value of the first group
+valid_v6() {
   local a="$1" g n=0; local -a p
   [[ "$a" =~ ^[0-9a-f:]{2,39}$ ]] && [[ "$a" == *:*:* ]] && [[ "$a" != *:::* ]] && [[ "$a" != *::*::* ]] || return 1
   case "$a" in :[!:]*|*[!:]:) return 1;; esac
@@ -10012,7 +9436,7 @@ valid_v6() {   # ADDRESS (lower case, as the data plane writes it), sets G1 to t
   if [[ "$a" == *::* ]]; then [ "$n" -le 7 ] || return 1; else [ "$n" = 8 ] || return 1; fi
   g="${p[0]:-}"; G1=0; [ -z "$g" ] || G1=$((16#$g))
 }
-valid_net() {   # NETWORK EXTRA(1 = an extra_allow entry: bounded, 0 = a deny entry)
+valid_net() {
   local n="$1" extra="$2" a pre
   [[ "$n" =~ ^[0-9a-f:.]{2,45}/[0-9]{1,3}$ ]] || return 1
   a="${n%/*}"; pre="${n##*/}"
@@ -10021,8 +9445,7 @@ valid_net() {   # NETWORK EXTRA(1 = an extra_allow entry: bounded, 0 = a deny en
     valid_v6 "$a" && [ "$pre" -le 128 ] || return 1
     if [ "$extra" = 1 ]; then
       [ "$pre" -ge 48 ] || return 1
-      # ::/8 (unspecified, loopback, IPv4-mapped), fe80::/10 link-local, ff00::/8 multicast
-      [ "$G1" -gt 255 ] && { [ "$G1" -lt 65152 ] || [ "$G1" -gt 65215 ]; } && [ "$G1" -lt 65280 ] || return 1   # 65152 = 0xfe80, 65215 = 0xfebf, 65280 = 0xff00
+      [ "$G1" -gt 255 ] && { [ "$G1" -lt 65152 ] || [ "$G1" -gt 65215 ]; } && [ "$G1" -lt 65280 ] || return 1
     fi
   else
     valid_v4 "$a" && [ "$pre" -le 32 ] || return 1
@@ -10033,7 +9456,7 @@ valid_net() {   # NETWORK EXTRA(1 = an extra_allow entry: bounded, 0 = a deny en
   fi
   return 0
 }
-valid_list() {   # LIST(comma separated, may be empty) EXTRA
+valid_list() {
   local l="$1" extra="$2" n=0 x; local -a items
   [ -n "$l" ] || return 0
   [[ "$l" != ,* && "$l" != *, && "$l" != *,,* ]] || return 1
@@ -10045,15 +9468,12 @@ valid_list() {   # LIST(comma separated, may be empty) EXTRA
   [ "$n" -le 32 ]
 }
 
-# ---- the configuration ------------------------------------------------------------------------------------------------------------
-# new_config OUT: the current file with its control_plane.relay block replaced by the one of the request (or added at the end of control_plane).
-# 0 done; 3 the file has no control_plane block (the node is not linked to a console); 4 a shape this helper does not rewrite.
 new_config() {
   local out="$1" top
   top="$(grep -c '^control_plane:' "$CONF" 2>/dev/null)"
   [ "${top:-0}" -ge 1 ] || return 3
   [ "$top" = 1 ] || return 4
-  grep -q '^control_plane:[[:space:]]*\(#.*\)\{0,1\}$' "$CONF" || return 4   # control_plane: { ... } on one line
+  grep -q '^control_plane:[[:space:]]*\(#.*\)\{0,1\}$' "$CONF" || return 4
   awk -v allow="$A_ALLOW" -v ms="$A_SESSIONS" -v sec="$A_SECONDS" -v ren="$A_RENEWALS" -v extra="$A_EXTRA" -v deny="$A_DENY" '
     function ind(s) { match(s, /^ */); return RLENGTH }
     function qlist(csv,   n, a, i, o) {
@@ -10108,9 +9528,8 @@ dp_restart() {
   local i
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do dp_active && break; sleep "${TOUTWAF_RELAY_WAIT:-5}"; done
   dp_active || return 1
-  sleep "${TOUTWAF_RELAY_SETTLE:-3}"; dp_active   # still up a moment later (a configuration that crashes it shows now)
+  sleep "${TOUTWAF_RELAY_SETTLE:-3}"; dp_active
 }
-# put_conf SRC: SRC (a file of root's next to the configuration) replaces it with one rename; the owner and mode are those of the old file
 put_conf() {
   local src="$1"
   if have chcon && have stat; then chcon --reference="$CONF" "$src" 2>/dev/null || true; fi
@@ -10118,7 +9537,6 @@ put_conf() {
 }
 prune_backups() {
   local f n=0
-  # shellcheck disable=SC2012
   for f in $(ls -1t -- "$CONF".relay-bak.* 2>/dev/null); do
     n=$((n + 1)); [ "$n" -le "$KEEP" ] || rm -f -- "$f"
   done
@@ -10158,7 +9576,6 @@ do_apply() {
   local new bak stamp
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"; bak="$CONF.relay-bak.$stamp"
   new="$(mktemp -u -- "$CONF.relay-new.XXXXXX")" || { write_status failed "no temporary file"; return 1; }
-  # same owner, mode and context as the old file, then its content
   cp -p -- "$CONF" "$new" 2>/dev/null || { rm -f -- "$new"; write_status failed "could not prepare the new configuration next to the old one"; return 1; }
   new_config "$new.body"; rc=$?
   case "$rc" in
@@ -10187,7 +9604,6 @@ do_apply() {
     else write_status ok "relays are switched off in the configuration of the node; the data plane was restarted"; fi
     return 0
   fi
-  # the service did not come back with the new file: put the old one back
   local back; back="$(mktemp -u -- "$CONF.relay-new.XXXXXX")"
   if cp -p -- "$bak" "$back" 2>/dev/null && put_conf "$back"; then
     if dp_restart; then write_status rolled_back "the data plane did not start with the new settings: the previous configuration was put back and runs"; return 1; fi
@@ -10226,12 +9642,9 @@ Wants=network-online.target
 Type=oneshot
 EnvironmentFile=-$CONF_DIR/upgrade.env
 ExecStart=$BIN_DIR/toutwaf-upgrade apply
-# longest honest run: download and checks (10 min) + the installer (15 min) + the health window (up to 30 min); the transient rollback timer settles
-# the update anyway if systemd cuts the helper short (docs/design/update-resilience.md)
 TimeoutStartSec=60min
 $(sd_helper_sandbox basic)
 EOF
-  # finishes or undoes an update that a power loss, a killed helper or a reboot interrupted (no-op when the journal of the update helper is closed)
   cat >"$sd/toutwaf-upgrade-guard.service" <<EOF
 [Unit]
 Description=ToutWAF: finish or undo an interrupted update
@@ -10241,14 +9654,12 @@ ConditionPathExists=${DATA_DIR}-upgrade/journal.json
 
 [Service]
 Type=oneshot
-# a failed repair never stops the machine from booting
 ExecStart=-$BIN_DIR/toutwaf-upgrade recover
 TimeoutStartSec=10min
 
 [Install]
 WantedBy=multi-user.target
 EOF
-  # the relay settings of THIS node, changed from the console (Nodes > Relays): the data plane leaves relay-request, this helper rewrites control_plane.relay
   if want_dp; then
     cat >"$sd/toutwaf-relay.path" <<EOF
 [Unit]
@@ -10311,7 +9722,6 @@ Unit=toutwaf-blocklist.service
 [Install]
 WantedBy=multi-user.target
 EOF
-    # the helper needs the netfilter netlink socket and to write the status file for the service account, nothing else
     cat >"$sd/toutwaf-blocklist.service" <<EOF
 [Unit]
 Description=ToutWAF kernel blocklist helper (requested by the control plane)
@@ -10347,7 +9757,6 @@ Unit=toutwaf-vpn.service
 [Install]
 WantedBy=multi-user.target
 EOF
-    # the helper starts and stops the tunnels (systemctl) and reads their state; the tunnels themselves run in their own units
     cat >"$sd/toutwaf-vpn.service" <<EOF
 [Unit]
 Description=ToutWAF VPN helper (requested by the control plane)
@@ -10371,7 +9780,6 @@ Unit=toutwaf-fw.service
 [Install]
 WantedBy=multi-user.target
 EOF
-    # the helper loads nftables rules (netlink) and starts the transient rollback timer (systemctl): it is not sandboxed further
     cat >"$sd/toutwaf-fw.service" <<EOF
 [Unit]
 Description=ToutWAF firewall rules helper (requested by the control plane)
@@ -10386,8 +9794,6 @@ PrivateTmp=yes
 ProtectHome=yes
 $(sd_helper_sandbox net)
 EOF
-    # loads the confirmed rules at boot, before the control plane runs; installed, NOT enabled (the control plane also compares the
-    # loaded rules with the confirmed ones at start-up and every 5 minutes): systemctl enable toutwaf-fw-boot.service
     cat >"$sd/toutwaf-fw-boot.service" <<EOF
 [Unit]
 Description=ToutWAF firewall: load the confirmed rules at boot
@@ -10401,15 +9807,12 @@ Conflicts=shutdown.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# a failed load never stops the machine from booting or the control plane from starting
 ExecStart=-$BIN_DIR/toutwaf-fw boot
 TimeoutStartSec=1min
 
 [Install]
 WantedBy=multi-user.target
 EOF
-    # builds again the network interfaces (VLAN, bridge, bond, addresses) a confirmed change recorded; installed, NOT enabled by the installer:
-    # the root helper enables it itself the first time a change of interfaces is confirmed (a machine that never used it is never touched at boot)
     cat >"$sd/toutwaf-netif-boot.service" <<EOF
 [Unit]
 Description=ToutWAF firewall: build again the network interfaces (VLAN, bridge, bond, addresses) a confirmed change recorded
@@ -10425,7 +9828,6 @@ StartLimitBurst=4
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# a failed restore never stops the machine from booting; it is tried again when a card was not there yet
 ExecStart=-$BIN_DIR/toutwaf-fw netif-boot
 Restart=on-failure
 RestartSec=10
@@ -10508,7 +9910,6 @@ StartLimitBurst=30
 [Service]
 Type=oneshot
 ExecStart=$BIN_DIR/toutwaf-sysupdate apply
-# an update of the packages of a server can be long; the package manager is never cut by a shorter limit than this one
 TimeoutStartSec=75min
 PrivateTmp=yes
 ProtectHome=yes
@@ -10522,7 +9923,6 @@ tune_sysctl() {
   if [ "$NO_SYSCTL" = 1 ] || [ "$DRY_RUN" = 1 ]; then return 0; fi
   mkdir -p "$(p /etc/sysctl.d)"
   cat >"$(p /etc/sysctl.d/90-toutwaf.conf)" <<'EOF'
-# ToutWAF data plane: connection-heavy reverse proxy tuning
 net.core.somaxconn = 8192
 net.core.netdev_max_backlog = 16384
 net.ipv4.tcp_max_syn_backlog = 8192
@@ -10536,18 +9936,13 @@ EOF
   return 0
 }
 
-# SELinux is enforcing or permissive on this machine (a no-op everywhere else: no getenforce, "Disabled", or no restorecon)
 selinux_on() { have getenforce && have restorecon && [ "$(getenforce 2>/dev/null || echo Disabled)" != "Disabled" ]; }
-# Gives every file of the programs directory the type bin_t, so that systemd may execute it. A file written by cp/install/mv in a directory
-# that has no rule of its own gets the type of the directory (var_t under /var/toutwaf/bin) and systemd then fails with "Permission denied"
-# (status=203/EXEC): this runs after the programs are installed AND after a rollback put them back. A persistent rule when semanage exists
-# (restorecon then agrees with it), else chcon.
 selinux_label_bin() {
   [ "${STAGING:-0}" = 0 ] && [ "${NO_SELINUX:-0}" = 0 ] && selinux_on || return 0
   local pat persistent=0
   pat="$(selinux_bin_pattern)"
   if [ "$(se_default_type "$BIN_DIR/toutwaf-cp")" = bin_t ]; then
-    persistent=1   # the policy already says bin_t here (/usr/local/bin, /usr/bin): no local rule needed
+    persistent=1
   elif have semanage; then
     if semanage fcontext -a -t bin_t "$pat" >/dev/null 2>&1; then persistent=1; se_state_add fcontext "bin_t|$pat"
     elif semanage fcontext -m -t bin_t "$pat" >/dev/null 2>&1; then persistent=1; fi
@@ -10559,40 +9954,27 @@ selinux_label_bin() {
   if [ "$persistent" = 0 ]; then chcon -t bin_t "$BIN_DIR"/toutwaf* >/dev/null 2>&1 || true; fi
   return 0
 }
-# restorecon on data after a restore from a copy: the labels are those of the policy, never a blanket type
 selinux_restore() {
   [ "${STAGING:-0}" = 0 ] && [ "${NO_SELINUX:-0}" = 0 ] && selinux_on || return 0
   restorecon -RF "$@" >/dev/null 2>&1 || true
   return 0
 }
 
-# ---- SELinux (EL9 / EL10 enforcing is a supported mode: docs/install/selinux.md)
-# Design: no custom policy module. The programs carry bin_t, so systemd runs them in the domain unconfined_service_t (the stock domain of
-# a service that has no policy of its own): it may bind the ports, drive nftables / eBPF / ipset, read /proc. What can still be refused is a
-# wrong FILE label (a file copied in keeps the label of its directory; systemd cannot start a var_t program: status=203/EXEC) and, for a
-# CONFINED peer (a web server in front of the console), a port label or a boolean. This step registers exactly those, idempotently, and
-# remembers what it added (selinux.state in the configuration directory) so that --uninstall removes exactly that. It NEVER changes the mode
-# (no setenforce, no /etc/selinux/config) and --no-selinux / TOUTWAF_NO_SELINUX=1 skips all of it.
 SELINUX_LINE=""; SE_RULES=0; SE_PORTS=0; SE_BAD=0
 se_state_file() { printf '%s' "$(p "$CONF_DIR/selinux.state")"; }
-# se_state_add KEY VALUE: one "KEY=VALUE" line per thing this installer added (not twice)
 se_state_add() {
   local f; f="$(se_state_file)"; [ -d "$(dirname "$f")" ] || return 0
   grep -qxF "$1=$2" "$f" 2>/dev/null || printf '%s=%s\n' "$1" "$2" >>"$f" 2>/dev/null || true
   return 0
 }
-# the type the policy gives PATH today (local rules included); "" when matchpathcon is not there
-# (a failing matchpathcon, e.g. the SELinux tools are installed but the kernel / policy is not usable, must not abort the installer under pipefail)
 se_default_type() { have matchpathcon || return 0; matchpathcon -n "$1" 2>/dev/null | awk -F: 'NR==1{print $3}' || true; }
 selinux_bin_pattern() {
-  case "$BIN_DIR" in /usr/*|/bin|/sbin) printf '%s' "$BIN_DIR/toutwaf.*";; *) printf '%s' "$BIN_DIR(/.*)?";; esac   # a shared system directory: only our own files
+  case "$BIN_DIR" in /usr/*|/bin|/sbin) printf '%s' "$BIN_DIR/toutwaf.*";; *) printf '%s' "$BIN_DIR(/.*)?";; esac
 }
-# the file contexts ToutWAF needs besides bin_t, "type|pattern"; install and uninstall read the same list
 selinux_rules() {
   printf '%s|%s\n' etc_t "$CONF_DIR(/.*)?" var_lib_t "$DATA_DIR(/.*)?" var_lib_t "${DATA_DIR}-upgrade(/.*)?" var_log_t "$LOG_DIR(/.*)?"
   if [ "$LAYOUT" = home ]; then printf '%s|%s\n' usr_t "$HOME_DIR"; fi
 }
-# se_fcontext TYPE PATTERN: adds the rule unless the policy already gives that type there; a failure is reported, never fatal
 se_fcontext() {
   local ty="$1" pat="$2" base cur
   base="${pat%'(/.*)?'}"; cur="$(se_default_type "$base/x")"; [ "$pat" = "$base" ] && cur="$(se_default_type "$base")"
@@ -10602,13 +9984,11 @@ se_fcontext() {
   else SE_BAD=1; warn "SELinux: could not register the file context $ty for $pat (by hand: semanage fcontext -a -t $ty '$pat')"; fi
   return 0
 }
-# the type of the policy that owns the TCP port ("" when none)
 se_port_type() {
   semanage port -l 2>/dev/null | awk -v p="$1" '$2=="tcp" { for (i = 3; i <= NF; i++) { t = $i; gsub(/,/, "", t)
     if (t ~ /^[0-9]+$/ && t + 0 == p + 0) { print $1; exit }
     if (t ~ /^[0-9]+-[0-9]+$/) { split(t, r, "-"); if (p + 0 >= r[1] + 0 && p + 0 <= r[2] + 0) { print $1; exit } } } }'
 }
-# se_port N: labels a TCP port http_port_t (so that a confined web server may proxy to it); a port the policy gives another type is left alone
 se_port() {
   local port="$1" cur
   cur="$(se_port_type "$port")"
@@ -10620,7 +10000,6 @@ se_port() {
   return 0
 }
 se_httpd_present() { have nginx || have httpd || have apache2 || [ -x /usr/local/lsws/bin/lshttpd ] || [ -x /usr/local/lsws/bin/openlitespeed ]; }
-# se_mislabelled: how many files of ToutWAF carry another type than the policy says (restorecon dry run: nothing is changed)
 se_mislabelled() {
   local d paths=()
   for d in "$CONF_DIR" "$DATA_DIR" "$LOG_DIR"; do [ -e "$d" ] && paths+=("$d"); done
@@ -10630,7 +10009,6 @@ se_mislabelled() {
 
 setup_selinux() {
   if [ "$STAGING" = 1 ]; then return 0; fi
-  # AppArmor (Debian / Ubuntu / SUSE): ToutWAF ships no profile, so nothing is confined by it; the systemd sandbox of the units applies
   if [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null || true)" = Y ]; then info "AppArmor is active: ToutWAF ships no AppArmor profile, the services are confined by their systemd sandbox only"; fi
   have getenforce || return 0
   local mode; mode="$(getenforce 2>/dev/null)"; mode="$(printf '%s' "$mode" | tr 'A-Z' 'a-z')"
@@ -10643,17 +10021,13 @@ setup_selinux() {
   while IFS='|' read -r ty pat; do [ -n "$ty" ] && se_fcontext "$ty" "$pat"; done < <(selinux_rules)
   if [ "$LAYOUT" = home ]; then restorecon -F "$HOME_DIR" 2>/dev/null || true; fi
   restorecon -RF "$CONF_DIR" "$DATA_DIR" "$LOG_DIR" 2>/dev/null || true
-  # the files written outside the ToutWAF directories take the type of the policy for their directory (units, logrotate, sysctl, sysusers, tmpfiles, firewalld)
   local sysf=() g
   for g in "$(p /etc/systemd/system)"/toutwaf* "$(p /etc/logrotate.d/toutwaf)" "$(p /etc/sysctl.d/90-toutwaf.conf)" "$(p /usr/lib/sysusers.d/toutwaf.conf)" "$(p /usr/lib/tmpfiles.d/toutwaf.conf)" "$(p /etc/firewalld/services/toutwaf-dp.xml)"; do
     if [ -e "$g" ]; then sysf+=("$g"); fi
   done
   if [ ${#sysf[@]} -gt 0 ]; then restorecon -F "${sysf[@]}" 2>/dev/null || true; fi
-  # ports: the console and the data-plane API (and a data-plane port other than 80 / 443) are labelled http_port_t for a confined peer
   if want_cp; then for port in "$CP_PORT" 9444; do se_port "$port"; done; fi
   if want_dp; then for port in "$HTTP_PORT" "$HTTPS_PORT"; do case "$port" in 80|443) ;; *) se_port "$port";; esac; done; fi
-  # a confined web server (nginx, httpd, LiteSpeed) that proxies to the console or to origins needs this boolean; it is not set on a host
-  # without such a server (it weakens the confinement of httpd for the whole machine), and --uninstall never turns it back off
   if se_httpd_present && [ "$(getsebool httpd_can_network_connect 2>/dev/null | awk '{print $NF}')" != on ]; then
     if setsebool -P httpd_can_network_connect on >/dev/null 2>&1; then se_state_add bool httpd_can_network_connect; log "SELinux: boolean httpd_can_network_connect set (a web server is installed)"; fi
   fi
@@ -10669,8 +10043,6 @@ setup_selinux() {
   return 0
 }
 
-# --uninstall: removes exactly the rules this installer added (the state file), or, for an installation older than the state file, the rules
-# it always added; the boolean is left (another site of this machine may rely on it). The mode is never touched.
 selinux_remove() {
   [ "$STAGING" = 0 ] && [ "$NO_SELINUX" = 0 ] && selinux_on && have semanage || return 0
   local f ty pat kind v proto port cur; f="$(se_state_file)"
@@ -10696,31 +10068,20 @@ selinux_remove() {
   return 0
 }
 
-# BEGIN dns-server
-# The authoritative DNS server of the console (docs/design/dns-autoritatif.md). What the installer does for it, and ONLY that:
-#   * the control-plane unit gets CAP_NET_BIND_SERVICE (ambient) so that the console can bind port 53 as the unprivileged service user;
-#   * port 53 is looked at: free, held by the local stub resolver of systemd-resolved (127.0.0.53 / 127.0.0.54), or held by another program.
-#     The stub is switched off with a drop-in (DNSStubListener=no) and /etc/resolv.conf is pointed at the real upstream list, so that the machine
-#     keeps resolving; it is undoable. ANOTHER program is never stopped: it is named, and the owner decides;
-#   * port 53 (UDP and TCP) is opened in firewalld / ufw when OPEN_FW allows (nftables / iptables are never modified).
-# Everything it changes is recorded in $CONF_DIR/dns-server.undo (one shell command per line, run backwards by --no-dns-server and by the uninstall).
-dns_unit_has_caps() { grep -q '^AmbientCapabilities=CAP_NET_BIND_SERVICE' "$(p /etc/systemd/system/toutwaf-cp.service)" 2>/dev/null; }
-# dns_server_on: the option when given, else what the installed unit says (an update keeps it; a fresh installation without the option: off)
+dns_unit_has_caps() { grep -qs '^AmbientCapabilities=CAP_NET_BIND_SERVICE' "$(p /etc/systemd/system/toutwaf-cp.service)" "$(p /etc/systemd/system/toutwaf-cp.service.d/50-toutwaf-dns.conf)"; }
 dns_server_on() {
   if [ -n "$DNS_SERVER" ]; then printf '%s' "$DNS_SERVER"; return 0; fi
   if dns_unit_has_caps; then printf 1; else printf 0; fi
 }
-# the two capability lines of the cp unit (empty set unless the DNS server is on)
 dns_caps_lines() {
   if [ "$(dns_server_on)" = 1 ]; then printf 'CapabilityBoundingSet=CAP_NET_BIND_SERVICE\nAmbientCapabilities=CAP_NET_BIND_SERVICE'
   else printf 'CapabilityBoundingSet=\nAmbientCapabilities='; fi
 }
 dns_undo_file() { p "$CONF_DIR/dns-server.undo"; }
-dns_undo_add() {   # dns_undo_add 'command' : remembered, run backwards by dns_server_revert
+dns_undo_add() {
   local f; f="$(dns_undo_file)"; mkdir -p "$(dirname "$f")" 2>/dev/null || true
   printf '%s\n' "$1" >>"$f"; chmod 0600 "$f" 2>/dev/null || true
 }
-# dns_port_state: sets DNS_PORT_STATE (free | stub | busy | unknown) and DNS_PORT_USERS (names of the programs that hold port 53, for busy)
 dns_port_state() {
   local out line addr proc name stub=0 other=0 users=""
   DNS_PORT_STATE=free; DNS_PORT_USERS=""
@@ -10740,15 +10101,12 @@ dns_port_state() {
   elif [ "$stub" = 1 ]; then DNS_PORT_STATE=stub; fi
   return 0
 }
-# dns_release_stub: DNSStubListener=no in a drop-in of its own; /etc/resolv.conf pointed at the real list of upstream servers when it pointed at the stub
 dns_release_stub() {
   have systemctl || return 1
   local dropin rc ln prev
   dropin="$(p /etc/systemd/resolved.conf.d/toutwaf-dns.conf)"
   rc="$(p /etc/resolv.conf)"
   mkdir -p "$(dirname "$dropin")"
-  # the undo list is run BACKWARDS: the restart is recorded first so that it runs last, after the drop-in is gone and resolv.conf is back
-  # (recorded last, it ran before them and the stub stayed off: found on a real systemd-resolved)
   dns_undo_add "systemctl restart systemd-resolved"
   printf '# written by the ToutWAF installer (--dns-server): frees port 53 for the DNS server of the console. Undo: --no-dns-server\n[Resolve]\nDNSStubListener=no\n' >"$dropin"
   dns_undo_add "rm -f '$dropin'"
@@ -10764,7 +10122,6 @@ dns_release_stub() {
   return 0
 }
 dns_ufw_active() { have ufw && grep -qi 'status: active' <<<"$(ufw status 2>/dev/null | sed -n 1p)"; }
-# dns_open_firewall: 53/udp and 53/tcp, only where firewalld / ufw is running and only what is not already open; recorded for the undo
 dns_open_firewall() {
   [ "$OPEN_FW" = 0 ] && return 0
   local be="" pr
@@ -10786,7 +10143,6 @@ dns_open_firewall() {
   info "$(t dns_fw "$be")"
   return 0
 }
-# dns_server_revert [quiet]: run the recorded undo commands, last first, then forget them
 dns_server_revert() {
   local f line n=0; f="$(dns_undo_file)"
   [ -f "$f" ] || return 0
@@ -10796,10 +10152,10 @@ dns_server_revert() {
     bash -c "$line" >>"${LOG:-/dev/null}" 2>&1 || true; n=$((n + 1))
   done < <(tac "$f")
   rm -f "$f"
+  rm -f "$(p /etc/systemd/system/toutwaf-cp.service.d/50-toutwaf-dns.conf)" 2>/dev/null || true
   [ "${1:-}" = quiet ] || info "$(t dns_reverted)"
   return 0
 }
-# setup_dns_server: --dns-server (or the interactive answer) -> prepare the machine; --no-dns-server -> undo. The unit itself is written by write_units.
 setup_dns_server() {
   [ "$DRY_RUN" = 1 ] && return 0
   if [ "$DNS_SERVER" = 0 ]; then dns_server_revert; return 0; fi
@@ -10816,7 +10172,6 @@ setup_dns_server() {
   info "$(t dns_ready)"
   return 0
 }
-# ask_dns_server (interactive installation): the recommended answer is yes when nothing else listens on port 53 (free, or only the stub of systemd-resolved)
 ask_dns_server() {
   local def=0 a f
   dns_port_state
@@ -10829,18 +10184,13 @@ ask_dns_server() {
   if [ "$DNS_PORT_STATE" = busy ]; then warn "$(t dns_busy "$DNS_PORT_USERS")"; fi
   return 0
 }
-# END dns-server
 
-# firewall.conf (root-owned): the ports of this host that toutwaf-firewall may open. Written at every install / update (so that a
-# console "Open the required ports" works after a port change); only an install opens ports, an update never re-opens what an
-# administrator closed.
 write_firewall_conf() {
   [ "$DRY_RUN" = 1 ] && return 0
   [ -d "$(p "$CONF_DIR")" ] || return 0
   detect_installed
   { printf '# written by install.sh: the ports of this host that toutwaf-firewall (root helper) is allowed to open; edit with care\n'
     [ "$INST_DP" = 1 ] && printf 'DP_PORTS="%s %s"\n' "$HTTP_PORT" "$HTTPS_PORT"
-    # UDP (HTTP/3) is recorded only when HTTP/3 is on for this node: the helper can open nothing else than tcp otherwise
     [ "$INST_DP" = 1 ] && [ "$(http3_on)" = 1 ] && printf 'DP_UDP_PORTS="%s"\n' "$HTTPS_PORT"
     [ "$INST_CP" = 1 ] && printf 'CONSOLE_PORT=%s\nAGENT_PORT=9444\n' "$CP_PORT"; } >"$(p "$CONF_DIR/firewall.conf")"
   chmod 0644 "$(p "$CONF_DIR/firewall.conf")"
@@ -10850,7 +10200,6 @@ write_firewall_conf() {
 setup_firewall() {
   write_firewall_conf
   if [ "$STAGING" = 1 ] || [ "$OPEN_FW" = 0 ]; then return 0; fi
-  # an update never re-opens what an administrator closed; an explicit --http3 / --no-http3 still reconciles the UDP rule (only it)
   if [ "$ACTION" = update ] && [ -z "$HTTP3" ]; then return 0; fi
   local fwh="$BIN_DIR/toutwaf-firewall" args=() out rc=0 backend
   [ -x "$fwh" ] || { warn "toutwaf-firewall helper missing: firewall not configured"; return 0; }
@@ -10880,17 +10229,12 @@ setup_firewall() {
 set_caps() {
   [ "$STAGING" = 1 ] && return 0
   if want_dp && have setcap && [ -e "$BIN_DIR/toutwaf-dp" ]; then
-    # also lets a manually started toutwaf-dp bind 80/443 as the toutwaf user (systemd uses AmbientCapabilities)
     run setcap 'cap_net_bind_service=+ep' "$BIN_DIR/toutwaf-dp" || warn "setcap failed (the systemd unit still grants the capability)"
   fi
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ health + rollback
 wait_healthy() {
-  # /readyz answers at once (the node is up and has its policy). /healthz probes the origins of EVERY site one after the other (up to 0.8 s
-  # each when an origin is unreachable): with many sites it exceeds any short timeout right after a start, and a healthy node was rolled
-  # back. /healthz stays the fallback for a data plane that has no /readyz.
   local _
   for _ in $(seq 1 30); do
     curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:9101/readyz" 2>/dev/null && return 0
@@ -10899,28 +10243,9 @@ wait_healthy() {
   done
   return 1
 }
-# BEGIN cp-wait (extracted by tests/cp-wait-test.sh: keep the markers)
-# The control plane opens its listeners first and prepares its database behind them (indexes, merge of the write-ahead log, counts of the
-# attack map: GET /readyz lists the phases). The installer waits until the service ANSWERS (/readyz 200: the database is open and the
-# console, the data-plane channel and the licence page work), never for the background phases. An older control plane has no /readyz (404
-# or the console's own answer): /healthz decides then.
-# A control plane that is legitimately still preparing its database (a write-ahead log of many GB left by an earlier run takes minutes to
-# open) is not a failure. "Preparing" means: the process is alive (the unit is active) and /readyz answers 503 with a phase, or does not
-# answer at all (timeout / refused) while a large -wal file is there (a process that reads 2 GB of log is slow to answer anything). While it
-# is preparing, EVERY observation counts, not only the 503 ones: the wait goes on up to TOUTWAF_CP_PREP_CAP seconds (default 90 min) and ends
-# after TOUTWAF_CP_PREP_STALL seconds (default 10 min) in which nothing moved (the phase, the size of the -wal file, and what the process
-# itself does: CPU time and bytes read / written in /proc/PID/io). Progress is logged every minute with the time elapsed.
-# A real crash is detected at once: a unit that is failed / inactive ends the wait; one that the supervisor restarts (activating, auto-restart
-# or more restarts than at the start) is tolerated TOUTWAF_CP_MAX_CRASH times (2: one start that dies on a lock held by another process is
-# retried by systemd after 2 s and is no reason to roll back), the next one ends the wait, and the end of the journal of the unit is logged.
-# Without a preparing answer the wait is TOUTWAF_CP_WAIT s (60).
-# Run by the update assistant (toutwaf-upgrade, TOUTWAF_CP_PREP_HANDOFF=1), whose own watch has its own stall / cap / rollback and whose
-# run of this installer is bounded (15 min), the installer does not wait for the end of the preparation: once the process has stayed up and
-# preparing for TOUTWAF_CP_HANDOFF_AFTER seconds (15: longer than the 10 s that a start waits for a lock) it hands over and succeeds.
 cp_wal_bytes() { stat -c %s "$DATA_DIR/toutwaf.db-wal" 2>/dev/null || echo 0; }
 fmt_bytes() { awk -v b="${1:-0}" 'BEGIN{ if (b>=1073741824) printf "%.1f GB", b/1073741824; else if (b>=1048576) printf "%.1f MB", b/1048576; else printf "%d KB", b/1024 }'; }
 now_s() { date +%s; }
-# cp_unit_info: "STATE SUB NRESTARTS MAINPID" of the unit; STATE "unknown" without systemd (staging) or when systemctl cannot say
 cp_unit_info() {
   local out a="" s="" n="" pid=""
   if [ "$HAS_SYSTEMD" = 1 ]; then
@@ -10932,8 +10257,6 @@ cp_unit_info() {
   case "$n" in ''|*[!0-9]*) n=0;; esac; case "$pid" in ''|*[!0-9]*) pid=0;; esac
   printf '%s %s %s %s' "$a" "${s:--}" "$n" "$pid"
 }
-# cp_proc_sig PID: what the process itself did (CPU ticks, bytes read and written): a start that reads a huge log moves these while nothing
-# else does. Empty when unreadable.
 cp_proc_sig() {
   local pid="$1" r="${CP_PROC_ROOT:-/proc}" io cpu
   [ "${pid:-0}" -gt 0 ] 2>/dev/null || return 0
@@ -10956,12 +10279,11 @@ wait_cp_healthy() {
       if [ "$code" = 200 ]; then return 0; fi
     fi
     now="$(now_s)"
-    # the process: alive, restarted by the supervisor, or gone
     ui="$(cp_unit_info)"; IFS=" " read -r st sub nr pid <<<"$ui"
     crashes=$((nr - nr0)); [ "$crashes" -ge 0 ] || { nr0="$nr"; crashes=0; }
     [ "$sub" != auto-restart ] || crashes=$((crashes + 1))
     if [ "$crashes" -gt "$seen_crash" ]; then
-      seen_crash="$crashes"; last="$now"; prev=""; since=0; preparing=0; bstart="$now"   # the new process proves itself again
+      seen_crash="$crashes"; last="$now"; prev=""; since=0; preparing=0; bstart="$now"
       log "toutwaf-cp stopped by itself ${crashes} time(s) in $((now - start))s (unit $st/$sub, systemd restarts it)"
     fi
     case "$st" in
@@ -10970,7 +10292,6 @@ wait_cp_healthy() {
       *) cp_wait_fail "toutwaf-cp is not running: the unit is $st/$sub after $((now - start))s"; return 1;;
     esac
     if [ "$crashes" -gt "$maxcrash" ]; then cp_wait_fail "toutwaf-cp keeps stopping: $crashes starts in $((now - start))s, the supervisor's restarts are not tolerated beyond $maxcrash"; return 1; fi
-    # does the answer say that the database is being prepared?
     phased=0
     [ "$code" != 503 ] || ! printf '%s' "$body" | grep -q '"phase"\|database_preparing' || phased=1
     wal="$(cp_wal_bytes)"
@@ -10996,7 +10317,6 @@ wait_cp_healthy() {
     sleep 1
   done
 }
-# cp_wait_fail MESSAGE: the reason the wait ended, with what systemd and the journal say (the log is what the owner sends back)
 cp_wait_fail() {
   log "$1"
   if [ "$HAS_SYSTEMD" = 1 ]; then
@@ -11005,15 +10325,7 @@ cp_wait_fail() {
   fi
   return 0
 }
-# END cp-wait
 
-# BEGIN svc-diag (extracted by tests/svc-diag-test.sh: keep the markers)
-# svc_diag UNIT: a service did not become healthy after its (re)start. Prints (to the console AND the log, which the console shows the owner) what
-# the system says: the state, `systemctl status`, the journal, and, when the unit has an ExecStartPre (the data plane runs `check-config` first: the
-# "control process" of "Job for toutwaf-dp.service failed because the control process exited with error code"), that very command run by hand as the
-# service user with the unit's environment, with its output and status (and, for check-config only, the same as root: told apart a refused
-# configuration from a permission / SELinux / sandbox problem), the exact paths with their owners, modes and SELinux contexts, and the AVC
-# denials when SELinux enforces. Everything printed goes through diag_redact (tokens, passwords, keys). Never fails, never changes anything.
 diag_redact() {
   sed -E \
     -e 's/(Bearer|Basic)[[:space:]]+[A-Za-z0-9._~+\/=-]{8,}/\1 [redacted]/Ig' \
@@ -11023,7 +10335,6 @@ diag_redact() {
 }
 diag_line() { local IFS=' '; printf '%s\n' "$*" >>"${LOG:-/dev/null}" 2>/dev/null || true; { printf '    %s\n' "$*" >&3; } 2>/dev/null || true; return 0; }
 diag_out() { local l; diag_redact | cut -c1-300 | while IFS= read -r l; do diag_line "$l"; done; return 0; }
-# diag_cmd CMD...: the command, its output (the last DIAG_TAIL lines, 60 by default) and its exit status, secrets hidden
 diag_cmd() {
   local rc=0 out IFS=' '
   printf '$ %s\n' "$*" | diag_out
@@ -11051,7 +10362,7 @@ svc_diag() {
     diag_line "ExecStartPre of the unit: $pre"
     if have runuser; then diag_cmd runuser -u "$user" -- env "${envs[@]+"${envs[@]}"}" "${argv[@]}"
     elif have sudo; then diag_cmd sudo -n -u "$user" env "${envs[@]+"${envs[@]}"}" "${argv[@]}"; fi
-    if [ "${argv[${#argv[@]} - 1]}" = check-config ]; then   # read-only: run once more as root, to tell a refused configuration from a permission / SELinux problem
+    if [ "${argv[${#argv[@]} - 1]}" = check-config ]; then
       diag_line "the same check-config as root (read-only): exit 0 here and an error above means permissions, SELinux or the unit's sandbox, not the configuration"
       diag_cmd env "${envs[@]+"${envs[@]}"}" "${argv[@]}"
     fi
@@ -11073,14 +10384,13 @@ svc_diag() {
   diag_line "$(t diag_hint "$unit")"
   return 0
 }
-# END svc-diag
 
 rollback_dp() {
-  svc_diag toutwaf-dp   # before anything is restarted: the journal and the status still say why the new version did not start
+  svc_diag toutwaf-dp
   warn "$(t w_rollback)"
   if [ -x "$BIN_DIR/toutwaf-dp.prev" ]; then
     mv -f "$BIN_DIR/toutwaf-dp.prev" "$BIN_DIR/toutwaf-dp"
-    selinux_label_bin   # before the start: a restored program without bin_t cannot be executed by systemd
+    selinux_label_bin
     systemctl restart toutwaf-dp || true
     wait_healthy && warn "rolled back to the previous version" || warn "rollback copy also unhealthy: check 'journalctl -u toutwaf-dp'"
   else
@@ -11096,9 +10406,8 @@ rollback_cp() {
   if [ -x "$BIN_DIR/toutwaf-cp.prev" ]; then
     mv -f "$BIN_DIR/toutwaf-cp.prev" "$BIN_DIR/toutwaf-cp"
     if [ -n "$DB_BACKUP_DIR" ] && [ -d "$DB_BACKUP_DIR" ]; then [ -e "$DB_BACKUP_DIR/toutwaf.db-wal" ] || rm -f "$DATA_DIR/toutwaf.db-wal" "$DATA_DIR/toutwaf.db-shm"; cp -dR --preserve=mode,timestamps --no-preserve=context,ownership "$DB_BACKUP_DIR"/. "$DATA_DIR"/ 2>/dev/null && chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR" 2>/dev/null || true; selinux_restore "$DATA_DIR"; fi
-    selinux_label_bin   # before the start: a restored program without bin_t cannot be executed by systemd
+    selinux_label_bin
     systemctl restart toutwaf-cp || true
-    # (never handed over to the update assistant here: the verdict on the restored version is this one's)
     TOUTWAF_CP_PREP_HANDOFF=0 wait_cp_healthy && warn "rolled back to the previous version" || warn "rollback copy also unhealthy: check 'journalctl -u toutwaf-cp'"
   else
     warn "no previous binary to roll back to; check 'journalctl -u toutwaf-cp'"
@@ -11106,11 +10415,6 @@ rollback_cp() {
   die "toutwaf-cp did not become healthy ($(t w_rollback))"
 }
 
-# BEGIN update-db-backup (extracted by tests/update-db-backup-test.sh: keep the markers)
-# SQLite, run by hand (no update program around): what the copy really costs. The write-ahead log is merged into the database first (by the
-# installed control plane, as the service account); if the new control plane has no migration to apply, the previous version reads the same
-# file after a rollback and no copy is made; otherwise the disk is checked BEFORE the service is stopped, the copy is checked, and a copy
-# that cannot be made stops the update (it used to go on without one).
 db_size_bytes() { local f s t=0; for f in "$@"; do [ -f "$f" ] || continue; s="$(stat -c %s "$f" 2>/dev/null || echo 0)"; t=$((t + s)); done; printf '%s' "$t"; }
 backup_sqlite_before_update() {
   local dir="$1" db="$DATA_DIR/toutwaf.db" newcp="${SRC_DIR:-}/toutwaf-cp" st applied known need free fmb sz wal
@@ -11126,9 +10430,6 @@ backup_sqlite_before_update() {
       return 0
     fi
   fi
-  # The way back after a rollback is the CONFIGURATION: a slim copy leaves out the rows of the journal of the events and of the raw logs
-  # (most of a large database: 7 of 8.4 GB on a real site) and needs the disk of what it keeps, with the service running. The installed
-  # control plane may predate --slim: the whole copy below is then made, with its disk check.
   local slimtmp="$DATA_DIR/backup/.pre-update-$$.db"
   if [ -x "$(cp_exe)" ] && command -v runuser >/dev/null 2>&1 && [ "${TOUTWAF_UPDATE_FULL_DB_COPY:-0}" != 1 ]; then
     if runuser -u "$SVC_USER" -- "$(cp_exe)" db-snapshot --db "$db" --out "$slimtmp" --slim >>"$LOG" 2>&1 && mv "$slimtmp" "$dir/db/toutwaf.db" 2>>"$LOG"; then
@@ -11141,8 +10442,6 @@ backup_sqlite_before_update() {
     info "the slim copy of the database could not be made (the installed control plane predates it?): the whole database is copied"
   fi
   sz="$(db_size_bytes "$db")"; wal="$(db_size_bytes "$db-wal")"
-  # MB: the database, what of the log can still hold pages the file does not have (the service's clean stop merges the rest; at most a tenth
-  # of the database), and a tenth more for the way the copy lands
   local sz_mb=$((sz / 1024 / 1024)) wal_mb=$((wal / 1024 / 1024)) allow
   allow=$((sz_mb / 10 + 64)); [ "$wal_mb" -ge "$allow" ] || allow="$wal_mb"
   need=$(( (sz_mb + allow) * 11 / 10 + 64 ))
@@ -11151,7 +10450,7 @@ backup_sqlite_before_update() {
   if [ -n "$fmb" ] && [ "$fmb" -lt "$need" ]; then
     die "not enough free disk space on the disk of $DATA_DIR/backup: $fmb MB free, about $need MB needed for the copy of the database before the migration (toutwaf.db $sz_mb MB, toutwaf.db-wal $wal_mb MB). Nothing was changed. Free that space, move the data directory to a larger disk, reduce the retention of events, or delete the older copies in $DATA_DIR/backup/pre-update-*/db, then try again"
   fi
-  if svc_active toutwaf-cp; then systemctl stop toutwaf-cp; fi      # consistent copy of the SQLite files (restarted below)
+  if svc_active toutwaf-cp; then systemctl stop toutwaf-cp; fi
   if ! cp -a "$DATA_DIR"/toutwaf.db* "$DATA_DIR"/master.key "$dir/db/" 2>>"$LOG"; then
     rm -rf "$dir/db"
     if [ "$HAS_SYSTEMD" = 1 ]; then systemctl start toutwaf-cp 2>/dev/null || true; fi
@@ -11160,15 +10459,10 @@ backup_sqlite_before_update() {
   DB_BACKUP_DIR="$dir/db"
 }
 
-# The update worked (every service restarted and answered): what was kept in case it went wrong is only taking disk from now on. The copy of
-# the database made before the update and the previous programs (*.prev) are deleted, and the space is said. TOUTWAF_UPDATE_KEEP_COPIES=1 keeps
-# them. (The root update helper does the same for its own snapshots, after its watch window.)
 update_confirmed_cleanup() {
   [ "$ACTION" = update ] || return 0
   [ "$DRY_RUN" = 0 ] || return 0
   [ "${TOUTWAF_UPDATE_KEEP_COPIES:-0}" != 1 ] || { info "update confirmed; the copies made before it are kept (TOUTWAF_UPDATE_KEEP_COPIES=1)"; return 0; }
-  # Started by the update assistant: only it knows that the new version is healthy (its watch runs AFTER this installer) and it deletes its own copies and
-  # the *.prev programs itself once the window is over (confirmed.go). Here the services were only started once: nothing is confirmed yet.
   [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" != 1 ] || { info "the update program confirms the update after its health window and deletes the copies made for a rollback then"; return 0; }
   local kb=0 f n
   if [ -n "$DB_BACKUP_DIR" ] && [ -d "$DB_BACKUP_DIR" ]; then
@@ -11183,7 +10477,6 @@ update_confirmed_cleanup() {
   info "update confirmed: the copy of the database and the previous programs made for a rollback were deleted ($((kb / 1024)) MB given back)"
 }
 
-# update: snapshot configuration, unit files and (for the control plane) the database before replacing anything
 backup_before_update() {
   [ "$STAGING" = 1 ] && return 0
   local ts dir; ts="$(date -u +%Y%m%dT%H%M%SZ)"; dir="$DATA_DIR/backup/pre-update-$ts"
@@ -11192,56 +10485,36 @@ backup_before_update() {
   if [ "$INST_CP" = 1 ] && want_cp; then
     mkdir -p "$dir/db"
     if [ "$(db_existing_engine)" = postgres ]; then
-      # a database server: a verified pg_dump before the migrations of the new version run (the service keeps running, MVCC gives a consistent dump)
       cp -a "$DATA_DIR"/master.key "$dir/db/" 2>/dev/null || true
       if runuser -u "$SVC_USER" -- "$(cp_exe)" db backup --config "$CONF_DIR/toutwaf-cp.yaml" --dir "$dir/db" --keep 1 >>"$LOG" 2>&1; then DB_BACKUP_DIR="$dir/db"; else warn "the database could not be dumped before the update (see the log): the migrations of the new version will run without this safety copy"; fi
     elif [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" = 1 ]; then
-      # started by toutwafctl upgrade-host: it has saved the database itself (a consistent copy in its private directory) or found that
-      # nothing is to be migrated; a second copy of a database of many gigabytes here would only fill the disk
       info "the database is looked after by the update program: no second copy here"
     else
       backup_sqlite_before_update "$dir"
     fi
   fi
   chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR/backup" 2>/dev/null || true
-  # keep the five most recent pre-update snapshots (configuration), and the copy of the database in the newest only (a copy of a database
-  # of many gigabytes for every update is what fills a disk); the leftovers of copies that were never finished go too
   rm -f "$DATA_DIR"/backup/.pre-update-*.db "$DATA_DIR"/backup/.pre-update-*.db.part 2>/dev/null || true
   ls -1d "$DATA_DIR"/backup/pre-update-* 2>/dev/null | sort | head -n -5 | while IFS= read -r old; do rm -rf "$old"; done || true
   ls -1d "$DATA_DIR"/backup/pre-update-* 2>/dev/null | sort | head -n -1 | while IFS= read -r old; do [ ! -d "$old/db" ] || rm -rf "$old/db"; done || true
   info "backup written to $dir"
   return 0
 }
-# END update-db-backup
 
-# ------------------------------------------------------------------------------------------------ database
-# BEGIN db-setup
-# The control plane stores its data in a database: PostgreSQL (recommended; the only engine for several control planes) or SQLite (one file,
-# small installations on one server). This block does EVERYTHING itself, with no SQL to type:
-#   local     installs the PostgreSQL server package of the distribution if missing, initialises the cluster, starts and enables the service,
-#             creates the database and a dedicated user (no superuser, random password, scram-sha-256), listens on the loopback only, sizes
-#             the server for this machine, schedules a daily verified pg_dump, then applies the schema and checks it
-#   existing  with an administrator connection (given once, kept in memory) creates the user and the database; with only the application
-#             connection creates or upgrades the schema; when the rights are not enough, prints the exact GRANT statements
-# Every step can be run again; a failed run undoes what it created. Passwords are never printed, never put on a command line, never logged:
-# they travel through files of mode 0600 and standard input.
 db_log() { local IFS=' '; log "db: $*"; }
 db_die() { db_undo; die "$@"; }
 db_secret_file() { printf '%s' "$(p "$CONF_DIR/db.dsn")"; }
-# the engine of an existing installation, read from its configuration (empty when it has none)
 db_existing_engine() {
   local f; f="$(p "$CONF_DIR/toutwaf-cp.yaml")"
   [ -r "$f" ] || return 0
   sed -n 's/^[[:space:]]*driver:[[:space:]]*\([a-z]*\).*/\1/p' "$f" | head -n1
 }
 
-# the machine's memory in MB (from /proc/meminfo, or TOUTWAF_TEST_MEM_MB in tests)
 db_mem_mb() {
   if [ -n "${TOUTWAF_TEST_MEM_MB:-}" ]; then printf '%s' "$TOUTWAF_TEST_MEM_MB"; return 0; fi
   awk '/^MemTotal:/ {printf "%d", $2/1024; exit}' /proc/meminfo 2>/dev/null || printf '2048'
 }
 
-# conservative server settings for this machine: the control plane may share it with the data plane
 db_tuning() {
   local mem sb ec wm mw; mem="$(db_mem_mb)"; [ -n "$mem" ] || mem=2048
   sb=$((mem * 15 / 100)); [ "$sb" -ge 128 ] || sb=128; [ "$sb" -le 1024 ] || sb=1024
@@ -11263,8 +10536,7 @@ idle_in_transaction_session_timeout = '10min'
 EOT
 }
 
-# packages of the server and of the client tools (pg_dump) per distribution family
-db_packages() {   # db_packages server|client -> package names
+db_packages() {
   case "${FAMILY:-${FAMILY_GUESS:-}}:$1" in
     debian:server) echo "postgresql";;
     debian:client) echo "postgresql-client";;
@@ -11288,15 +10560,13 @@ db_pkg_manager() {
   esac
 }
 
-# run a command as the PostgreSQL system user
 db_as_pg() { if [ "$(id -u)" = 0 ]; then runuser -u postgres -- "$@"; else "$@"; fi; }
-# shellcheck disable=SC2120  # forwards the optional arguments of psql; the callers send the SQL on the standard input
-db_psql() { db_as_pg psql -X -q -v ON_ERROR_STOP=1 -At -d postgres "$@"; }   # SQL on the standard input, never on the command line
+db_psql() { db_as_pg psql -X -q -v ON_ERROR_STOP=1 -At -d postgres "$@"; }
 
-DB_PG_GLOBS="${TOUTWAF_TEST_PG_GLOBS:-/usr/lib/postgresql/*/bin/postgres /usr/pgsql-*/bin/postgres}"   # (the variable is a test hook)
+DB_PG_GLOBS="${TOUTWAF_TEST_PG_GLOBS:-/usr/lib/postgresql/*/bin/postgres /usr/pgsql-*/bin/postgres}"
 db_server_installed() { local g; have postgres && return 0; for g in $DB_PG_GLOBS; do [ -x "$g" ] && return 0; done; return 1; }
 
-db_pg_major() {   # major version of the installed server
+db_pg_major() {
   local v; v="$( { postgres --version || ls -d /usr/lib/postgresql/*/ /usr/pgsql-*/ 2>/dev/null | tail -n1; } 2>/dev/null | grep -o '[0-9][0-9]*' | head -n1)"
   case "$v" in ""|*[!0-9]*) v="";; esac
   printf '%s' "$v"
@@ -11307,20 +10577,17 @@ db_install_server() {
   local fam="${FAMILY:-${FAMILY_GUESS:-}}" pm pk
   pk="$(db_packages server)" || db_die "$(t db_no_pkg)"
   pm="$(db_pkg_manager)"; [ -n "$pm" ] || db_die "$(t db_no_pkg)"
-  # Red Hat 8: the default stream is too old
   if [ "$pm" = dnf ] && [ "$fam" = rhel ] && [ "${OS_VER%%.*}" = 8 ]; then run dnf -y module enable postgresql:15 || true; fi
   db_log "installing $pk with $pm"
-  local -a pka; IFS=' ' read -ra pka <<<"$pk"   # the packages are blank separated whatever the IFS of the script
+  local -a pka; IFS=' ' read -ra pka <<<"$pk"
   pkg_install "$pm" "${pka[@]}" || db_die "$(t db_install_failed)"
-  # shellcheck disable=SC2034  # set when this run installed the database server package; no step reads it yet
   DB_UNDO_PKG=1
   return 0
 }
 
-# find the files of the running server (works on every distribution because the server tells where they are)
 db_cluster_init() {
   local fam="${FAMILY:-${FAMILY_GUESS:-}}"
-  local rh="${TOUTWAF_TEST_PGDATA:-/var/lib/pgsql/data}" ar="${TOUTWAF_TEST_PGDATA:-/var/lib/postgres/data}"   # (the variable is a test hook)
+  local rh="${TOUTWAF_TEST_PGDATA:-/var/lib/pgsql/data}" ar="${TOUTWAF_TEST_PGDATA:-/var/lib/postgres/data}"
   case "$fam" in
     rhel|amazon)
       if [ ! -f "$rh/PG_VERSION" ]; then
@@ -11365,7 +10632,6 @@ db_discover() {
   [ -n "$DB_SOCKDIR" ] && [ -n "$DB_CONF" ] && [ -n "$DB_HBA" ] || db_die "$(t db_start_failed)"
 }
 
-# a self-signed certificate for the loopback listener (TLS on, so that the day a replica or a tool connects it is encrypted)
 db_tls_files() {
   have openssl || return 1
   local d; d="$(p "$CONF_DIR/pg")"
@@ -11390,7 +10656,6 @@ db_configure_server() {
     DB_NEEDS_RESTART=1
   fi
   if [ -n "$inc" ] && ! grep -qF "$inc" "$DB_CONF" 2>/dev/null; then printf '\n# ToutWAF\n%s\n' "$inc" >>"$DB_CONF"; DB_NEEDS_RESTART=1; fi
-  # pg_hba.conf: the user of the control plane authenticates with scram-sha-256 on the socket and on the loopback, ahead of any other rule
   if ! grep -q '^# BEGIN toutwaf' "$DB_HBA" 2>/dev/null; then
     local tmp; tmp="$(mktemp)"
     {
@@ -11419,8 +10684,7 @@ db_random_password() {
   printf '%s' "$pw"
 }
 
-# DSN of the application user for a unix socket / host
-db_make_dsn() {   # host port user password database tls ca
+db_make_dsn() {
   local host="$1" port="$2" user="$3" pw="$4" name="$5" tls="$6" ca="$7" enc q=""
   enc="$(printf '%s' "$pw" | od -An -tx1 | tr -d ' \n' | sed 's/\(..\)/%\1/g')"
   [ -z "$tls" ] || q="sslmode=$tls"
@@ -11431,7 +10695,6 @@ db_make_dsn() {   # host port user password database tls ca
   esac
 }
 
-# write the DSN secret file: mode 0600, owned by the service user, atomically
 db_write_secret() {
   local f; f="$(db_secret_file)"
   ( umask 077; printf '%s\n' "$1" >"$f.new" ) || db_die "cannot write $f"
@@ -11441,7 +10704,6 @@ db_write_secret() {
   DB_SECRET_WRITTEN=1
 }
 
-# local installation: package, cluster, service, configuration, user and database (psql as the postgres user), secret file
 db_setup_local() {
   local f pw exists_role exists_db
   f="$(db_secret_file)"
@@ -11460,11 +10722,9 @@ db_setup_local() {
     return 0
   fi
   if [ -n "$exists_role" ] || [ -n "$exists_db" ]; then
-    # something of the same name that we do not own (no secret file): never take it over, never reset a password we did not set
     db_die "$(t db_exists "$DB_USER" "$DB_NAME")"
   fi
   pw="$(db_random_password)"
-  # the password goes to psql on the standard input only
   if ! printf "CREATE ROLE \"%s\" LOGIN PASSWORD '%s' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;\n" "$DB_USER" "$pw" | db_psql >/dev/null; then db_die "$(t db_create_failed)"; fi
   DB_UNDO_ROLE=1
   if ! printf 'CREATE DATABASE "%s" OWNER "%s" ENCODING '"'UTF8'"' TEMPLATE template0;\nREVOKE ALL ON DATABASE "%s" FROM PUBLIC;\nGRANT CONNECT, TEMPORARY ON DATABASE "%s" TO "%s";\nGRANT pg_monitor TO "%s";\n' \
@@ -11477,7 +10737,6 @@ db_setup_local() {
   return 0
 }
 
-# an existing server: an administrator connection creates the user and the database; the application connection alone creates the schema
 db_setup_existing() {
   local cp; cp="$(cp_exe)"; local f; f="$(db_secret_file)"
   if [ -n "$DB_DSN_FILE" ]; then
@@ -11487,8 +10746,6 @@ db_setup_existing() {
     db_write_secret "$DB_DSN"
   fi
   if [ -s "$f" ] && [ -z "$DB_DSN$DB_DSN_FILE" ] && [ "$DB_SECRET_WRITTEN" = 0 ]; then
-    # a previous run left the connection of the application user: the user and the database exist, nothing to create and no administrator
-    # connection needed; the schema is brought up to date below
     db_log "the connection file is already in place: nothing to create"
     DB_RESULT="kept"; return 0
   fi
@@ -11509,7 +10766,6 @@ db_setup_existing() {
     [ "$rc" = 0 ] || db_die "$(t db_create_failed)"
     if [ -n "$out" ]; then db_write_secret "$out"; DB_RESULT="created"; else DB_RESULT="kept"; fi
   else
-    # only the application connection: the database and the user must exist
     if [ -z "$DB_DSN$DB_DSN_FILE" ]; then
       if [ -n "$DB_HOST" ] && [ -n "$DB_PASSWORD_FILE" ]; then
         db_write_secret "$(db_make_dsn "$DB_HOST" "${DB_PORT:-5432}" "$DB_USER" "$(tr -d '\r\n' <"$DB_PASSWORD_FILE")" "$DB_NAME" "${DB_TLS_MODE:-prefer}" "$DB_CA")"
@@ -11520,18 +10776,16 @@ db_setup_existing() {
   return 0
 }
 
-db_say() { local IFS=' '; [ "$QUIET" = 1 ] || printf '%s\n' "$*" >&3 2>/dev/null || true; }   # to the terminal even from inside a step (whose output goes to the log)
+db_say() { local IFS=' '; [ "$QUIET" = 1 ] || printf '%s\n' "$*" >&3 2>/dev/null || true; }
 db_print_grants() {
   db_say ""
   "$(cp_exe)" db grants --database "$DB_NAME" --user "$DB_USER" 2>/dev/null | while IFS= read -r l; do db_say "    $l"; done
   db_say ""
 }
 
-# the schema, the check and the summary
 db_apply_schema() {
   local cp rc out; cp="$(cp_exe)"
   [ -x "$cp" ] || { warn "toutwaf-cp is not installed yet: the schema is applied at the first start"; return 0; }
-  # run as the service user: this is exactly how the service will connect
   if [ "$STAGING" = 0 ] && [ "$(id -u)" = 0 ]; then
     out="$(runuser -u "$SVC_USER" -- "$cp" db init --dsn-file "$(db_secret_file)" ${DB_TLS_MODE:+--tls-mode "$DB_TLS_MODE"} ${DB_CA:+--ca-file "$DB_CA"} 2>&1)" && rc=0 || rc=$?
   else
@@ -11544,7 +10798,6 @@ db_apply_schema() {
   return 0
 }
 
-# the daily dump: a systemd timer that runs `toutwaf-cp db backup` as the service user (verified, rotated, status for the console)
 db_backup_units() {
   [ "$DB_BACKUP_TIMER" = 1 ] && [ "$HAS_SYSTEMD" = 1 ] || return 0
   local sd; sd="$(p /etc/systemd/system)"; mkdir -p "$sd"
@@ -11591,7 +10844,6 @@ EOT
   DB_BACKUP_SCHEDULED=1
 }
 
-# the control plane starts after a local PostgreSQL (a drop-in: the unit file itself is left alone)
 db_unit_dropin() {
   [ "$HAS_SYSTEMD" = 1 ] || return 0
   [ "$DB_SERVER_LOCAL" = 1 ] || return 0
@@ -11599,7 +10851,6 @@ db_unit_dropin() {
   printf '[Unit]\nAfter=postgresql.service\nWants=postgresql.service\n' >"$d/database.conf"
 }
 
-# undo what this run created, when a later step fails
 db_undo() {
   [ "${DB_UNDO_DB:-0}" = 1 ] && printf 'DROP DATABASE IF EXISTS "%s";\n' "$DB_NAME" | db_psql >/dev/null 2>&1
   [ "${DB_UNDO_ROLE:-0}" = 1 ] && printf 'DROP ROLE IF EXISTS "%s";\n' "$DB_USER" | db_psql >/dev/null 2>&1
@@ -11607,12 +10858,10 @@ db_undo() {
   return 0
 }
 
-# the whole database phase of an installation
 phase_database() {
   [ "$DRY_RUN" = 1 ] && return 0
   local existing; existing="$(db_existing_engine)"
   if [ -n "$existing" ]; then
-    # an installation that already has a configuration keeps its database exactly as it is
     DB_ENGINE="$existing"; DB_RESULT="unchanged"
     if [ "$existing" = postgres ] && [ -s "$(db_secret_file)" ]; then DB_SERVER_LOCAL="$(db_unit_dropin_present && echo 1 || echo 0)"; fi
     return 0
@@ -11628,7 +10877,6 @@ phase_database() {
 }
 db_unit_dropin_present() { [ -f "$(p /etc/systemd/system/toutwaf-cp.service.d/database.conf)" ]; }
 
-# the database section of toutwaf-cp.yaml
 db_yaml() {
   if [ "$DB_ENGINE" = postgres ]; then
     printf 'database:\n  driver: postgres\n  dsn_file: %s\n' "$CONF_DIR/db.dsn"
@@ -11639,7 +10887,6 @@ db_yaml() {
   fi
 }
 
-# the plain summary, shown at the end of the database step (no secret in it)
 db_summary() {
   case "$DB_ENGINE:$DB_RESULT" in
     *:unchanged|*:"") ;;
@@ -11654,10 +10901,8 @@ db_summary() {
   esac
 }
 
-# the questions of the interactive mode
 db_ask() {
   local c sub ok an ap enc
-  # shellcheck disable=SC2034  # set when the person was asked; no step reads it yet
   DB_ASKED=1
   say ""; say "  $(paint "$B" "$(t db_choose)")"
   say "    1) $(t db_opt_pg)"
@@ -11689,10 +10934,6 @@ db_ask() {
   return 0
 }
 
-# `toutwaf-install --db-prepare --db-install-local`: prepare a PostgreSQL server for an installation that already runs on SQLite (the console assistant
-# "Switch to PostgreSQL" asks for it through the root helper). Installs the package if missing, initialises and secures the server (loopback only), creates the
-# role and the database with a random password, writes the connection file and applies the schema. It does NOT touch the configuration of the control plane
-# and moves no data: the assistant of the console does that, with a backup, a verification and a roll-back.
 cmd_db_prepare() {
   DB_LOCAL=1
   detect_installed
@@ -11704,15 +10945,10 @@ cmd_db_prepare() {
   db_unit_dropin
   printf 'TW_DB_PREPARE=ok\nDSN_FILE=%s\nRESULT=%s\n' "$(db_secret_file)" "$DB_RESULT"
 }
-# END db-setup
 
-# ------------------------------------------------------------------------------------------------ install / update flow
 CHANGED=0; OLD_DP=""; UPDATE_NOOP=0; PANEL_RAN=0
-# a new attempt after a correction (autofix): the programs the earlier attempt replaced are still to be started (see af_reexec)
 if [ "${AF_TRY:-0}" -gt 0 ] && [ "${TOUTWAF_AUTOFIX_CHANGED:-0}" = 1 ]; then CHANGED=1; fi
 phase_account() { create_user; make_dirs; }
-# The control plane serves the host agent builds to the servers of the cluster: the Linux ones ship in every archive (agent-dist/) and are kept next to the control
-# plane data, replaced at every update. The ones for Windows, and the antivirus programs, come with the extras of the release (install_extras).
 install_agent_dist() {
   local d="" src f own grp
   for src in "$(dirname "$SRC_DIR")/agent-dist" "$SRC_DIR/agent-dist"; do
@@ -11727,35 +10963,25 @@ install_agent_dist() {
   done
   info "host agent builds installed in $DATA_DIR/agent-dist"
 }
-# ---- the ToutWAF agent of a WAF node -------------------------------------------------------------------------------------------------------
-# Every WAF node that reports to a console gets the ToutWAF agent of its machine (owner decision, 0.7.4): the agent is what serves the DNS role
-# when the console gives it to the node (DNS > Servers), and what runs the system updates and the audits. Nothing is typed: the node asks its
-# console for a one-time enrolment token with its own node token (POST /dp/v1/node/agent-enroll), over the connection it already verifies (the
-# certificate or the pin of toutwaf-dp.yaml), downloads the agent from the console like the installer of a node on a VPN does, checks its
-# SHA-256, and runs `toutwaf-agent install`. It runs at an installation AND at an update (so a node installed before 0.7.4 gets it when the
-# console updates it), does nothing when the agent is there, and NEVER fails the installation: every refusal is a line that says why.
-# What it does not do: open a port, give a role (the DNS role stays an action of the console), agree to signed actions (remote_actions stays off).
 agent_refused() { [ "$NO_AGENT" = 1 ] || { [ "$WITH_AGENT" = 0 ] && [ "$(conf_get NO_AGENT)" = 1 ]; }; }
-# dp_cp_get KEY: a scalar of the control_plane block of toutwaf-dp.yaml (url, token, ca_file)
 dp_cp_get() {
   awk -v k="$1" '/^control_plane:/{c=1;next} c&&/^[^ \t#]/{c=0} c{line=$0; sub(/[ \t]+#.*$/,"",line); if (match(line,"^[ \t]+" k ":[ \t]*")) {v=substr(line,RSTART+RLENGTH); gsub(/^["\047]|["\047]$/,"",v); print v; exit}}' "$(p "$CONF_DIR/toutwaf-dp.yaml")" 2>/dev/null || true
 }
-# dp_cp_pins: the pins of the console's public key (control_plane.pin), joined the way curl reads them
 dp_cp_pins() {
   awk '/^control_plane:/{c=1;next} c&&/^[^ \t#]/{c=0} c' "$(p "$CONF_DIR/toutwaf-dp.yaml")" 2>/dev/null | grep -o 'sha256//[A-Za-z0-9+/=]*' | paste -sd';' - 2>/dev/null || true
 }
 node_agent_step() {
   want_dp || return 0
   [ "$DRY_RUN" = 0 ] || return 0
-  if want_cp || [ -x "$(p "$BIN_DIR/toutwaf-cp")" ]; then return 0; fi   # the machine of the console: the console is a DNS server by itself
+  if want_cp || [ -x "$(p "$BIN_DIR/toutwaf-cp")" ]; then return 0; fi
   local url; url="$(dp_cp_get url)"
-  [ -n "$url" ] || return 0                                              # a node without a console (policy file): nothing to enrol with
+  [ -n "$url" ] || return 0
   case "$url" in https://*) ;; *) return 0;; esac
   if [[ "$url" =~ ^https://(127\.0\.0\.1|localhost|\[::1\])([:/]|$) ]]; then return 0; fi
-  [ ! -f "$(p "$DATA_DIR/cloudlink/link.json")" ] || return 0            # ToutWAF Cloud: the hosted console does not enrol agents this way
+  [ ! -f "$(p "$DATA_DIR/cloudlink/link.json")" ] || return 0
   if agent_refused; then info "the ToutWAF agent is not installed on this node (--no-agent): it cannot take the DNS role until you run install.sh --update --agent"; return 0; fi
   if [ -x "$(p /usr/local/sbin/toutwaf-agent)" ] && [ -s "$(p /etc/toutwaf-agent/agent.json)" ]; then info "the ToutWAF agent is already installed on this machine: left as it is"; return 0; fi
-  if [ "$STAGING" = 1 ] && [ "${TOUTWAF_AGENT_STAGING:-0}" != 1 ]; then return 0; fi   # a staged tree is not a machine to enrol (the tests ask for it)
+  if [ "$STAGING" = 1 ] && [ "${TOUTWAF_AGENT_STAGING:-0}" != 1 ]; then return 0; fi
   if [ "$STAGING" = 0 ] && [ "$HAS_SYSTEMD" = 0 ]; then warn "the ToutWAF agent was not installed: its service needs systemd (the node works; it cannot take the DNS role)"; return 0; fi
   progress "ToutWAF agent of this node"
   local why=""
@@ -11767,24 +10993,20 @@ node_agent_step() {
   fi
   return 0
 }
-# node_agent_install URL: prints the name the agent was enrolled under (status 0), or the reason nothing was installed (status 1). Leaves nothing behind on a failure.
 node_agent_install() {
   local url="${1%/}" tokf tok="" ca pins w code etok name want got bin had=0 i=0 file tls=() agtls=() k
   for k in curl sha256sum awk; do have "$k" || { printf '%s is not installed' "$k"; return 1; }; done
   tokf="$(p "$DATA_DIR/node-token")"
-  # a new node enrols at its first start: its token appears a moment after the service is started
   while [ ! -s "$tokf" ] && [ "$STAGING" = 0 ] && [ "$NO_START" = 0 ] && [ "$i" -lt "${TOUTWAF_AGENT_WAIT:-45}" ]; do sleep 1; i=$((i + 1)); done
   if [ -s "$tokf" ]; then tok="$(sed -n 's/.*"node_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$tokf" | head -n1)"; fi
   [ -n "$tok" ] || tok="$(dp_cp_get token)"
   [[ "$tok" =~ ^[A-Za-z0-9_.-]{16,200}$ ]] || { printf 'the node has not enrolled with its console yet (no node token in %s)' "$DATA_DIR/node-token"; return 1; }
-  # the console is verified the way the node verifies it: by the pinned key, else by the certificate file, else by the system trust store
   ca="$(dp_cp_get ca_file)"; [ -n "$ca" ] || { [ ! -r "$(p "$DATA_DIR/cp-ca.pem")" ] || ca="$DATA_DIR/cp-ca.pem"; }
   pins="$(dp_cp_pins)"
   if [ -n "$pins" ]; then tls=(--insecure --pinnedpubkey "$pins"); agtls=(--pin "${pins%%;*}")
   elif [ -n "$ca" ]; then
     [ -r "$(p "$ca")" ] || { printf 'the certificate of the console (%s) cannot be read' "$ca"; return 1; }
     tls=(--cacert "$(p "$ca")"); agtls=(--ca "$(p "$ca")")
-    # a console reached by an address its certificate does not name is verified by its key (what the node itself does with ca_file)
     if have openssl && k="$(openssl x509 -in "$(p "$ca")" -noout -pubkey 2>/dev/null | openssl pkey -pubin -outform DER 2>/dev/null | openssl dgst -sha256 -binary 2>/dev/null | base64 2>/dev/null)" && [ -n "$k" ]; then
       tls=(--insecure --pinnedpubkey "sha256//$k")
     fi
@@ -11822,15 +11044,10 @@ node_agent_install() {
   fi
   log "agent install: $(cat "$w/out" 2>/dev/null)"
   rm -rf "$w"
-  # remembered for the uninstall: this installer put the agent there, it takes it away with the node
   printf 'installed by install.sh with the node (name %s)\n' "$name" >"$(p "$CONF_DIR/agent-by-installer")" 2>/dev/null || true
   printf '%s' "$name"
   return 0
 }
-# ---- ToutWAF Cloud (--cloud-url): the node connects OUTBOUND to the hosted control plane through toutwaf-cloudlink --------------------------
-# The link enrols the node (its key pair is made here, only the public key leaves), keeps one HTTPS connection to the account, and gives the data plane a
-# control-plane address on the loopback interface (http://127.0.0.1:$CLOUDLINK_PORT). The data plane keeps filtering with its last policy if the cloud is
-# unreachable. Nothing listens for the platform.
 cloud_prepare() {
   case "$CLOUD_URL" in https://*) ;; *) die "$(t cloud_https)";; esac
   CLOUD_URL="${CLOUD_URL%/}"
@@ -11843,7 +11060,6 @@ cloud_prepare() {
   if [ -n "$CLOUD_CA" ]; then
     case "$CLOUD_CA" in http://*|https://*) die "$(t cloud_ca_local)";; *) [ -f "$CLOUD_CA" ] || die "--cloud-ca: file not found: $CLOUD_CA";; esac
   fi
-  # the data plane talks to the link, not to the internet: the enrolment token is consumed by the link, never written in the data plane's file
   CP_URL="http://127.0.0.1:$CLOUDLINK_PORT"
   CLOUD_ENROL_TOKEN="$ENROLL_TOKEN"; ENROLL_TOKEN=""
 }
@@ -11853,9 +11069,8 @@ cloud_link_args() {
   [ -z "$CLOUD_CA" ] || a="$a --ca $CONF_DIR/certs/cloud-ca.pem"
   printf '%s' "$a"
 }
-# enrol the node with the account (once; a link that is already enrolled is left alone) and hand its local secret to the data plane
 cloud_link_enrol() {
-  local IFS=$' \t\n'   # the pins are split on blanks whatever the IFS of the caller
+  local IFS=$' \t\n'
   [ -n "$CLOUD_URL" ] || return 0
   [ "$DRY_RUN" = 1 ] && return 0
   local dir; dir="$(p "$DATA_DIR/cloudlink")"
@@ -11886,7 +11101,6 @@ cloud_link_unit() {
   [ "$DRY_RUN" = 1 ] && return 0
   local sd envf; sd="$(p /etc/systemd/system)"; mkdir -p "$sd"
   envf="$(p "$CONF_DIR/cloudlink.env")"
-  # the proxy of the machine is the one of the link: the values present at installation are kept in a file the administrator can edit
   if [ ! -e "$envf" ]; then
     { echo "# environment of toutwaf-cloudlink (systemctl restart toutwaf-cloudlink after a change)"
       echo "# HTTPS_PROXY=http://proxy.example.com:3128"
@@ -11903,7 +11117,6 @@ Documentation=https://github.com/$REPO
 After=network-online.target
 Wants=network-online.target
 Before=toutwaf-dp.service
-# A crash loop must never end the service for good: without this systemd gives up after 5 starts in 10 s (start-limit-hit) and the unit stays stopped.
 StartLimitIntervalSec=0
 
 [Service]
@@ -11915,7 +11128,6 @@ ExecStart=$BIN_DIR/toutwaf-cloudlink run --dir $DATA_DIR/cloudlink --listen 127.
 Restart=always
 RestartSec=2s
 LimitNOFILE=65536
-# --- sandboxing: it needs the network (outbound only) and its own directory, nothing else -----------------------------------
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectSystem=strict
@@ -11941,7 +11153,6 @@ ReadOnlyPaths=$CONF_DIR
 [Install]
 WantedBy=multi-user.target
 EOF
-  # the data plane starts after the link (it asks it for its policy)
   if [ -e "$sd/toutwaf-dp.service" ] && ! grep -q 'toutwaf-cloudlink' "$sd/toutwaf-dp.service"; then
     sed -i 's/^After=network-online.target/After=network-online.target toutwaf-cloudlink.service/' "$sd/toutwaf-dp.service"
   fi
@@ -11960,13 +11171,11 @@ phase_binaries() {
     if install_binary toutwafctl; then CHANGED=1; fi
     keep_installer_copy
     install_agent_dist
-    install_extras         # the Windows agents and the antivirus programs (obtain_extras unpacked them; nothing when there are none)
+    install_extras
   fi
   link_cli
   return 0
 }
-# The installer stays on the machine (toutwaf-install): the console's "Switch to PostgreSQL" assistant asks the root helper (toutwaf-jobs, verb
-# pg_install_local) to run `toutwaf-install --db-prepare --db-install-local`, the same code that installs PostgreSQL during an installation.
 keep_installer_copy() {
   [ "$DRY_RUN" = 0 ] || return 0
   [ -f "$0" ] && head -c 2 "$0" 2>/dev/null | grep -q '#!' || return 0
@@ -11977,9 +11186,7 @@ phase_units() { write_units; cloud_link_unit; tune_sysctl; set_caps; return 0; }
 prepare_panel() { prepare_panel_run; }
 
 start_services() {
-  # the update helper serves the console Updates page (cp) and update_engine (dp); the firewall helper serves Settings > Firewall (cp)
   if want_dp || want_cp; then systemctl enable --now toutwaf-upgrade.path >/dev/null 2>&1 || warn "could not enable toutwaf-upgrade.path"; fi
-  # enabled, never started now: this installer may be running under the update helper, whose journal is still open
   if want_dp || want_cp; then systemctl enable toutwaf-upgrade-guard.service >/dev/null 2>&1 || warn "could not enable toutwaf-upgrade-guard.service"; fi
   if want_dp; then systemctl enable --now toutwaf-relay.path >/dev/null 2>&1 || warn "could not enable toutwaf-relay.path"; fi
   if want_cp; then systemctl enable --now toutwaf-firewall.path >/dev/null 2>&1 || warn "could not enable toutwaf-firewall.path"; fi
@@ -11991,7 +11198,7 @@ start_services() {
   if want_cp || want_dp; then systemctl enable --now toutwaf-sysupdate.path >/dev/null 2>&1 || warn "could not enable toutwaf-sysupdate.path"; fi
   if want_cp; then
     systemctl enable toutwaf-cp >/dev/null 2>&1 || true
-    if svc_active toutwaf-cp && [ "$CHANGED" = 0 ] && ! svc_stale toutwaf-cp "$(p "$BIN_DIR/toutwaf-cp")"; then :; else
+    if svc_active toutwaf-cp && [ "$CHANGED" = 0 ] && [ "${CP_UNIT_CHANGED:-0}" = 0 ] && ! svc_stale toutwaf-cp "$(p "$BIN_DIR/toutwaf-cp")"; then :; else
       log "(Re)starting toutwaf-cp"
       systemctl restart toutwaf-cp >>"$LOG" 2>&1 || true
       if ! wait_cp_healthy && ! autofix_unhealthy toutwaf-cp wait_cp_healthy noslow; then
@@ -12010,7 +11217,7 @@ start_services() {
     if svc_active toutwaf-dp && [ "$CHANGED" = 0 ] && [ "$DP_CFG_CHANGED" = 0 ] && ! svc_stale toutwaf-dp "$(p "$BIN_DIR/toutwaf-dp")"; then log "data plane unchanged; reloading configuration"; systemctl reload toutwaf-dp || true
     else
       log "(Re)starting toutwaf-dp"
-      systemctl restart toutwaf-dp >>"$LOG" 2>&1 || autofix_service toutwaf-dp wait_healthy || rollback_dp   # (autofix block: corrects the known causes before the rollback)
+      systemctl restart toutwaf-dp >>"$LOG" 2>&1 || autofix_service toutwaf-dp wait_healthy || rollback_dp
       wait_healthy || autofix_unhealthy toutwaf-dp wait_healthy || rollback_dp
     fi
   fi
@@ -12018,11 +11225,6 @@ start_services() {
   return 0
 }
 
-# An update that finds the same programs (UPDATE_NOOP) still writes the units and the root helpers again: they are written by THIS installer, not
-# carried by the archive, so an installation made by an older build of the same version kept stale ones (a stale or missing toutwaf-jobs unit made
-# the "Switch to PostgreSQL" job time out). The programs are not touched and a running service is not restarted for it; a path unit whose file
-# changed is restarted (systemd re-reads a service at its next start, but a running path unit keeps its old paths), and the path units that were
-# not enabled are enabled, as the full flow does.
 noop_refresh() {
   [ "$ACTION" = update ] && [ "$DRY_RUN" = 0 ] || return 0
   local sd before after u
@@ -12030,8 +11232,12 @@ noop_refresh() {
   before="$( (cd "$sd" 2>/dev/null && sha256sum toutwaf-*.path 2>/dev/null) || true)"
   step "$(t s_user)" phase_account
   load_existing_ports
+  local caps_before=0; if dns_unit_has_caps; then caps_before=1; fi
   step "$(t s_units)" phase_units
+  local caps_after=0; if dns_unit_has_caps; then caps_after=1; fi
+  if [ "$caps_before" != "$caps_after" ]; then CP_UNIT_CHANGED=1; fi
   if [ "$STAGING" = 0 ]; then step "$(t s_selinux)" setup_selinux; fi
+  if [ "$STAGING" = 0 ] && want_cp && [ -n "$DNS_SERVER" ]; then step "$(t s_dns)" setup_dns_server; fi
   if [ "$HAS_SYSTEMD" = 1 ]; then
     run systemctl daemon-reload
     after="$( (cd "$sd" 2>/dev/null && sha256sum toutwaf-*.path 2>/dev/null) || true)"
@@ -12039,7 +11245,7 @@ noop_refresh() {
       [ -n "$u" ] || continue
       if ! grep -qxF -- "$u" <<<"$before"; then
         u="${u#*  }"
-        [ "$u" = toutwaf-upgrade.path ] && continue   # the update helper may be the one running this installer: its watch is re-read at the next boot or restart
+        [ "$u" = toutwaf-upgrade.path ] && continue
         run systemctl restart "$u" || warn "could not restart $u"
       fi
     done <<<"$after"
@@ -12049,7 +11255,6 @@ noop_refresh() {
   return 0
 }
 
-# update_verdict VERSION BUILD: the rule applied to every installed component that this run touches; "same" only when each one is
 update_verdict() {
   local b v bb st res=same
   for b in toutwaf-dp toutwaf-cp; do
@@ -12061,14 +11266,13 @@ update_verdict() {
   done
   printf '%s' "$res"
 }
-# what is installed, as one label (the data plane when there is one, else the control plane)
 installed_identity_label() {
   if [ "$INST_DP" = 1 ] && want_dp; then installed_label "$(p "$BIN_DIR/toutwaf-dp")"; else installed_label "$(p "$BIN_DIR/toutwaf-cp")"; fi
 }
 
 do_install_flow() {
   step "$(t s_prereq)" install_pkgs
-  if [ "$DRY_RUN" = 1 ]; then   # the prerequisites were only listed, not installed: what needs them cannot be shown
+  if [ "$DRY_RUN" = 1 ]; then
     local _tool
     for _tool in curl tar gzip awk sha256sum; do
       if ! have "$_tool"; then say "  $BUL (dry-run) $_tool is not installed yet: download, verification and the steps after it are skipped"; return 0; fi
@@ -12077,12 +11281,10 @@ do_install_flow() {
   SRC_DIR=""
   RESOLVED_VERSION="${TARBALL:+local}"
   NEW_BUILD=""
-  if [ "$VIA_REPO" = 1 ] && [ -z "$TARBALL" ] && [ -z "$BASE_URL" ]; then via_repo_try || true; fi   # sets BASE_URL to the staged package on success
+  if [ "$VIA_REPO" = 1 ] && [ -z "$TARBALL" ] && [ -z "$BASE_URL" ]; then via_repo_try || true; fi
   if [ -z "$TARBALL" ]; then resolve_release; fi
   if [ -n "$CH_JSON" ] && [ "$RESOLVED_VERSION" = "$CH_VERSION" ]; then NEW_BUILD="$CH_BUILD"; fi
   if [ "$ACTION" = update ] && [ -z "$TARBALL" ] && [ "$FORCE" = 0 ]; then
-    # THE rule, before anything is downloaded: same version AND same build as the channel's = nothing to do. (A channel that does not state its
-    # build cannot tell: the archive is downloaded and its files are compared, as before.)
     local ust; ust="$(update_verdict "$RESOLVED_VERSION" "$NEW_BUILD")"
     case "$ust" in
       same) if [ -n "$NEW_BUILD" ] && [ "$CHANGED" = 0 ]; then say "  $(paint "$GRN" "$OKM") $(t up_to_date "$(ver_short "$RESOLVED_VERSION" "$NEW_BUILD")")"; UPDATE_NOOP=1; noop_refresh; extras_maintain "$RESOLVED_VERSION" "$NEW_BUILD"; return 0; fi;;
@@ -12091,7 +11293,7 @@ do_install_flow() {
   fi
   step "$(t s_fetch "${RESOLVED_VERSION:-?}" "$ARCH")" obtain_binaries
   [ -z "$ARCHIVE_BUILD" ] || NEW_BUILD="$ARCHIVE_BUILD"
-  if want_cp && [ "$NO_EXTRAS" = 0 ]; then step "$(t "$(extras_key s_extras)")" obtain_extras; fi   # downloaded and checked now, installed with the programs (never fatal)
+  if want_cp && [ "$NO_EXTRAS" = 0 ]; then step "$(t "$(extras_key s_extras)")" obtain_extras; fi
   if [ "$ACTION" = update ]; then
     local cur="" curb="" same=1 b
     if want_dp && [ "$INST_DP" = 1 ]; then cur="$(installed_version "$(p "$BIN_DIR/toutwaf-dp")")"; curb="$(inst_build "$(p "$BIN_DIR/toutwaf-dp")" "$cur")"; fi
@@ -12101,14 +11303,13 @@ do_install_flow() {
       same_file "$SRC_DIR/$b" "$(p "$BIN_DIR/$b")" || same=0
     done
     if [ -n "$cur" ] && [ "$RESOLVED_VERSION" != local ] && [ "$RESOLVED_VERSION" != source ] && semver_lt "$RESOLVED_VERSION" "$cur" && [ "$FORCE" = 0 ]; then die "$(t e_downgrade "$RESOLVED_VERSION" "$CHANNEL" "$cur")"; fi
-    if [ "$same" = 1 ] && [ "$FORCE" = 0 ] && [ "$CHANGED" = 0 ]; then   # (CHANGED=1: an earlier attempt of this run replaced them: not "nothing to do", they were never started)
+    if [ "$same" = 1 ] && [ "$FORCE" = 0 ] && [ "$CHANGED" = 0 ]; then
       say "  $(paint "$GRN" "$OKM") $(t up_to_date "$(ver_short "${cur:-${ARCHIVE_VERSION:-$RESOLVED_VERSION}}" "${curb:-$NEW_BUILD}")")"; UPDATE_NOOP=1; noop_refresh
-      # the files are the archive's: whatever the binaries cannot say of themselves, the archive does
       record_installed "${cur:-${ARCHIVE_VERSION:-$RESOLVED_VERSION}}" "${curb:-$NEW_BUILD}"
-      if [ -n "$EXTRAS_DIR" ]; then install_extras; extras_report; else extras_maintain "${ARCHIVE_VERSION:-$RESOLVED_VERSION}" "${ARCHIVE_BUILD:-$NEW_BUILD}"; fi   # same programs: the extras alone may be missing
+      if [ -n "$EXTRAS_DIR" ]; then install_extras; extras_report; else extras_maintain "${ARCHIVE_VERSION:-$RESOLVED_VERSION}" "${ARCHIVE_BUILD:-$NEW_BUILD}"; fi
       return 0
     fi
-    if [ "$CHANGED" = 0 ]; then step "$(t s_backup)" backup_before_update; fi   # (not again: the copy of the first attempt is the one that goes back)
+    if [ "$CHANGED" = 0 ]; then step "$(t s_backup)" backup_before_update; fi
   fi
   step "$(t s_user)" phase_account
   write_installer_conf
@@ -12138,7 +11339,6 @@ do_install_flow() {
   record_installed_now
   return 0
 }
-# the new binaries are in service: remember their version and build (the binary's own when it names one, else what the archive / channel says)
 record_installed_now() {
   local bin="" v b
   if want_cp && [ -x "$(p "$BIN_DIR/toutwaf-cp")" ]; then bin="$(p "$BIN_DIR/toutwaf-cp")"; elif want_dp && [ -x "$(p "$BIN_DIR/toutwaf-dp")" ]; then bin="$(p "$BIN_DIR/toutwaf-dp")"; fi
@@ -12150,7 +11350,6 @@ record_installed_now() {
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ interactive configuration
 configure_interactively() {
   local fw fwm boot go su
   box_top "$(t cfg_title)"; box_bottom
@@ -12218,20 +11417,18 @@ menu() {
   done
 }
 
-# One clear paragraph about telemetry: what is shared by default, what never is, and how to switch it off. Printed once, at the start of an installation.
 telemetry_notice() {
   [ "$QUIET" = 0 ] || return 0
   if [ "$NO_TELEMETRY" = 1 ]; then say "  $BUL $(t tele_off)"; else say "  $BUL $(t tele_on)"; fi
   return 0
 }
 
-# ------------------------------------------------------------------------------------------------ main
 decide_channel
 if [ -z "$ACTION" ]; then
   if [ "$NARGS" -eq 0 ] && interactive; then menu; else ACTION=install; fi
 fi
 
-if [ "$RESTORE" = 1 ]; then   # a restore on a new machine: everything is checked now, before anything is changed, and nothing is ever asked
+if [ "$RESTORE" = 1 ]; then
   case "$ACTION" in install) ;; *) echo "error: --restore is an option of --install (a new, empty machine)" >&2; exit 2;; esac
   case "$COMPONENT" in dp) echo "error: --restore needs the control plane (--component cp or all)" >&2; exit 2;; esac
   BACKUP_CLIENT=1; ASSUME_YES=1
@@ -12241,13 +11438,13 @@ case "$ACTION" in
   checkenv) detect_installed; if [ "$INST_CP" = 1 ] || [ "$INST_DP" = 1 ]; then load_existing_ports; fi; rc=0; env_run_check || rc=$?; exit "$rc";;
   checkprereq) rc=0; prereq_run_check || rc=$?; exit "$rc";;
   verifyself) rc=0; cmd_verify_self || rc=$?; exit "$rc";;
-  status) persist_log; rc=0; cmd_status || rc=$?; exit "$rc";;      # (a plain call would fire the ERR trap on a non-zero status)
+  status) persist_log; rc=0; cmd_status || rc=$?; exit "$rc";;
   links) persist_log; rc=0; cmd_links || rc=$?; exit "$rc";;
   extras) persist_log; rc=0; cmd_extras || rc=$?; exit "$rc";;
   uninstall) persist_log; cmd_uninstall; exit 0;;
   dbprepare) persist_log; rc=0; cmd_db_prepare || rc=$?; exit "$rc";;
 esac
-compat_gate          # unsupported system: stops here (exit 3) before anything is changed
+compat_gate
 persist_log
 
 detect_installed
@@ -12256,7 +11453,7 @@ if [ "$RESTORE" = 1 ] && [ "$INST_CP" = 1 ] && [ "$RESTORE_FORCE" = 0 ]; then
 fi
 if [ "$ACTION" = update ]; then
   [ "$INST_DP$INST_CP" != 00 ] || die "$(t not_installed)"
-  component_from_installed          # an update refreshes what is installed, nothing else
+  component_from_installed
   load_existing_ports
   if interactive && [ "$NARGS" -eq 0 ]; then ask CHANNEL "$(t q_channel)" "$CHANNEL"; case "$CHANNEL" in beta) CHANNEL=dev;; stable|dev) ;; *) CHANNEL=stable;; esac; fi
 else
@@ -12274,15 +11471,15 @@ if [ "$COMPAT_OK" = 1 ]; then
   say "  $(paint "$GRN" "$OKM") $COMPAT_LINE"
   for _n in ${CP_NOTES[@]+"${CP_NOTES[@]}"}; do warn "$_n"; done
 fi
-if want_cp && [ "$ACTION" = install ]; then telemetry_notice; fi   # what is shared with the publisher space, said before anything is installed
-if [ "$ACTION" = install ]; then env_gate; fi   # what is in the way is said now, before anything is changed (exit 4)
-prereq_gate          # disk space, DNS and clock, with the fix of each problem (only a full disk refuses, exit 4)
-sysupdate_run        # then the system packages (an installation or an update; TOUTWAF_SKIP_SYSUPDATE=1 skips it; a failure is a warning)
+if want_cp && [ "$ACTION" = install ]; then telemetry_notice; fi
+if [ "$ACTION" = install ]; then env_gate; fi
+prereq_gate
+sysupdate_run
 if want_cp && [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ]; then detect_public_ip; fi
-AF_FLOW=1; autofix_preflight    # from here a failure is diagnosed and corrected; --autofix-dry-run: what the corrections would do now
+AF_FLOW=1; autofix_preflight
 do_install_flow
-if [ "$ACTION" = install ] || [ "$ACTION" = update ]; then node_agent_step; fi   # the agent of a WAF node (never fatal; --no-agent refuses it)
-autofix_report_success   # a new attempt that went through: each correction of the earlier attempts says so
+if [ "$ACTION" = install ] || [ "$ACTION" = update ]; then node_agent_step; fi
+autofix_report_success
 if [ "$RESTORE" = 1 ]; then restore_fresh; fi
 
 new_dp="$(installed_label "$(p "$BIN_DIR/toutwaf-dp")" 2>/dev/null || true)"; [ "$new_dp" != "?" ] || new_dp=""
