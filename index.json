@@ -5,20 +5,30 @@
   "builds": [
     "8e448dc75aa9"
   ],
-  "serial": 2,
-  "issued": "2026-11-28T21:23:29Z",
-  "expires": "2026-12-28T21:23:29Z",
-  "patch": 1,
+  "serial": 3,
+  "issued": "2026-11-28T22:19:38Z",
+  "expires": "2026-12-28T22:19:38Z",
+  "patch": 2,
   "rollout": 100,
   "title": {
-    "en": "Console: pages blank or loading forever",
-    "fr": "Console : pages blanches ou chargement sans fin"
+    "en": "Console: blank pages, and the Next button of the mailbox form",
+    "fr": "Console : pages blanches, et bouton Suivant du formulaire de boîte mail"
   },
   "notes": {
-    "en": "The start page of the console of the 0.7.6 pointed to files that are not in the program. This patch replaces the start page (index.html) by the one that matches the program.",
-    "fr": "La page de démarrage de la console de la 0.7.6 pointait vers des fichiers absents du programme. Ce correctif remplace la page de démarrage (index.html) par celle qui correspond au programme."
+    "en": "Replaces the start page by the one that matches the program (patch 1) and fixes the Next button of Mail server \u003e Create a mailbox, which did nothing because the quota field was read as a number. Reload the page with Ctrl+Shift+R.",
+    "fr": "Remplace la page de démarrage par celle qui correspond au programme (correctif 1) et répare le bouton Suivant de Serveur mail \u003e Créer une boîte, qui ne faisait rien parce que le champ quota était lu comme un nombre. Rechargez la page avec Ctrl+Maj+R."
   },
   "files": [
+    {
+      "path": "console/_app/immutable/chunks/Bvqh_HXa.js",
+      "sha256": "2d623285bf373fe185742292017ac3b03c4a33621e61d5c5bf159cc30f91b140",
+      "size": 21118
+    },
+    {
+      "path": "console/_app/immutable/nodes/90.DZZT3VQS.js",
+      "sha256": "3dc311743356ab1ec69b0331370c9348db1b55ead85a1608121ae4a75117712f",
+      "size": 15919
+    },
     {
       "path": "console/index.html",
       "sha256": "af3b27fb4e262d78ed29435858eba68e3ac612082f25eaa144b4bba6da05410c",
