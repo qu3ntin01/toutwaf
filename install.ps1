@@ -1,35 +1,4 @@
 #Requires -Version 5.1
-<#
-.SYNOPSIS
-  ToutWAF installer for Windows (Windows 10 1809+ / 11, Windows Server 2016 / 2019 / 2022 / 2025; amd64 and arm64 (arm64 untested on real hardware); see -CheckCompat, -SkipOsCheck).
-
-.EXAMPLE
-  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.ps1 | iex
-  # interactive menu
-
-.EXAMPLE
-  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; & ([scriptblock]::Create((irm https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.ps1))) -Install -Yes -PublicHost waf.example.com
-  # unattended "direct" install
-
-.EXAMPLE
-  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; & ([scriptblock]::Create((irm https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.ps1))) -Install -Component dp -CpUrl https://cp.example.com:9444 -EnrollToken XXXX -Yes
-
-.DESCRIPTION
-  Downloads the release, verifies its SHA-256 (and the cosign signature when cosign is installed), installs to
-  %ProgramFiles%\ToutWAF, keeps configuration, data and logs in %ProgramData%\ToutWAF, registers the Windows services
-  "ToutWAF" (data plane) and "toutwaf-cp" (control plane) with failure recovery, opens the firewall and starts them.
-  Idempotent: re-running upgrades in place and rolls back if the new version does not become healthy. Existing
-  configuration is never overwritten. At the end it prints the panel links, the generated administrator account,
-  the one-time setup link and the ports to open (also saved to %ProgramData%\ToutWAF\INSTALL-SUMMARY.txt, Administrators only).
-
-  Actions: -Install (default) -Update -Uninstall [-Purge] -Status -Links. Without any parameter, on a console, a menu is shown.
-  Languages: -En -Fr -Es -De -It -Pt -Nl -Ru -Zh -Ar (or -Lang fr, or $env:TOUTWAF_LANG = 'fr') choose the installer language;
-  by default it follows the Windows display language, English when that language is not supported.
-  Sources (always, since the mirror work): ToutWAF's own package repository for Windows is read FIRST (index.json checked against its SHA-256 and, when gpg is
-  installed, against the signature made with the repository key whose fingerprint is built into this script), then the project's GitLab, then GitHub. Short timeouts
-  (6 s for the index), never blocking: a file the repository does not hold, or an unreachable repository, moves on to the next source. The archive is verified the
-  same way whatever the source (SHA256SUMS + Ed25519). -NoMirror (or $env:TOUTWAF_NO_MIRROR=1) skips the repository. -ViaRepo is kept and has no further effect.
-#>
 [CmdletBinding()]
 param(
     [switch]$Install,
@@ -40,13 +9,13 @@ param(
     [string]$Version = 'latest',
     [ValidateSet('stable', 'dev', 'beta')][string]$Channel = '',
     [ValidateSet('dp', 'cp', 'all')][string]$Component = 'all',
-    [string]$Repo = 'qu3ntin01/toutwaf',      # public binaries-only repository (deploy/RELEASE-LAYOUT.md)
+    [string]$Repo = 'qu3ntin01/toutwaf',
     [string]$BaseUrl = '',
-    [switch]$ViaRepo,                         # kept for compatibility: the repository is now the first source by default
-    [switch]$NoMirror,                        # do not read ToutWAF's own package repository first (also $env:TOUTWAF_NO_MIRROR=1)
+    [switch]$ViaRepo,
+    [switch]$NoMirror,
     [string]$ZipPath = '',
-    [string[]]$ExtrasPath = @(),              # the extras of the release (Windows agents, antivirus programs) from local files: toutwaf-extras*.tar.gz (offline)
-    [switch]$NoExtras,                       # do not download nor install the extras (also $env:TOUTWAF_NO_EXTRAS=1)
+    [string[]]$ExtrasPath = @(),
+    [switch]$NoExtras,
     [string]$CpUrl = '',
     [string]$EnrollToken = '',
     [string]$NodeToken = '',
@@ -57,12 +26,12 @@ param(
     [ValidateRange(1, 65535)][int]$HttpsPort = 443,
     [string]$PublicHost = '',
     [switch]$OpenFirewall,
-    [string]$ConsoleFrom = '',               # only this address / CIDR may reach the console port (default: anywhere)
+    [string]$ConsoleFrom = '',
     [switch]$NoFirewall,
-    [switch]$Http3,                          # serve HTTP/3 (QUIC) too: listen.h3 in toutwaf-dp.yaml + a UDP rule on the HTTPS port (off by default; also $env:TOUTWAF_HTTP3=1)
-    [switch]$NoHttp3,                        # turn HTTP/3 off again: listen.h3 removed, the UDP rule removed
-    [switch]$Telemetry,                      # accept telemetry from the start (also $env:TOUTWAF_TELEMETRY=1); without it NOTHING is sent until an administrator accepts it in the console
-    [switch]$NoTelemetry,                    # install with ZERO telemetry: nothing is sent to the publisher space (also $env:TOUTWAF_TELEMETRY=0)
+    [switch]$Http3,
+    [switch]$NoHttp3,
+    [switch]$Telemetry,
+    [switch]$NoTelemetry,
     [switch]$NoStart,
     [switch]$NoEnable,
     [string]$InstallDir = '',
@@ -84,26 +53,21 @@ param(
     [switch]$AcceptDefaults,
     [switch]$Yes,
     [switch]$DryRun,
-    [switch]$SkipOsCheck,                     # install although this Windows version / architecture is not supported (warns, at your own risk)
-    [switch]$CheckCompat,                    # print the compatibility verdict and the supported versions, change nothing (exit 0 compatible, 3 not)
-    [switch]$VerifySelf                      # check THIS file against the signed SHA256SUMS of the release and print its SHA-256; changes nothing, needs no administrator (exit 0 genuine, 1 not the signed one, 2 cannot read itself)
+    [switch]$SkipOsCheck,
+    [switch]$CheckCompat,
+    [switch]$VerifySelf
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-# Windows PowerShell 5.1 repaints a progress bar for every chunk of Invoke-WebRequest: a 110 MB archive took 15 minutes (the same download takes seconds without it)
 $ProgressPreference = 'SilentlyContinue'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13 } catch { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 }
 
 $script:InstallerVersion = '2'
-# THE ANTIVIRUS SWITCH (ToutWAF Antivirus, Horizon). $false in version 0.5.7 (owner's decision of 2026-11-14: disabled everywhere, to be reworked): the installer does not look for the
-# antivirus programs (av-dist\toutwaf-av-*), does not create av-dist, ignores them when an extras file happens to carry them, and never fails without them. Set it to $true (with
-# controlplane/internal/avoffer, publisher/internal/pipeline/avoffer.go, docs/ANTIVIRUS-RETRAIT.md "2026-11-14") to bring them back; nothing else has to change.
 $script:AvOffered = $false
-function Get-ExtrasKey([string]$key) { if ($script:AvOffered) { return $key } else { return ($key + '_noav') } }   # the message of the extras: with the antivirus, or the Windows agent only
-$DefaultChannel = 'dev'   # the copy of this script published on the dev branch has: $DefaultChannel = 'dev'
+function Get-ExtrasKey([string]$key) { if ($script:AvOffered) { return $key } else { return ($key + '_noav') } }
+$DefaultChannel = 'dev'
 $script:Bound = $PSBoundParameters
-# the file this script runs from: nothing when it was started straight from the download (irm | iex, a script block): there is no file to read back
 $script:SelfPath = ''
 $_sp = Get-Variable -Name PSCommandPath -ValueOnly -ErrorAction SilentlyContinue
 if ($_sp -and (Test-Path -LiteralPath $_sp -PathType Leaf)) { $script:SelfPath = [string]$_sp }
@@ -123,8 +87,6 @@ $CpService = 'toutwaf-cp'
 $LogFile = Join-Path $DataRoot 'install.log'
 $ConfFile = Join-Path $ConfDir 'installer.conf'
 
-# Windows versions that are supported come from deploy/platforms.json (generated: edit it and run deploy/tools/gen-platforms.py).
-# BEGIN PLATFORMS (generated by tools/gen-platforms.py)
 $script:WinMinClient = 17763
 $script:WinMinServer = 14393
 $script:WinEditions = @(
@@ -136,11 +98,7 @@ $script:WinEditions = @(
     @{ Kind = 'server'; Name = 'Windows Server 2016'; Build = 14393; Status = 'tested'; Tested = @(14393) }
 )
 $script:WinArchOk = @('amd64', 'arm64')
-# END PLATFORMS
 
-# ------------------------------------------------------------------------------------------------ message catalog
-# 10 languages. Generated: edit deploy/tools/gen-installer-i18n.py, not these lines (ASCII only: \uXXXX escapes).
-# BEGIN CATALOG (generated by tools/gen-installer-i18n.py)
 $script:Catalog = @{
     'en' = @{
         'tagline' = 'Web application & API protection'
@@ -4083,7 +4041,6 @@ $script:Catalog = @{
         'af_a_slow' = '\u062a\u0645 \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631 {0} \u062b\u0627\u0646\u064a\u0629 \u0625\u0636\u0627\u0641\u064a\u0629'
     }
 }
-# END CATALOG
 
 function T([string]$Key, [object[]]$A = @()) {
     $s = $null
@@ -4096,7 +4053,6 @@ function T([string]$Key, [object[]]$A = @()) {
     return $s
 }
 
-# ------------------------------------------------------------------------------------------------ UI
 $script:Esc = [string][char]27
 $script:UiLang = 'en'
 $script:Color = $false
@@ -4114,7 +4070,6 @@ $script:ResolvedVersion = ''
 foreach ($n in 'R', 'B', 'D', 'Red', 'Grn', 'Ylw', 'Acc', 'Vio') { Set-Variable -Name $n -Scope Script -Value '' }
 
 function Enable-Vt {
-    # ENABLE_VIRTUAL_TERMINAL_PROCESSING (0x4) on the output console (Windows 10+); already on in Windows Terminal / pwsh on Linux
     if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) { return $true }
     try {
         if (-not ('Tw.Vt' -as [type])) {
@@ -4133,7 +4088,6 @@ function Enable-Vt {
 }
 
 function Initialize-Ui {
-    # order: -Fr / -Lang fr, then $env:TOUTWAF_LANG, then the Windows display language, then English
     $l = $Lang
     foreach ($code in 'en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'ru', 'zh', 'ar') {
         if ((Get-Variable -Name $code -ValueOnly -ErrorAction SilentlyContinue) -eq $true) { $l = $code }
@@ -4145,21 +4099,16 @@ function Initialize-Ui {
     if (@('en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'ru', 'zh', 'ar') -notcontains $l) { $l = 'en' }
     $script:UiLang = $l
     $script:PrevOutEnc = $null
-    # colour needs an interactive console with VT sequences; NO_COLOR / -NoColor / redirected output turn it off
     $redirected = $false
     try { $redirected = [Console]::IsOutputRedirected } catch { $redirected = $true }
     $vt = $false
     if (-not $redirected -and -not $NoColor -and -not $env:NO_COLOR -and $env:TERM -ne 'dumb') { $vt = Enable-Vt }
     $script:Color = $vt
     $script:TrueColor = ($env:COLORTERM -eq 'truecolor' -or $env:COLORTERM -eq '24bit' -or [bool]$env:WT_SESSION)
-    # Unicode glyphs only where the host renders them (Windows Terminal, PowerShell 7, VS Code, ConEmu)
     $modern = ($env:WT_SESSION -or $env:TERM_PROGRAM -or $env:ConEmuANSI -eq 'ON' -or $PSVersionTable.PSVersion.Major -ge 7)
     if (-not $redirected -and $modern) {
         try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); $script:Utf = $true } catch { $script:Utf = $false }
     } elseif ($redirected -and $PSVersionTable.PSVersion.Major -ge 7) { $script:Utf = $true }
-    # accents / non-Latin scripts need a UTF-8 console. The language used to fall back to English whenever the host was not "modern" (Windows PowerShell 5.1 in
-    # the classic console: -Fr, -Lang fr and TOUTWAF_LANG were silently ignored on every stock Windows). The glyphs stay ASCII there, but the encoding of the console
-    # can be switched to UTF-8 (restored at the end), so the text is shown in the language asked for.
     if (-not $script:Utf -and $script:UiLang -ne 'en') {
         try { $script:PrevOutEnc = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) }
         catch { $script:UiLang = 'en'; $script:PrevOutEnc = $null }
@@ -4180,8 +4129,6 @@ function Initialize-Ui {
     }
 }
 
-# Zero telemetry was asked for: -NoTelemetry or $env:TOUTWAF_TELEMETRY = 0 / false / off / no / none / zero.
-# Telemetry is OPT-IN (owner decision of 2026-11-20): consent written only with -Telemetry or $env:TOUTWAF_TELEMETRY = 1 / true / on / yes.
 function Test-TelemetryOptIn { return ((-not (Test-NoTelemetry)) -and ($Telemetry -or ($env:TOUTWAF_TELEMETRY -and $env:TOUTWAF_TELEMETRY.ToLower() -in @('1', 'true', 'on', 'yes')))) }
 function Test-NoTelemetry { return ($NoTelemetry -or ($env:TOUTWAF_TELEMETRY -and $env:TOUTWAF_TELEMETRY.ToLower() -in @('0', 'false', 'off', 'no', 'none', 'zero'))) }
 function Write-Out([string]$s) { if (-not $Quiet) { Write-Host $s } }
@@ -4189,7 +4136,6 @@ function Paint([string]$c, [string]$s) { return "$c$s$($script:R)" }
 function Rule([int]$n) { return ($script:Hr * $n) }
 
 function Get-BannerRows {
-    # tokens keep this file ASCII: # full block, 1 double top-right, 2 double top-left, 3 double bottom-right, 4 double bottom-left, 5 double vertical, 6 double horizontal
     return @(
         '########1 ######1 ##1   ##1########1##1    ##1 #####1 #######1',
         '466##2663##2666##1##5   ##5466##2663##5    ##5##266##1##266663',
@@ -4229,7 +4175,7 @@ function Write-Banner {
             for ($i = 0; $i -lt $w; $i++) {
                 $ch = $row[$i]
                 if ($ch -eq ' ') { [void]$sb.Append(' '); continue }
-                if ($script:TrueColor) {   # blue (59,130,246) -> violet (139,92,246)
+                if ($script:TrueColor) {
                     $r = [int](59 + (139 - 59) * $i / $w); $g = [int](130 + (92 - 130) * $i / $w)
                     [void]$sb.Append("$($script:Esc)[38;2;$r;$g;246m")
                 } else { [void]$sb.Append("$($script:Esc)[38;5;$($pal[[int][math]::Floor($i * 6 / $w)])m") }
@@ -4260,7 +4206,6 @@ function Write-Warn([string]$m) {
     if (-not $script:Color -and -not $Quiet) { Write-Host "[warn] $m" -ForegroundColor Yellow }
 }
 
-# the spinner runs on its own thread (C#): the PowerShell host cannot run script callbacks from a timer thread
 function Start-Spin([string]$msg) {
     if ($Quiet -or -not $script:Color) { if (-not $Quiet) { Write-Host ("  {0} {1}" -f $script:Bul, $msg) }; return }
     try {
@@ -4325,12 +4270,10 @@ function Read-YesNo([string]$label, [bool]$def) {
     }
 }
 
-# ------------------------------------------------------------------------------------------------ helpers
 function Test-Admin {
     $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
-# machine architecture: [RuntimeInformation]::OSArchitecture first ($env:PROCESSOR_ARCHITECTURE says AMD64 inside an x64 PowerShell emulated on Windows on ARM)
 function Get-MachineArch {
     $raw = $null
     try { $raw = ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture).ToString() } catch { $raw = $null }
@@ -4405,7 +4348,6 @@ function Test-Port([int]$port) {
     try { $iar = $c.BeginConnect('127.0.0.1', $port, $null, $null); return ($iar.AsyncWaitHandle.WaitOne(1500) -and $c.Connected) } catch { return $false } finally { $c.Close() }
 }
 function Get-HttpStatus([string]$url) {
-    # plain GET that tolerates the control plane's self-signed certificate (local probe only); 0 = no answer
     try {
         $u = [Uri]$url
         $tcp = New-Object System.Net.Sockets.TcpClient
@@ -4417,9 +4359,6 @@ function Get-HttpStatus([string]$url) {
         if ($u.Scheme -eq 'https') {
             $cb = [System.Net.Security.RemoteCertificateValidationCallback] { param($s, $c, $ch, $e) $true }
             $ssl = New-Object System.Net.Security.SslStream($stream, $false, $cb)
-            # TLS 1.2 explicitly: SslStream.AuthenticateAsClient(host) offers the .NET default of Windows PowerShell 5.1, TLS 1.0/1.1, which the control plane refuses
-            # ("client offered only unsupported versions: [301]"): on Windows Server 2019 every health probe said "NOT healthy" and -Update rolled a good release back.
-            # (The ServicePointManager setting at the top of this file only governs HttpWebRequest / Invoke-WebRequest.)
             $ssl.AuthenticateAsClient($u.Host, $null, [System.Security.Authentication.SslProtocols]::Tls12, $false); $stream = $ssl
         }
         $req = [Text.Encoding]::ASCII.GetBytes("GET $($u.PathAndQuery) HTTP/1.0`r`nHost: $($u.Host)`r`n`r`n")
@@ -4436,10 +4375,7 @@ function Test-DpHealthy {
     try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:9101/healthz' -TimeoutSec 2; return ($r.StatusCode -eq 200) } catch { return $false }
 }
 function Wait-DpHealthy { for ($i = 0; $i -lt 30; $i++) { if (Test-DpHealthy) { return $true }; Start-Sleep -Seconds 1 }; return $false }
-function Wait-CpHealthy { for ($i = 0; $i -lt 60; $i++) { $c = Get-HttpStatus "https://127.0.0.1:$CpPort/readyz"; if ($c -eq 200) { return $true }; if ($c -ne 503 -and $c -ne 0 -and (Get-HttpStatus "https://127.0.0.1:$CpPort/healthz") -eq 200) { return $true }; Start-Sleep -Seconds 1 }; return $false }  # /readyz 200 = the database is open; the background phases are never waited for
-# Windows PowerShell 5.1 turns ANY line a native program writes to stderr into a terminating error while $ErrorActionPreference is 'Stop' (even with 2>$null):
-# `toutwaf-cp --version` ("flag provided but not defined") threw and the version of the control plane showed as "?", `toutwaf-cp enroll-local` could fail on a
-# harmless warning. Native calls whose stderr is expected or ignored go through this: same call, 'Continue' for its duration.
+function Wait-CpHealthy { for ($i = 0; $i -lt 60; $i++) { $c = Get-HttpStatus "https://127.0.0.1:$CpPort/readyz"; if ($c -eq 200) { return $true }; if ($c -ne 503 -and $c -ne 0 -and (Get-HttpStatus "https://127.0.0.1:$CpPort/healthz") -eq 200) { return $true }; Start-Sleep -Seconds 1 }; return $false }
 function Invoke-Native([scriptblock]$Body) {
     $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     try { & $Body } finally { $ErrorActionPreference = $eap }
@@ -4454,8 +4390,6 @@ function Get-InstalledVersion([string]$exe) {
     } catch { $null = $_ }
     return ''
 }
-# ---- build identity (see install.sh). The public development version keeps ONE name ("0.3.0-dev") from one publication to the next: the build
-# (first 12 hex characters of the published commit) tells two publications apart. '' means unknown; it is shown as "unknown", never as an empty string.
 function ConvertTo-Build([string]$b) {
     $b = ("$b").Trim().ToLower()
     if (-not $b -or $b -eq 'unknown' -or $b.Length -gt 40 -or $b -notmatch '^[0-9a-z._-]+$') { return '' }
@@ -4470,22 +4404,18 @@ function Get-InstalledBuild([string]$exe) {
     } catch { $null = $_ }
     return ''
 }
-# the build of what is installed: the binary's own, else the one the installer recorded in installer.conf for that very version
 function Get-InstalledBuildOrRecorded([string]$exe, [string]$ver) {
     $b = Get-InstalledBuild $exe
     if (-not $b -and $ver -and ((Get-ConfValue 'INSTALLED_VERSION') -eq $ver)) { $b = ConvertTo-Build (Get-ConfValue 'INSTALLED_BUILD') }
     return $b
 }
-function Format-VersionBuild([string]$v, [string]$b) { $b = ConvertTo-Build $b; if (-not $b) { $b = 'unknown' }; return "$v (build $b)" }          # 0.3.0-dev (build a1b2c3d4e5f6)
-function Format-VersionBuildShort([string]$v, [string]$b) { $b = ConvertTo-Build $b; if (-not $b) { $b = 'unknown' }; return "$v, build $b" }   # for "(%s)"
+function Format-VersionBuild([string]$v, [string]$b) { $b = ConvertTo-Build $b; if (-not $b) { $b = 'unknown' }; return "$v (build $b)" }
+function Format-VersionBuildShort([string]$v, [string]$b) { $b = ConvertTo-Build $b; if (-not $b) { $b = 'unknown' }; return "$v, build $b" }
 function Get-InstalledLabel([string]$exe) {
     $v = Get-InstalledVersion $exe
     if (-not $v) { return '?' }
     return (Format-VersionBuild $v (Get-InstalledBuildOrRecorded $exe $v))
 }
-# THE rule (the same in the data plane, the control plane and the console): an update exists when the published version is newer, OR the versions
-# are equal and the published build differs from the installed one. An installed build that is unknown counts as different; a published build the
-# channel does not state cannot differ from anything.  -> newer | rebuilt | older | same
 function Get-UpdateState([string]$curV, [string]$curB, [string]$newV, [string]$newB) {
     $cb = ConvertTo-Build $curB; $nb = ConvertTo-Build $newB
     if (Test-SemverLess $curV $newV) { return 'newer' }
@@ -4493,7 +4423,6 @@ function Get-UpdateState([string]$curV, [string]$curB, [string]$newV, [string]$n
     if ($nb -and $nb -ne $cb) { return 'rebuilt' }
     return 'same'
 }
-# the rule applied to every installed component this run touches; 'same' only when each one is
 function Get-UpdateVerdict([string]$newV, [string]$newB) {
     $res = 'same'
     foreach ($c in @(@((Test-Path $DpExe), $DpExe, 'dp'), @((Test-Path $CpExe), $CpExe, 'cp'))) {
@@ -4526,13 +4455,8 @@ function Get-PublicIp {
     return ''
 }
 
-# ------------------------------------------------------------------------------------------------ panel (toutwaf-cp bootstrap) + summary
-# Contract (docs/panel-access.md):
-#   toutwaf-cp bootstrap --data DIR [--public-host H] [--listen-port N] [--keep-token] --json
-#   toutwaf-cp bootstrap --print-links --data DIR [--setup-token T] --json
-# Output is a secret (generated password, setup token): it only lives in $script:Bs, never in the installer log.
 function Get-CpExe { if ($env:TOUTWAF_CP_BIN) { return $env:TOUTWAF_CP_BIN } else { return $CpExe } }
-function Invoke-CpOffline([string[]]$CpArgs) {   # stdout of `toutwaf-cp <args> --data DIR [--config FILE]`, $null on failure
+function Invoke-CpOffline([string[]]$CpArgs) {
     $exe = Get-CpExe
     if (-not (Test-Path $exe)) { return $null }
     $a = @($CpArgs) + @('--data', $CpDataDir)
@@ -4565,7 +4489,6 @@ function Get-BsProp([string]$name) {
     return ''
 }
 function Test-CpBootstrapped { return [bool](Invoke-CpOffline @('bootstrap', '--print-links', '--no-lookup', '--json')) }
-# the control plane's own list of console URLs (every up non-loopback IPv4 + the public host), as "kind|url" strings
 $script:BsLinks = @()
 function Update-BsLinks {
     $script:BsLinks = @()
@@ -4573,8 +4496,6 @@ function Update-BsLinks {
     if (-not $o) { return }
     try { $j = $o | ConvertFrom-Json; foreach ($l in @($j.links)) { if ($l.url) { $script:BsLinks += ('{0}|{1}' -f $l.kind, $l.url) } } } catch { $null = $_ }
 }
-# Install / re-run: bootstrap is idempotent (--keep-token). The account and the secret path exist on a re-run: a setup link for
-# an account that was not created now would reopen the web setup of a configured installation, so it is revoked, not shown.
 function Initialize-Panel {
     $script:PanelTried = $true
     $keep = Test-CpBootstrapped
@@ -4588,7 +4509,7 @@ function Initialize-Panel {
     $script:Bs = $keepBs
     return $true
 }
-function Invoke-CpLinks {   # --links: panel path + real links; the user name comes from the account list
+function Invoke-CpLinks {
     $script:Bs = $null
     if (-not (Invoke-CpBootstrap 'print-links')) { return $false }
     Update-BsLinks
@@ -4609,7 +4530,7 @@ function Get-SummaryPorts {
     }
     return $list
 }
-function Get-SetupUrls([string]$publicIp) {   # label|url for every local IPv4 and the public address
+function Get-SetupUrls([string]$publicIp) {
     $tok = Get-BsProp 'setup_token'
     if (-not $tok) { return @() }
     $pp = (Get-BsProp 'panel_path').Trim('/')
@@ -4624,7 +4545,6 @@ function Get-SetupUrls([string]$publicIp) {   # label|url for every local IPv4 a
     return $out
 }
 
-# the summary is a list of rows (kind, text), rendered as boxes on the console or as plain text in the file
 function Get-Summary([string]$publicIp) {
     $rows = New-Object System.Collections.Generic.List[object]
     $add = { param($kind, $text) $rows.Add(@{ K = $kind; T = $text }) }
@@ -4693,7 +4613,6 @@ function Show-Summary([string]$publicIp) {
 function Save-SummaryFile([string]$publicIp) {
     $f = Join-Path $DataRoot 'INSTALL-SUMMARY.txt'
     try {
-        # create it empty, restrict it to Administrators / SYSTEM, only then write the secrets
         Set-Content -Path $f -Value '' -Encoding UTF8
         icacls $f /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F' | Out-Null
         $lines = @(('ToutWAF {0} - {1}Z' -f (T 'sum_title'), (Get-Date).ToUniversalTime().ToString('s')))
@@ -4703,7 +4622,6 @@ function Save-SummaryFile([string]$publicIp) {
     } catch { Write-InstallLog "summary file: $($_.Exception.Message)" }
 }
 
-# ------------------------------------------------------------------------------------------------ existing install state
 function Get-InstallState { return @{ Dp = (Test-Path $DpExe); Cp = (Test-Path $CpExe) } }
 function Import-ExistingPorts {
     $f = Join-Path $ConfDir 'toutwaf-cp.yaml'
@@ -4719,7 +4637,6 @@ function Set-ComponentFromInstalled {
     if ($s.Dp -and $s.Cp) { $script:Component = 'all' } elseif ($s.Cp) { $script:Component = 'cp' } elseif ($s.Dp) { $script:Component = 'dp' }
 }
 
-# ------------------------------------------------------------------------------------------------ status / links
 function Invoke-Status {
     Write-Banner
     Box-Top (T 'st_title')
@@ -4770,13 +4687,11 @@ function Invoke-Links {
     return 0
 }
 
-# ------------------------------------------------------------------------------------------------ uninstall
 function Invoke-Uninstall {
     Write-Banner
     Box-Top (T 'un_title'); Box-Bottom
     if (Test-Interactive) {
         if (-not (Read-YesNo (T 'q_confirm_un') $false)) { Write-Out ('  ' + (T 'aborted')); return }
-        # an explicit -Purge (uninstall.ps1 -Purge) is the answer: it is not asked again, and never turned off by a keystroke
         if (-not $Purge) { $script:Purge = [switch](Read-YesNo (T 'q_purge') $false) }
     }
     Import-ExistingPorts
@@ -4785,7 +4700,6 @@ function Invoke-Uninstall {
     elseif (Get-Service $DpService -ErrorAction SilentlyContinue) { sc.exe delete $DpService | Out-Null }
     if (Test-Path $CpExe) { Invoke-Native { & $CpExe service uninstall 2>$null | Out-Null } }
     elseif (Get-Service $CpService -ErrorAction SilentlyContinue) { sc.exe delete $CpService | Out-Null }
-    # earlier versions of this installer ran the control plane as a scheduled task
     try { Stop-ScheduledTask -TaskName 'ToutWAF-ControlPlane' -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName 'ToutWAF-ControlPlane' -Confirm:$false -ErrorAction SilentlyContinue } catch { $null = $_ }
     Unregister-BootGuard
     Get-NetFirewallRule -DisplayName 'ToutWAF*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
@@ -4798,13 +4712,10 @@ function Invoke-Uninstall {
     Write-Out ('  ' + (T 'done'))
 }
 
-# ------------------------------------------------------------------------------------------------ install / update
-# ---- release channel (stable = branch main, dev = branch dev) -------------------------------------------------------
 function Get-ConfValue([string]$key) {
     if (Test-Path $ConfFile) { $m = Select-String -Path $ConfFile -Pattern "^$key=(.*)$" | Select-Object -First 1; if ($m) { return $m.Matches[0].Groups[1].Value.Trim() } }
     return ''
 }
-# precedence: -Channel / TOUTWAF_CHANNEL > a non-stable $DefaultChannel baked into this copy > remembered installer.conf > stable
 function Resolve-Channel {
     $c = $Channel
     if (-not $c) { $c = $env:TOUTWAF_CHANNEL }
@@ -4815,8 +4726,6 @@ function Resolve-Channel {
     $script:Channel = $c
 }
 function Get-ChannelBranch { if ($script:Channel -eq 'dev') { return 'dev' } else { return 'main' } }
-# Where releases are read: the project's own GitLab first (public project, raw files), the GitHub copy of the same signed channel when it is unreachable.
-# Release archives stay verified by the signature key of this installer, whichever source served them. -Repo (another GitHub repository) disables both.
 $script:SrcPrimary = if ($env:TOUTWAF_SRC_PRIMARY) { $env:TOUTWAF_SRC_PRIMARY.TrimEnd('/') } else { 'https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw' }
 $script:SrcFallback = "https://raw.githubusercontent.com/$Repo"
 if ($PSBoundParameters.ContainsKey('Repo')) { $script:SrcPrimary = $script:SrcFallback; $script:SrcFallback = '' }
@@ -4827,7 +4736,6 @@ function Get-RepoBase {
     $root = if ($script:SrcRoot) { $script:SrcRoot } else { $script:SrcPrimary }
     return "$root/$(Get-ChannelBranch)"
 }
-# More than one fallback: the sources are tried in the order primary, fallback, fallback2 (the last one is only set by -ViaRepo).
 $script:SrcFallback2 = ''
 function Step-SrcFallback {
     $chain = @($script:SrcPrimary, $script:SrcFallback, $script:SrcFallback2) | Where-Object { $_ }
@@ -4836,15 +4744,10 @@ function Step-SrcFallback {
     if ($i -ge 0 -and ($i + 1) -lt $chain.Count) { $script:SrcRoot = $chain[$i + 1]; return $true }
     return $false
 }
-# -ViaRepo: ToutWAF's own package repository for Windows (tools/repo/README.md) is tried FIRST. It holds the release layout (channel.json, releases/<version>/),
-# the winget manifests and a signed index.json. The archive is verified exactly as before (SHA256SUMS + Ed25519 signature of this installer), so the repository
-# is a transport, not a trust anchor. If anything is wrong with it the sources stay as they were (GitLab, then GitHub): this switch never blocks an installation.
 $script:RepoWindows = if ($env:TOUTWAF_REPO_WINDOWS_URL) { $env:TOUTWAF_REPO_WINDOWS_URL.TrimEnd('/') } else { 'https://repo.qu3ntin.com/include/toutwaf/Windows/-/raw' }
-# Short timeouts: the repository is only the preferred source, a slow one must cost seconds, not minutes.
 $script:MirrorIndexTimeout = 6
-$script:RepoKeyFpr = '7A816F4DD2C6953E25517531DCB7102BD9AE62F1'   # repository key (index.json.asc); the key is never trusted from the place it is fetched from
+$script:RepoKeyFpr = '7A816F4DD2C6953E25517531DCB7102BD9AE62F1'
 function Get-MirrorDisabled { return ($NoMirror -or $env:TOUTWAF_NO_MIRROR -in @('1', 'yes', 'true', 'on')) }
-# $true: index.json.asc is a good signature of the repository key (fingerprint = the one above); $false: bad; $null: could not be checked (no gpg)
 function Test-IndexSignature([string]$base, [string]$idxFile, [string]$tmp) {
     $gpg = Get-Command gpg -ErrorAction SilentlyContinue
     if (-not $gpg) { $gpg = Get-Command gpg.exe -ErrorAction SilentlyContinue }
@@ -4894,8 +4797,6 @@ function Use-ViaRepo {
     $script:SrcFallback2 = $script:SrcFallback; $script:SrcFallback = $script:SrcPrimary; $script:SrcPrimary = $root; $script:SrcRoot = ''
     Write-Info "source: ToutWAF package repository ($base)"
 }
-# Download relPath (relative to the channel branch) from the current source; a failure (unreachable, 404, timeout) moves on to the next source, never blocking.
-# The source that served a file keeps serving the rest of the release, so the files of one release always agree.
 function Save-FromSources([string]$relPath, [string]$out, [string]$query = '', [int]$timeout = 30) {
     while ($true) {
         try { Invoke-WebRequest -UseBasicParsing -Uri ((Get-RepoBase) + '/' + $relPath + $query) -OutFile $out -TimeoutSec $timeout; return }
@@ -4911,13 +4812,10 @@ function Save-InstallerConf {
     if ($DryRun) { return }
     $text = "# written by install.ps1: release channel used by -Update and by the console update-available check (stable = branch main, dev = branch dev)`nCHANNEL=$($script:Channel)"
     if ((Get-RepoBase) -and ($BaseUrl -or $env:TOUTWAF_BASE_URL)) { $text += "`nBASE_URL=$(Get-RepoBase)" }
-    # what this installation runs (see Save-InstalledRecord): kept as it was until the new binaries are in service
     $rv = Get-ConfValue 'INSTALLED_VERSION'; $rb = Get-ConfValue 'INSTALLED_BUILD'
     if ($rv) { $text += "`n# version and build the installer put in service (read by the console when a binary cannot name its own build)`nINSTALLED_VERSION=$rv`nINSTALLED_BUILD=$(if ($rb) { $rb } else { 'unknown' })" }
     try { Set-Content -Path $ConfFile -Value $text -Encoding ASCII } catch { Write-InstallLog "installer.conf: $($_.Exception.Message)" }
 }
-# remember what is now in service, next to CHANNEL in installer.conf. Installations made before builds existed have no such lines: their build
-# reads as unknown, which counts as different from any published build.
 function Save-InstalledRecord([string]$ver, [string]$build) {
     if ($DryRun -or -not $ver) { return }
     try {
@@ -4930,15 +4828,6 @@ function Save-InstalledRecord([string]$ver, [string]$build) {
         Set-Content -Path $ConfFile -Value $lines -Encoding ASCII
     } catch { Write-InstallLog "installer.conf: $($_.Exception.Message)" }
 }
-# --- version rule (begin) ---------------------------------------------------------------------------------------------------------------
-# THE rule of ToutWAF versions in this script (the same in the control plane, the console, the publisher, install.sh and the release tools:
-# spec/version-vectors.json is the table they all pass, docs/release/VERSIONS.md explains it).
-#   [v] N.N.N [.N] [-pre-release]  N = 0 or 1-9 digits without leading zero; pre-release = dot-separated identifiers [0-9A-Za-z-] (numeric ones without
-#   leading zero, 41 characters at most); 0.6.1 and 0.6.1.0 are the SAME version (an absent fourth component is 0); a pre-release is below its release;
-#   0.6.1 < 0.6.1.1 < 0.6.2; numeric component by component, never lexical. NOT [version]: System.Version orders 0.6.1 BELOW 0.6.1.0 (an absent
-#   revision is -1) and refuses a fifth component only by throwing.
-# ConvertTo-VersionParts: $null when $v is not a version, else an object with Core (four integers) and Pre (identifiers). $loose also takes what the channel may carry
-# for the older fields ("2" for min_installer, "1.2", build metadata "+x", free-form pre-release text).
 function ConvertTo-VersionParts([string]$v, [bool]$loose = $false) {
     if ($null -eq $v) { return $null }
     if ($v.StartsWith('v')) { $v = $v.Substring(1) }
@@ -4966,9 +4855,7 @@ function ConvertTo-VersionParts([string]$v, [bool]$loose = $false) {
     }
     return [pscustomobject]@{ Core = $c; Pre = $ids }
 }
-# Test-VersionValid V: true when V is a ToutWAF version (strict format above; a leading "v" is dropped).
 function Test-VersionValid([string]$v) { return ($null -ne (ConvertTo-VersionParts $v $false)) }
-# ConvertTo-CanonicalVersion V: the canonical spelling (no "v", no fourth component of 0: 0.6.1.0 -> 0.6.1); $null when V is not a version.
 function ConvertTo-CanonicalVersion([string]$v) {
     $p = ConvertTo-VersionParts $v $false
     if ($null -eq $p) { return $null }
@@ -4977,7 +4864,6 @@ function ConvertTo-CanonicalVersion([string]$v) {
     if ($p.Pre.Count -gt 0) { $s += '-' + ($p.Pre -join '.') }
     return $s
 }
-# Compare-VersionString A B [loose]: -1, 0 or 1; $null when either is not a version.
 function Compare-VersionString([string]$a, [string]$b, [bool]$loose = $false) {
     $x = ConvertTo-VersionParts $a $loose; $y = ConvertTo-VersionParts $b $loose
     if ($null -eq $x -or $null -eq $y) { return $null }
@@ -4989,7 +4875,7 @@ function Compare-VersionString([string]$a, [string]$b, [bool]$loose = $false) {
     for ($i = 0; $i -lt [math]::Min($px.Count, $py.Count); $i++) {
         $s = [string]$px[$i]; $t = [string]$py[$i]
         $ns = ($s -cmatch '^[0-9]+\z'); $nt = ($t -cmatch '^[0-9]+\z')
-        if ($ns -and $nt) {   # two numbers: by value (leading zeros dropped, then length, then digits: no overflow)
+        if ($ns -and $nt) {
             $s = $s.TrimStart('0'); $t = $t.TrimStart('0')
             if ($s.Length -lt $t.Length) { return -1 }; if ($s.Length -gt $t.Length) { return 1 }
         } elseif ($ns) { return -1 } elseif ($nt) { return 1 }
@@ -4999,17 +4885,13 @@ function Compare-VersionString([string]$a, [string]$b, [bool]$loose = $false) {
     if ($px.Count -lt $py.Count) { return -1 }; if ($px.Count -gt $py.Count) { return 1 }
     return 0
 }
-# true when A < B (pre-release < release; "-dev.N" compared numerically; 0.6.1 == 0.6.1.0). The loose reading of the fields channel.json carries for older
-# purposes ("2", "1.2", a "+build" suffix); anything that is not a version is never less than anything.
 function Test-SemverLess([string]$a, [string]$b) {
     $r = Compare-VersionString $a $b $true
     return ($null -ne $r -and $r -lt 0)
 }
-# --- version rule (end) ------------------------------------------------------------------------------------------------------------------
 $script:ChEmpty = $false
 $script:ChQuery = ''
 function Get-ChannelJson {
-    # $null when unreachable / not JSON / without a version ($script:ChEmpty is then $true when channel.json is valid and says that nothing is published)
     $script:ChEmpty = $false
     foreach ($attempt in 1, 2, 3) {
         try {
@@ -5020,7 +4902,6 @@ function Get-ChannelJson {
             break
         } catch {
             Write-InstallLog "channel.json: $($_.Exception.Message)"
-            # the primary source is unreachable: the GitHub copy of the same signed channel (not when a mirror or another repository was chosen)
             if (-not $BaseUrl -and -not $env:TOUTWAF_BASE_URL -and (Step-SrcFallback)) { continue }
             break
         }
@@ -5028,14 +4909,10 @@ function Get-ChannelJson {
     return $null
 }
 function Get-ChannelBuild($j) { if ($j -and ($j.PSObject.Properties.Name -contains 'build')) { return (ConvertTo-Build ([string]$j.build)) } else { return '' } }
-# Release signature trust anchor. It lives HERE (in the installer you run), never in channel.json: the copy of the public key that
-# channel.json advertises is informational and must not be trusted. Overridden by TOUTWAF_RELEASE_PUBKEY, then by <ConfDir>\release.pub.
-# RELEASE_PUBKEY_ID = first 16 hex chars of sha256(raw public key), same as publisher/internal/sign Fingerprint (checked by a test).
 $script:ReleasePubKeyDefault = 'gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0='
 $script:ReleasePubKeyId = '3fc61b30f128ff14'
 function Test-CustomPubKey { return [bool]($env:TOUTWAF_RELEASE_PUBKEY -or (Test-Path (Join-Path $ConfDir 'release.pub'))) }
 function Get-PubKeyPem([string]$tmp) {
-    # TOUTWAF_RELEASE_PUBKEY, else <ConfDir>\release.pub, else the built-in key
     $k = $env:TOUTWAF_RELEASE_PUBKEY
     if (-not $k) { $f = Join-Path $ConfDir 'release.pub'; if (Test-Path $f) { $k = $f } }
     if (-not $k) { $k = $script:ReleasePubKeyDefault }
@@ -5050,7 +4927,6 @@ function Get-PubKeyPem([string]$tmp) {
     return $pem
 }
 function Get-PubKeyId([string]$pem) {
-    # key id of the PEM (last 32 bytes of the SPKI DER = the raw Ed25519 key), no openssl needed
     $b64 = ((Get-Content -Raw $pem) -replace '-----[A-Z ]+-----', '') -replace '\s', ''
     $der = [Convert]::FromBase64String($b64)
     if ($der.Length -lt 32) { return '' }
@@ -5058,10 +4934,6 @@ function Get-PubKeyId([string]$pem) {
     $h = [Security.Cryptography.SHA256]::Create().ComputeHash([byte[]]$raw)
     return (($h[0..7] | ForEach-Object { $_.ToString('x2') }) -join '')
 }
-# Ed25519 (RFC 8032) verification, native: .NET Framework / PowerShell 5.1 has no Ed25519 and Windows ships no openssl.exe, so on a stock machine the
-# signature of a release was NEVER checked ("w_sigskip": only SHA-256, taken from the same server). This is the plain, cofactored verification with BigInteger,
-# compiled once with Add-Type (csc is part of .NET Framework). Verification only: no key is generated or kept. Tested against openssl-made signatures
-# (deploy/tests/ps-ui-test.ps1) and the RFC 8032 vectors.
 $script:Ed25519Source = @'
 using System;
 using System.Numerics;
@@ -5125,9 +4997,6 @@ function Test-Ed25519Signature([byte[]]$Pub, [byte[]]$Msg, [byte[]]$Sig) {
     if (-not ('TwEd25519' -as [type])) { Add-Type -TypeDefinition $script:Ed25519Source -Language CSharp -ReferencedAssemblies $(if ($PSVersionTable.PSEdition -eq 'Core') { @('System.Runtime.Numerics', 'System.Security.Cryptography') } else { @('System.Numerics') }) }
     return [TwEd25519]::Verify($Pub, $Msg, $Sig)
 }
-# Policy: a bad signature ALWAYS aborts, and so does a missing one (there is no exemption for any version).
-# Windows (.NET, PowerShell 5.1 and 7) has no Ed25519 of its own: Test-Ed25519Signature above does it (openssl.exe is only a fallback). If neither is possible
-# a loud warning says so and nothing is reported as verified (SHA-256 was still checked). A key the admin configured explicitly stays fail-closed.
 function Confirm-ReleaseSignature([string]$relUrl, [string]$tmp, [string]$query = '') {
     $pem = Get-PubKeyPem $tmp
     $kid = Get-PubKeyId $pem
@@ -5137,15 +5006,13 @@ function Confirm-ReleaseSignature([string]$relUrl, [string]$tmp, [string]$query 
     try { Invoke-WebRequest -UseBasicParsing -Uri "$relUrl/SHA256SUMS.sig$query" -OutFile $sigPath }
     catch {
         $sc = 0; try { $sc = [int]$_.Exception.Response.StatusCode } catch { $sc = 0 }
-        if ($sc -eq 404) {   # not published
-            # no exemption for "old" versions: the version comes from the unsigned channel.json, so a mirror could claim any version below the first signed one
+        if ($sc -eq 404) {
             throw "release signature missing ($relUrl/SHA256SUMS.sig): every release is signed, installation refused"
         }
         throw "cannot download the release signature ($relUrl/SHA256SUMS.sig)"
     }
     $sig = [Convert]::FromBase64String(((Get-Content -Raw $sigPath) -replace '\s', ''))
     $sums = Join-Path $tmp 'SHA256SUMS'
-    # native check first (no openssl.exe on a stock Windows); openssl is only a fallback when the compiler of Add-Type is unavailable
     $pubDer = [Convert]::FromBase64String((((Get-Content -Raw $pem) -replace '-----[A-Z ]+-----', '') -replace '\s', ''))
     $native = $null
     try { $native = Test-Ed25519Signature ([byte[]]$pubDer[($pubDer.Length - 32)..($pubDer.Length - 1)]) ([IO.File]::ReadAllBytes($sums)) $sig } catch { Write-InstallLog "native Ed25519 check unavailable: $($_.Exception.Message)" }
@@ -5168,14 +5035,12 @@ function Confirm-ReleaseSignature([string]$relUrl, [string]$tmp, [string]$query 
 }
 $script:ChJson = $null
 function Resolve-Release {
-    # sets $script:ResolvedVersion
     $pinned = ($Version -ne 'latest')
     if (-not (Get-MirrorDisabled) -and -not $BaseUrl -and -not $env:TOUTWAF_BASE_URL) { Use-ViaRepo }
     $script:ChJson = Get-ChannelJson
     $script:NewBuild = ''
     if (-not $script:ChJson) {
         if ($script:ChEmpty -and -not $pinned) {
-            # not a network problem: the channel is reachable and says that no version is published on it. Say that, and what to do.
             $other = if ($script:Channel -eq 'dev') { 'stable' } else { 'dev' }
             throw (T 'e_nover' @($script:Channel, $other, $other))
         }
@@ -5186,7 +5051,6 @@ function Resolve-Release {
         if (Test-SemverLess $script:InstallerVersion ([string]$script:ChJson.min_installer)) { throw (T 'e_installer_old' @([string]$script:ChJson.min_installer)) }
     }
     if ($pinned) {
-        # a pinned version is a version (X.Y.Z or X.Y.Z.W, optionally -pre-release) and is used in its canonical spelling: the release directory of 0.6.1.0 is releases/0.6.1
         $v = ConvertTo-CanonicalVersion $Version
         if (-not $v) { throw "-Version must be latest or a version X.Y.Z or X.Y.Z.W (optionally followed by -pre-release such as -dev), not: $Version" }
     } else { $v = [string]$script:ChJson.version }
@@ -5196,17 +5060,12 @@ function Resolve-Release {
     if ($script:ChJson -and ([string]$script:ChJson.version) -eq $v) { $script:NewBuild = Get-ChannelBuild $script:ChJson }
 }
 
-# The public mirror (raw.githubusercontent.com) caches for a few minutes, and a development version is republished under the SAME path: right after a
-# publication an installer could read the new channel.json with the old SHA256SUMS. Every file of a release directory is therefore asked for with a
-# cache-bypass parameter that belongs to the publication, "?b=<build>" (the build read in channel.json). No build announced (older channel.json, a version
-# pinned that is not the channel's): no parameter. A file mirror has no cache: no parameter either.
 function Get-ReleaseQuery {
     $b = ''
     if ($script:ChJson -and ([string]$script:ChJson.version) -eq $script:ResolvedVersion) { $b = Get-ChannelBuild $script:ChJson }
     if ($b -and ((Get-RepoBase) -match '^https?://')) { return "?b=$b" }
     return ''
 }
-# One more read of channel.json, with its own cache-bypass parameter "?t=<date>", after the files of a release disagreed with each other.
 function Update-ChannelOnce {
     if ((Get-RepoBase) -match '^https?://') { $script:ChQuery = '?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() }
     try { $j = Get-ChannelJson } finally { $script:ChQuery = '' }
@@ -5216,12 +5075,7 @@ function Update-ChannelOnce {
     if (([string]$j.version) -eq $script:ResolvedVersion) { $script:NewBuild = Get-ChannelBuild $j }
     return $true
 }
-# ------------------------------------------------------------------------------------------------ extras
-# The second asset of a release: toutwaf-extras.tar.gz, or toutwaf-extras-<n>of<m>.tar.gz when cut. It holds toutwaf-extras-<version>\{agent-dist\toutwaf-agent-windows-*.exe,
-# av-dist\toutwaf-av-*, LICENSE, VERSION, BUILD} and is listed in the signed SHA256SUMS, so the signature check of the archive covers it too (deploy/RELEASE-LAYOUT.md).
-# Nothing about the extras is ever fatal here: an installation without them works and does not offer Windows servers nor the antivirus (the console says so).
 $script:ExtrasDir = ''; $script:ExtrasResult = ''; $script:ExtrasCount = 0; $script:ExtrasVersion = ''; $script:ExtrasBuild = ''
-# the programs the contract names, nothing else (a file with another name, or a link, is never installed)
 function Get-ExtrasFiles([string]$dir) {
     $out = @()
     $pairs = @(,@('agent-dist', '^toutwaf-agent-windows-(amd64|arm64)\.exe$'))
@@ -5243,7 +5097,6 @@ function Read-TarBytes([IO.Stream]$s, [byte[]]$buf, [int]$n) {
 function Skip-TarBytes([IO.Stream]$s, [byte[]]$buf, [long]$n) {
     while ($n -gt 0) { $r = $s.Read($buf, 0, [int][Math]::Min($n, $buf.Length)); if ($r -le 0) { throw 'truncated archive' }; $n -= $r }
 }
-# Minimal .tar.gz reader (ustar, GNU long names, pax path records) for hosts without tar.exe; refuses paths that leave the destination
 function Expand-TarGz([string]$file, [string]$dest) {
     $sep = [string][IO.Path]::DirectorySeparatorChar
     $root = [IO.Path]::GetFullPath($dest).TrimEnd($sep) + $sep
@@ -5287,7 +5140,6 @@ function Expand-ExtrasParts([string[]]$files, [string]$tmp) {
     $out = Join-Path $tmp 'extras-out'
     if (Test-Path $out) { Remove-Item $out -Recurse -Force }
     New-Item -ItemType Directory -Path $out -Force | Out-Null
-    # tar.exe ships with Windows 10 1803+ / Server 2019; Windows Server 2016 (and older Windows 10) has none: read the archive with .NET
     $tar = Get-Command tar.exe -ErrorAction SilentlyContinue
     foreach ($f in $files) {
         if ($tar) {
@@ -5361,7 +5213,6 @@ function Install-Extras {
         $dst = Join-Path $CpDataDir $e[0]
         New-Item -ItemType Directory -Path $dst -Force | Out-Null
         $f = $e[1]
-        # a copy next to the final name, moved over it: a program being downloaded by a machine is never half replaced
         Copy-Item $f.FullName (Join-Path $dst ($f.Name + '.new')) -Force
         Move-Item (Join-Path $dst ($f.Name + '.new')) (Join-Path $dst $f.Name) -Force
         $n++; $names += $f.Name
@@ -5385,7 +5236,6 @@ function Test-ExtrasCurrent([string]$v, [string]$b) {
     }
     return $true
 }
-# an update that finds nothing new for the programs still brings the extras when they are missing or of another build
 function Invoke-ExtrasMaintain([string]$tmp, [string]$v, [string]$b) {
     if ($Component -eq 'dp' -or (Get-ExtrasSkipped)) { return }
     if ($ZipPath -and -not $ExtrasPath) { return }
@@ -5423,7 +5273,7 @@ function Get-Release([string]$tmp) {
             $q = Get-ReleaseQuery
             Save-FromSources "releases/$resolved/$name" $zip $q
             Save-FromSources "releases/$resolved/SHA256SUMS" (Join-Path $tmp 'SHA256SUMS') $q
-            $rel = (Get-RepoBase) + "/releases/$resolved"   # the source may have changed while downloading
+            $rel = (Get-RepoBase) + "/releases/$resolved"
             $line = Get-Content (Join-Path $tmp 'SHA256SUMS') | Where-Object { $_ -match ([regex]::Escape($name) + '$') } | Select-Object -First 1
             if (-not $line) { throw "No checksum published for $name" }
             $want = ($line -split '\s+')[0].ToLower()
@@ -5435,7 +5285,6 @@ function Get-Release([string]$tmp) {
                 if ($a -and $a.sha256 -and ([string]$a.sha256).ToLower() -ne $got) { $which = 'channel.json' }
             }
             if (-not $which) { break }
-            # the files do not agree with each other. Once: read channel.json again past the cache, then start over; the second time: stop, saying why and what to do
             if ($attempt -eq 1 -and (Update-ChannelOnce)) { $attempt = 2; Write-Warn (T 'w_mirror' @($name)); continue }
             throw (T 'e_mismatch' @($name, $which))
         }
@@ -5444,21 +5293,16 @@ function Get-Release([string]$tmp) {
     } elseif (-not (Test-Path $zip)) { throw "Zip not found: $zip" }
     $stage = Join-Path $tmp 'stage'
     Expand-Archive -Path $zip -DestinationPath $stage -Force
-    # layout: toutwaf-<version>-windows-<arch>\bin\*.exe (a flat archive works too)
     $all = @(Get-ChildItem -Path $stage -Recurse -Filter 'toutwaf*.exe')
-    # the host agent builds (agent-dist) and the ToutWAF Antivirus programs (av-dist) are served by the control plane, they are not installed as programs
     $bins = @($all | Where-Object { $_.FullName -notmatch '[\\/](agent-dist|av-dist)[\\/]' })
     if ($bins.Count -eq 0) { throw 'No binaries found in the release archive' }
     $agentDist = Get-ChildItem -Path $stage -Recurse -Directory -Filter 'agent-dist' | Select-Object -First 1
     $avDist = Get-ChildItem -Path $stage -Recurse -Directory -Filter 'av-dist' | Select-Object -First 1
-    # the archive says what it holds: VERSION and BUILD next to bin\ (older archives have no BUILD)
     $idFiles = @(Get-ChildItem -Path $stage -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](agent-dist|av-dist)[\\/]' })
     $vf = $idFiles | Where-Object { $_.Name -ceq 'VERSION' } | Select-Object -First 1
     $bf = $idFiles | Where-Object { $_.Name -ceq 'BUILD' } | Select-Object -First 1
     $archVer = if ($vf) { (Get-Content $vf.FullName -TotalCount 1).Trim() } else { '' }
     $archBuild = if ($bf) { ConvertTo-Build (Get-Content $bf.FullName -TotalCount 1) } else { '' }
-    # The signature covers SHA256SUMS, not the version it belongs to: an unsigned channel.json can announce 0.6.2 over the (genuinely signed) files of 0.6.0.
-    # The archive's own VERSION (protected by the signed hash) must be the release that was resolved (0.6.1 and 0.6.1.0 are the same release).
     if (-not $ZipPath -and $archVer) {
         $ca = ConvertTo-CanonicalVersion $archVer; $cr = ConvertTo-CanonicalVersion $resolved
         if (-not $ca -or $ca -ne $cr) { throw (T 'e_archive_ver' @($archVer, $resolved)) }
@@ -5466,18 +5310,12 @@ function Get-Release([string]$tmp) {
     return @{ Version = $resolved; ArchiveVersion = $archVer; ArchiveBuild = $archBuild; Bins = $bins; AgentDist = $(if ($agentDist) { $agentDist.FullName } else { '' }); AVDist = $(if ($avDist) { $avDist.FullName } else { '' }) }
 }
 
-# Text read by the Rust and Go programs (YAML configuration, policy): UTF-8 WITHOUT a byte-order mark. Windows PowerShell 5.1 (the one Windows ships)
-# writes a BOM with `Set-Content -Encoding UTF8`, and the data plane then refused its own policy.yaml ("YAML containing more than one document").
 function Set-ContentNoBom([string]$Path, $Value) {
     $t = if ($Value -is [array]) { ($Value -join "`n") } else { [string]$Value }
     if (-not $t.EndsWith("`n")) { $t += "`n" }
     [IO.File]::WriteAllText($Path, $t, (New-Object System.Text.UTF8Encoding($false)))
 }
 
-# `all` = control plane + data plane on one machine: nothing may be left to the administrator. The control plane (offline, on its own database) mints a one-time
-# enrolment token and writes THE `control_plane:` block of toutwaf-dp.yaml (idempotent, validated by `toutwaf-dp check-config`), exactly as install.sh does
-# (link_local_dp). Without it a Windows install left the data plane standalone: sites created in the console were never applied and answered HTTP 421
-# (seen on a real Windows Server 2022: `toutwafctl doctor` "Data plane enrolled: FAIL"). The token is never printed or logged.
 $script:DpLink = ''
 function Invoke-LinkLocalDp {
     $script:DpLink = ''
@@ -5494,7 +5332,7 @@ function Invoke-LinkLocalDp {
         try { $o = Invoke-Native { & $exe @a 2>$errf }; $rc = $global:LASTEXITCODE } catch { $o = @(); $rc = 1; Set-Content -Path $errf -Value $_.Exception.Message }
         $err = if (Test-Path $errf) { ((Get-Content $errf -ErrorAction SilentlyContinue) -join ' ') } else { '' }
         if ($rc -eq 0) { $out = (($o | ForEach-Object { "$_" }) -join "`n"); break }
-        if ($err -notmatch 'database is locked|SQLITE_BUSY') { break }   # a busy database (the control plane holds it) is tried again; anything else is reported
+        if ($err -notmatch 'database is locked|SQLITE_BUSY') { break }
         Write-InstallLog "data plane link: the database is busy (attempt $i of 6), trying again in 10 s"
         Start-Sleep -Seconds 10
     }
@@ -5511,14 +5349,12 @@ function Invoke-LinkLocalDp {
 }
 
 function Set-Acls {
-    # SYSTEM + Administrators full; the service account (LocalService) modifies data/logs only; config is read-only for it
     icacls $DataRoot /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
     icacls $DataDir /grant '*S-1-5-19:(OI)(CI)M' | Out-Null
     icacls $LogDir /grant '*S-1-5-19:(OI)(CI)M' | Out-Null
     icacls $ConfDir /grant '*S-1-5-19:(OI)(CI)RX' | Out-Null
 }
 
-# HTTP/3 (QUIC): on for this node? The switch wins; without it the node configuration says (`h3: true` under listen), a fresh install is off.
 function Test-Http3On {
     if ($NoHttp3) { return $false }
     if ($Http3 -or $env:TOUTWAF_HTTP3 -in @('1', 'true', 'yes', 'on')) { return $true }
@@ -5526,7 +5362,6 @@ function Test-Http3On {
     if (Test-Path $f) { return [bool](Select-String -Path $f -Pattern '^\s+h3:\s*(true|yes|on)\s*(#.*)?$' -Quiet) }
     return $false
 }
-# an explicit -Http3 / -NoHttp3 on an existing configuration edits ONLY the h3 line of the listen block
 function Set-Http3Config {
     $f = Join-Path $ConfDir 'toutwaf-dp.yaml'
     if (-not (($Http3 -or $NoHttp3) -and (Test-Path $f))) { return }
@@ -5596,10 +5431,6 @@ logging:
     }
 }
 
-# A service that does not connect to the Service Control Manager within its timeout at boot (event 7009, 30 s; a 100 MB unsigned program scanned by Defender while the whole
-# machine boots) is left Stopped for good: recovery actions are for services that CRASH. Seen on a real Windows Server 2022 (twice in three reboots, emulated hardware).
-# A scheduled task, run by SYSTEM three minutes after every boot, starts whichever ToutWAF service is Automatic and Stopped (three tries, two minutes apart); the host agent
-# service (ToutWAFAgent, installed by the console script) is covered too: it was left Stopped by the same timeout on a real Windows 10 and showed offline in the console.
 $script:GuardTask = 'ToutWAF Startup Guard'
 function Register-BootGuard {
     $file = Join-Path $DataRoot 'startup-guard.ps1'
@@ -5643,16 +5474,11 @@ function Register-Services {
         sc.exe sidtype $DpService unrestricted | Out-Null
     }
     if ($Component -ne 'dp') {
-        # the control plane ships its own service wrapper (toutwaf-cp service install); earlier versions of this installer used a scheduled task
         try { Stop-ScheduledTask -TaskName 'ToutWAF-ControlPlane' -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName 'ToutWAF-ControlPlane' -Confirm:$false -ErrorAction SilentlyContinue } catch { $null = $_ }
         if (-not (Get-Service $CpService -ErrorAction SilentlyContinue)) {
             & $CpExe service install -config $cpConf
             if ($LASTEXITCODE -ne 0) { throw "toutwaf-cp service install failed (exit $LASTEXITCODE)" }
         }
-        # Automatic (Delayed Start) for the control plane: at boot, with every service and the antivirus starting at once, the Service Control Manager gave it 30 s
-        # to connect and then left it Stopped for good ("A timeout was reached (30000 milliseconds) while waiting for the toutwaf-cp service to connect", event 7009,
-        # seen on a real Windows Server 2022 after a reboot; recovery actions do not apply to a service that never started). The data plane starts at once and
-        # keeps serving its last policy meanwhile.
         $cpStart = if ($start -eq 'auto') { 'delayed-auto' } else { $start }
         sc.exe config $CpService obj= 'NT AUTHORITY\LocalService' start= $cpStart | Out-Null
         sc.exe failure $CpService reset= 86400 actions= restart/2000/restart/5000/restart/30000 | Out-Null
@@ -5662,8 +5488,6 @@ function Register-Services {
 }
 
 function Set-Firewall {
-    # one rule per purpose, re-created on every run so that port changes and upgrades from older installs are picked up.
-    # HTTP/3 (QUIC): the rule 'ToutWAF HTTP/3' (UDP on the HTTPS port) exists only while HTTP/3 is on for this node; nothing opens UDP otherwise.
     Get-NetFirewallRule -DisplayName 'ToutWAF HTTP/3' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
     if ($Component -ne 'cp' -and (Test-Http3On)) {
         New-NetFirewallRule -DisplayName 'ToutWAF HTTP/3' -Direction Inbound -Action Allow -Protocol UDP -LocalPort $HttpsPort -Program $DpExe -Profile Any | Out-Null
@@ -5676,8 +5500,6 @@ function Set-Firewall {
     if ($Component -ne 'dp') {
         $name = 'ToutWAF Console'
         Get-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
-        # same default as the Linux installer: opened automatically (every profile), -ConsoleFrom restricts it to one address / network,
-        # -NoFirewall opts out. The data-plane API port (9444) is never opened here.
         $rule = @{ DisplayName = $name; Direction = 'Inbound'; Action = 'Allow'; Protocol = 'TCP'; LocalPort = $CpPort; Program = $CpExe; Profile = 'Any' }
         if ($ConsoleFrom) { $rule['RemoteAddress'] = $ConsoleFrom }
         New-NetFirewallRule @rule | Out-Null
@@ -5692,7 +5514,7 @@ function Backup-BeforeUpdate([string]$backupRoot, [hashtable]$state) {
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
     Copy-Item -Path $ConfDir -Destination (Join-Path $dir 'config') -Recurse -Force
     if ($state.Cp -and $Component -ne 'dp') {
-        Stop-ServiceSafe $CpService     # consistent copy of the SQLite files; restarted below
+        Stop-ServiceSafe $CpService
         if (Test-Path $CpDataDir) {
             $db = Join-Path $dir 'db'
             New-Item -ItemType Directory -Path $db -Force | Out-Null
@@ -5735,8 +5557,6 @@ function Invoke-InstallFlow([string]$action) {
         $script:NewBuild = ''
         if (-not $ZipPath) { Resolve-Release }
         if ($action -eq 'update' -and -not $ZipPath -and -not $Force) {
-            # THE rule, before anything is downloaded: same version AND same build as the channel's = nothing to do. (A channel that does not state
-            # its build cannot tell: the archive is downloaded and its files are compared, as before.)
             $verdict = Get-UpdateVerdict $script:ResolvedVersion $script:NewBuild
             if ($verdict -eq 'same' -and $script:NewBuild) {
                 Write-Out ('  {0}{1}{2} {3}' -f $script:Grn, $script:OkM, $script:R, (T 'up_to_date' @((Format-VersionBuildShort $script:ResolvedVersion $script:NewBuild))))
@@ -5775,7 +5595,6 @@ function Invoke-InstallFlow([string]$action) {
                 if (-not $cur) { $cur = if ($script:Rel.ArchiveVersion) { $script:Rel.ArchiveVersion } else { $script:Rel.Version } }
                 if (-not $curB) { $curB = $newBuild }
                 Write-Out ('  {0}{1}{2} {3}' -f $script:Grn, $script:OkM, $script:R, (T 'up_to_date' @((Format-VersionBuildShort $cur $curB))))
-                # the files are the archive's: whatever the binaries cannot say of themselves, the archive does
                 Save-InstalledRecord $cur $curB
                 if ($script:ExtrasDir) { Install-Extras; Write-ExtrasReport } else { Invoke-ExtrasMaintain $tmp $cur $curB }
                 return $null
@@ -5802,8 +5621,6 @@ function Invoke-InstallFlow([string]$action) {
                 Copy-Item $b.FullName $dst -Force
                 Write-Info "installed $dst"
             }
-            # the Windows archive carries toutwaf-cp.exe only (a second 37 MB program put it over the 100 MB limit of the hosting): toutwafctl.exe is that program under its
-            # other name (toutwaf-cp starts the command line when the file is named toutwafctl). An older archive with a real toutwafctl.exe keeps it.
             if ($Component -ne 'dp' -and -not ($bins | Where-Object { $_.Name -like 'toutwafctl*' }) -and (Test-Path $CpExe)) {
                 $ctlDst = Join-Path $InstallDir 'toutwafctl.exe'
                 if (Test-Path $ctlDst) { Copy-Item $ctlDst (Join-Path $backup 'toutwafctl.exe.prev') -Force }
@@ -5812,13 +5629,11 @@ function Invoke-InstallFlow([string]$action) {
             }
         }
         if ($Component -ne 'dp' -and $script:Rel.AgentDist) {
-            # served to the servers of the cluster by the control plane (replaced at every update)
             $agentDst = Join-Path $CpDataDir 'agent-dist'
             New-Item -ItemType Directory -Path $agentDst -Force | Out-Null
             Copy-Item -Path (Join-Path $script:Rel.AgentDist 'toutwaf-agent-*') -Destination $agentDst -Force
             Write-Info "host agent builds installed in $agentDst"
         }
-        # the Windows agents and the antivirus programs come with the extras of the release (a second asset): installed next to the data of the control plane
         if ($Component -ne 'dp') { Install-Extras }
         Invoke-Step (T 's_cfg') { Write-Configs }
         Invoke-Step (T 's_units') {
@@ -5832,14 +5647,12 @@ function Invoke-InstallFlow([string]$action) {
         if (-not $NoStart) {
             Invoke-Step (T 's_start') {
                 if ($Component -ne 'dp') {
-                    # a program Windows cannot even start (bad executable, missing dependency) makes Start-Service THROW: during an update that used to abort the
-                    # installer with both services stopped and the broken program in place. Now it is a failed health check like any other: everything goes back.
                     $cpErr = ''
                     try { Start-Service -Name $CpService } catch { $cpErr = $_.Exception.Message; if ($action -ne 'update') { throw } }
                     if ($cpErr -or -not (Wait-CpHealthy)) {
                         if ($action -eq 'update') {
                             Restore-Cp
-                            if ($Component -ne 'cp') { Restore-Dp }   # the node must not stay stopped (the new data plane was never started)
+                            if ($Component -ne 'cp') { Restore-Dp }
                             throw ("toutwaf-cp did not start or answer on :${CpPort}: the previous version was put back" + $(if ($cpErr) { " ($cpErr)" } else { '' }))
                         }
                         Write-Warn "toutwaf-cp does not answer on :$CpPort yet (Event Viewer > Application)"
@@ -5850,7 +5663,6 @@ function Invoke-InstallFlow([string]$action) {
                     $cc = Invoke-Native { & $DpExe --config $dpConf check-config 2>&1 }
                     if ($LASTEXITCODE -ne 0) {
                         $why = ($cc | Out-String).Trim()
-                        # an update must not leave the node down: the programs of the previous version go back (a data plane that cannot read its configuration is as unhealthy as one that does not answer)
                         if ($action -eq 'update') { Restore-Dp; throw ('toutwaf-dp check-config failed; the previous data plane was put back: ' + $why) }
                         throw ('toutwaf-dp check-config failed; service not started: ' + $why)
                     }
@@ -5859,7 +5671,6 @@ function Invoke-InstallFlow([string]$action) {
                 }
             }
         } else { Write-Out '  services installed but not started (-NoStart)' }
-        # the new binaries are in place: remember their version and build (the binary's own when it names one, else what the archive / channel says)
         $recExe = if ($Component -ne 'dp' -and (Test-Path $CpExe)) { $CpExe } else { $DpExe }
         $recV = Get-InstalledVersion $recExe; $recB = Get-InstalledBuild $recExe
         if (-not $recV) { $recV = if ($script:Rel.Version -and $script:Rel.Version -ne 'local') { $script:Rel.Version } else { $script:Rel.ArchiveVersion } }
@@ -5870,10 +5681,6 @@ function Invoke-InstallFlow([string]$action) {
     finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
 }
 
-# ------------------------------------------------------------------------------------------------ prerequisites of the machine
-# Said BEFORE anything is changed, each problem with its cause and its fix (the same words and thresholds as install.sh and as the link command the
-# console gives for a web server). Only a disk that is really full stops the installation (exit 4; $env:TOUTWAF_SKIP_PREREQ=1 goes on anyway): an
-# unresolvable name or a wrong clock is a warning. Windows is never updated from here (an update of Windows restarts the machine). Read-only.
 function Get-PrereqHost([string]$url) {
     if (-not $url) { return '' }
     try { $u = [Uri]$url } catch { return '' }
@@ -5881,10 +5688,8 @@ function Get-PrereqHost([string]$url) {
     return $u.DnsSafeHost
 }
 function Get-PrereqFindings {
-    # returns objects with Level (refuse | warn), Cause and Action
     $out = New-Object System.Collections.ArrayList
     $refuse = if ($env:TOUTWAF_SKIP_PREREQ -eq '1') { 'warn' } else { 'refuse' }
-    # 1. disk space where the programs, the data and the download go (MIN: below it the installation could not finish; WARN: comfortable)
     $seen = @{}
     foreach ($e in @(@($InstallDir, 300, 1024), @($DataRoot, 300, 1024), @([IO.Path]::GetTempPath(), 100, 300))) {
         try {
@@ -5896,7 +5701,6 @@ function Get-PrereqFindings {
             elseif ($mb -lt $e[2]) { [void]$out.Add(@{ Level = 'warn'; Cause = (T 'pr_disk_low' @($mb, $root, $e[2])); Action = (T 'pr_disk_low_a') }) }
         } catch { $null = $_ }
     }
-    # 2. DNS and 3. the clock, for the places the installation downloads from (nothing to resolve when it installs from a local archive)
     $hosts = New-Object System.Collections.ArrayList
     if (-not $ZipPath) {
         $mirror = if ($BaseUrl) { $BaseUrl } else { $env:TOUTWAF_BASE_URL }
@@ -5922,7 +5726,6 @@ function Get-PrereqFindings {
     return $out
 }
 function Test-Prerequisites {
-    # prints the findings; $false only for a full disk
     $f = @(Get-PrereqFindings)
     if ($f.Count -eq 0) { return $true }
     $stop = (@($f | Where-Object { $_.Level -eq 'refuse' })).Count -gt 0
@@ -5939,7 +5742,6 @@ function Test-Prerequisites {
     return (-not $stop)
 }
 
-# ------------------------------------------------------------------------------------------------ interactive menu / options
 function Show-Menu {
     Write-Banner
     $s = Get-InstallState
@@ -5988,10 +5790,6 @@ function Read-InstallOptions {
     return $true
 }
 
-# ------------------------------------------------------------------------------------------------ main
-# S-04: what a person can do to trust the installer that `irm | iex` brings (docs/securite/installateurs.md). The one-line command is an act of trust in
-# HTTPS and in the account that publishes the repository; nothing inside the script can prove the script. Here: (1) at a console, an installation says the
-# SHA-256 of this file, to compare with the one published with the release on another channel; (2) -VerifySelf checks the file against the SIGNED SHA256SUMS.
 function Write-FingerprintNotice {
     if ($Quiet -or -not (Test-Interactive)) { return }
     if ($script:SelfPath) { Write-Host ('  ' + (T 'ins_fp' @((Get-FileHash -Algorithm SHA256 -LiteralPath $script:SelfPath).Hash.ToLower(), 'install.ps1'))) }
@@ -6052,7 +5850,6 @@ function Invoke-Main {
             & $startLog; Invoke-Uninstall; return 0
         }
     }
-    # an unsupported Windows version / architecture stops here (exit 3), before anything is changed
     if ($compat.Status -eq 'unsupported') {
         if ($SkipOsCheck) {
             Write-Warn (T 'cp_w_skip'); foreach ($r in $compat.Reasons) { Write-Warn "  - $r" }
@@ -6066,7 +5863,6 @@ function Invoke-Main {
         }
     } else { $script:CompatLine = (T 'cp_ok' @($compat.Label, (T "cp_$($compat.Status)"))) }
     if ($DryRun) {
-        # a REAL dry run: it used to print the steps and then perform them (Invoke-Step ran every body), installing the product. Now: the plan, nothing else.
         Write-Banner
         Write-Out ('  {0}os=windows arch={1} component={2} channel={3}{4}' -f $script:D, (Get-Arch), $Component, $script:Channel, $script:R)
         if ($compat.Status -ne 'unsupported') { Write-Out ('  {0}{1}{2} {3}' -f $script:Grn, $script:OkM, $script:R, $script:CompatLine) }
@@ -6100,13 +5896,10 @@ function Invoke-Main {
     Write-Banner
     Write-Out ('  {0}os=windows arch={1} component={2} channel={3}{4}' -f $script:D, (Get-Arch), $Component, $script:Channel, $script:R)
     if ($compat.Status -ne 'unsupported') { Write-Out ('  {0}{1}{2} {3}' -f $script:Grn, $script:OkM, $script:R, $script:CompatLine) }
-    # disk space, DNS and the clock, with the fix of each problem: only a full disk stops (exit 4; $env:TOUTWAF_SKIP_PREREQ=1 goes on anyway)
     if (-not $DryRun -and -not (Test-Prerequisites)) { return 4 }
     $pub = ''
     if ($Component -ne 'dp') { $pub = Get-PublicIp }
-    if ($Component -ne 'dp') { Write-Out ('  {0} {1}' -f $script:Bul, (T $(if (Test-NoTelemetry) { 'tele_off' } else { 'tele_on' }))) }   # what is shared with the publisher space, said before anything is installed
-    # the steps run native programs (`toutwaf-dp service install`, `check-config`) whose stdout would otherwise end up in the value of the function: keep only its hashtable
-    # (a real Windows Server 2022 run died here with "The property 'OldDp' cannot be found on this object" after a successful installation)
+    if ($Component -ne 'dp') { Write-Out ('  {0} {1}' -f $script:Bul, (T $(if (Test-NoTelemetry) { 'tele_off' } else { 'tele_on' }))) }
     $res = @(Invoke-InstallFlow $action) | Where-Object { $_ -is [hashtable] } | Select-Object -Last 1
     Write-Host ''
     if ($null -eq $res) { return 0 }
