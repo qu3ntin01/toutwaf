@@ -5978,9 +5978,11 @@ Options:
                              console port. The data-plane API port (9444) is never opened by the installer.
   --console-from CIDR        only allow this address / network to reach the console port (e.g. 203.0.113.0/24); default: anywhere
   --no-firewall              never touch the firewall (nftables / iptables hosts are never modified either: the commands are printed)
-  --http3                    serve HTTP/3 (QUIC) too: sets listen.h3 in toutwaf-dp.yaml and opens UDP on the HTTPS port in firewalld / ufw (off by
-                             default, UDP stays closed unless this is on; also TOUTWAF_HTTP3=1). On an installed node it changes the setting.
-  --no-http3                 turn HTTP/3 off again: listen.h3 removed and the UDP rule this installer added closed (also TOUTWAF_HTTP3=0)
+  --http3                    serve HTTP/3 (QUIC): it is ON by default (UDP on the HTTPS port is opened in firewalld / ufw next to TCP); this option
+                             writes listen.h3: true explicitly (also TOUTWAF_HTTP3=1). If the UDP port cannot be bound the node serves HTTP/1.1 and
+                             HTTP/2 only and says why in its log and in the console.
+  --no-http3                 turn HTTP/3 off: writes listen.h3: false (an explicit choice, kept by every later update) and closes the UDP rule this
+                             installer added (also TOUTWAF_HTTP3=0)
   --dns-server               prepare the authoritative DNS server of the console (port 53; off by default, an existing installation is never changed
                              without it; also TOUTWAF_DNS_SERVER=1): the control-plane unit may bind port 53 without root (CAP_NET_BIND_SERVICE),
                              the local stub resolver of systemd-resolved is switched off when it is the only program on port 53 (reversible), port 53
@@ -6443,20 +6445,21 @@ load_existing_ports() {
 http3_on() {
   local f; f="$(p "$CONF_DIR/toutwaf-dp.yaml")"
   if [ -n "$HTTP3" ]; then printf '%s' "$HTTP3"; return 0; fi
-  if [ -r "$f" ] && grep -Eq '^[[:space:]]*h3:[[:space:]]*(true|yes|on)([[:space:]]|$)' "$f"; then printf 1; else printf 0; fi
+  if [ -r "$f" ] && grep -Eq '^[[:space:]]+h3:[[:space:]]*(false|no|off|0)([[:space:]]|$)' "$f"; then printf 0; else printf 1; fi
 }
 apply_http3_config() {
-  local f tmp; f="$(p "$CONF_DIR/toutwaf-dp.yaml")"
+  local f tmp val; f="$(p "$CONF_DIR/toutwaf-dp.yaml")"
   [ -n "$HTTP3" ] && [ -f "$f" ] || return 0
   tmp="$(mktemp)" || return 0
-  awk -v on="$HTTP3" '
+  if [ "$HTTP3" = 1 ]; then val="true"; else val="false"; fi
+  awk -v val="$val" '
     /^[^[:space:]#][^:]*:/ { inlisten = ($0 ~ /^listen:/) }
     inlisten && /^[[:space:]]+h3:/ { next }
     { print }
-    inlisten && on == 1 && !done && /^[[:space:]]+https:/ { print "  h3: true               # HTTP/3 (QUIC) on UDP at the https address(es): keep that UDP port open in the firewall"; done = 1 }
+    inlisten && !done && /^[[:space:]]+https:/ { print "  h3: " val "               # HTTP/3 (QUIC) on UDP at the https address(es), on by default: keep that UDP port open in the firewall"; done = 1 }
   ' "$f" >"$tmp" && cat "$tmp" >"$f"
   rm -f "$tmp"
-  if [ "$HTTP3" = 1 ] && ! grep -Eq '^[[:space:]]+h3:[[:space:]]*true' "$f"; then warn "could not add listen.h3 to $f (no listen.https line?): add it by hand"; else info "HTTP/3: listen.h3 is now $([ "$HTTP3" = 1 ] && echo on || echo off) in $f"; fi
+  if ! grep -Eq "^[[:space:]]+h3:[[:space:]]*$val" "$f"; then warn "could not write listen.h3 to $f (no listen.https line?): add it by hand"; else info "HTTP/3: listen.h3 is now $([ "$HTTP3" = 1 ] && echo on || echo off) in $f"; fi
 }
 
 INSTALLER_CONF=""
@@ -7694,7 +7697,9 @@ listen:
   http: ["$(any_addr):$HTTP_PORT"]       # [::] = IPv6 and IPv4 on the same socket (0.0.0.0 on a kernel without IPv6)
   https: ["$(any_addr):$HTTPS_PORT"]
 EOF
-    if [ "$(http3_on)" = 1 ]; then echo "  h3: true               # HTTP/3 (QUIC) on UDP $HTTPS_PORT: the installer opens that UDP port in firewalld / ufw"; fi
+    if [ "$HTTP3" = 1 ]; then echo "  h3: true               # HTTP/3 (QUIC) on UDP $HTTPS_PORT: the installer opens that UDP port in firewalld / ufw"
+    elif [ "$HTTP3" = 0 ]; then echo "  h3: false              # HTTP/3 (QUIC) turned off on purpose (remove this line to get the default, on)"
+    else echo "  # h3: false                      # HTTP/3 (QUIC) is ON by default (UDP $HTTPS_PORT, same certificates); false turns it off. Needs UDP $HTTPS_PORT open in the firewall"; fi
     cat <<EOF
 admin:
   listen: 127.0.0.1:9101          # /healthz /metrics /status /debug/inspect (loopback only; the token is made at the first start: <data_dir>/admin.token)
@@ -10715,14 +10720,16 @@ write_firewall_conf() {
 }
 
 setup_firewall() {
+  local udp_new=0
+  if [ "$ACTION" = update ] && [ -z "$HTTP3" ] && [ "$(http3_on)" = 1 ] && ! grep -q '^DP_UDP_PORTS=' "$(p "$CONF_DIR/firewall.conf")" 2>/dev/null; then udp_new=1; fi
   write_firewall_conf
   if [ "$STAGING" = 1 ] || [ "$OPEN_FW" = 0 ]; then return 0; fi
-  if [ "$ACTION" = update ] && [ -z "$HTTP3" ]; then return 0; fi
+  if [ "$ACTION" = update ] && [ -z "$HTTP3" ] && [ "$udp_new" = 0 ]; then return 0; fi
   local fwh="$BIN_DIR/toutwaf-firewall" args=() out rc=0 backend
   [ -x "$fwh" ] || { warn "toutwaf-firewall helper missing: firewall not configured"; return 0; }
   detect_installed
   if [ "$ACTION" != update ]; then [ "$INST_DP" = 1 ] && args+=(--dp "$HTTP_PORT,$HTTPS_PORT"); fi
-  if [ "$INST_DP" = 1 ] && { [ "$ACTION" != update ] || [ -n "$HTTP3" ]; }; then
+  if [ "$INST_DP" = 1 ] && { [ "$ACTION" != update ] || [ -n "$HTTP3" ] || [ "$udp_new" = 1 ]; }; then
     if [ "$(http3_on)" = 1 ]; then args+=(--dp-udp "$HTTPS_PORT"); else args+=(--dp-udp none); fi
   fi
   if [ "$ACTION" != update ] && [ "$INST_CP" = 1 ] && [ "$OPEN_CP_PORT" = 1 ]; then args+=(--console "$CP_PORT"); [ -z "$CONSOLE_FROM" ] || args+=(--console-from "$CONSOLE_FROM"); fi

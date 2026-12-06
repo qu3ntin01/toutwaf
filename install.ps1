@@ -5358,25 +5358,32 @@ function Set-Acls {
 function Test-Http3On {
     if ($NoHttp3) { return $false }
     if ($Http3 -or $env:TOUTWAF_HTTP3 -in @('1', 'true', 'yes', 'on')) { return $true }
+    if ($env:TOUTWAF_HTTP3 -in @('0', 'false', 'no', 'off')) { return $false }
     $f = Join-Path $ConfDir 'toutwaf-dp.yaml'
-    if (Test-Path $f) { return [bool](Select-String -Path $f -Pattern '^\s+h3:\s*(true|yes|on)\s*(#.*)?$' -Quiet) }
-    return $false
+    if (Test-Path $f) { return -not [bool](Select-String -Path $f -Pattern '^\s+h3:\s*(false|no|off|0)\s*(#.*)?$' -Quiet) }
+    return $true
 }
 function Set-Http3Config {
     $f = Join-Path $ConfDir 'toutwaf-dp.yaml'
     if (-not (($Http3 -or $NoHttp3) -and (Test-Path $f))) { return }
+    $val = if ($NoHttp3) { 'false' } else { 'true' }
     $out = New-Object System.Collections.Generic.List[string]
     $inListen = $false; $done = $false
     foreach ($line in (Get-Content $f)) {
         if ($line -match '^[^\s#][^:]*:') { $inListen = ($line -match '^listen:') }
         if ($inListen -and $line -match '^\s+h3:') { continue }
         $out.Add($line)
-        if ($inListen -and $Http3 -and -not $NoHttp3 -and -not $done -and $line -match '^\s+https:') {
-            $out.Add('  h3: true               # HTTP/3 (QUIC) on UDP at the https address(es): keep that UDP port open in the firewall')
+        if ($inListen -and -not $done -and $line -match '^\s+https:') {
+            $out.Add("  h3: $val               # HTTP/3 (QUIC) on UDP at the https address(es), on by default: keep that UDP port open in the firewall")
             $done = $true
         }
     }
     Set-ContentNoBom -Path $f -Value $out
+}
+function Get-Http3Line {
+    if ($NoHttp3 -or ((-not $Http3) -and $env:TOUTWAF_HTTP3 -in @('0', 'false', 'no', 'off'))) { return "`n  h3: false              # HTTP/3 (QUIC) turned off on purpose (remove this line to get the default, on)" }
+    if ($Http3 -or $env:TOUTWAF_HTTP3 -in @('1', 'true', 'yes', 'on')) { return "`n  h3: true               # HTTP/3 (QUIC) on UDP ${HttpsPort}: the installer opens that UDP port in Windows Defender Firewall" }
+    return "`n  # h3: false            # HTTP/3 (QUIC) is ON by default (UDP ${HttpsPort}, same certificates); false turns it off. Needs UDP ${HttpsPort} open in the firewall"
 }
 
 function Write-Configs {
@@ -5390,7 +5397,7 @@ data_dir: '$($DataDir -replace '\\','/')'
 certs_dir: '$($CertsDir -replace '\\','/')'
 listen:
   http: ["0.0.0.0:$HttpPort"]
-  https: ["0.0.0.0:$HttpsPort"]$(if (Test-Http3On) { "`n  h3: true               # HTTP/3 (QUIC) on UDP ${HttpsPort}: the installer opens that UDP port in Windows Defender Firewall" })
+  https: ["0.0.0.0:$HttpsPort"]$(Get-Http3Line)
 admin:
   listen: 127.0.0.1:9101
 tls:
