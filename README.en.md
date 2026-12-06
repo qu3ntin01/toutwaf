@@ -8,7 +8,7 @@ Firewall · WAF · WAAP · API protection · anti-bot · anti-DDoS · multi-node
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.7.6** · build `8e448dc75aa9` · channel **stable** · 2026-11-28
+**Version 0.7.7** · build `65fb8ba86b85` · channel **stable** · 2026-12-06
 
 </div>
 
@@ -215,7 +215,7 @@ The **Updates** page (Administration menu) shows the installed version, the late
 
 ## Free edition
 
-Without a licence or a sign-up ToutWAF runs as the **free edition (Free)**, free, professional use included: **up to 3 protected sites, 1 node, 2 users, 1 organisation and 5 million authorised requests per month** (blocked attacks are not counted). An optional free sign-up (confirmed e-mail address, Administration > Licence) moves the installation to **Free+**: **5 sites and 15 million authorised requests per month** (the other limits are the same; the quotas are not added). The ceilings apply to the whole installation, not to each server. The monthly volume is announced, never enforced by a cut: a warning at 80 % then at 100 %, then, if the overrun lasts, a request to move to a paid offer with an announced grace period (30 days by default). Traffic, protection and the console are never interrupted; only the creation of a new site beyond the ceiling is refused, with the limit and the number in use. WAF protection, two-factor authentication and security updates are in every offer.
+Without a licence or a sign-up ToutWAF runs as the **free edition (Free)**, free, professional use included: **up to 3 protected sites, 1 node, 2 users, 1 organisation and 5 million authorised requests per month** (blocked attacks are not counted). An optional free sign-up (confirmed e-mail address, Administration > Licence) moves the installation to **Free+**: **5 sites and 8 million authorised requests per month** (the other limits are the same; the quotas are not added). The ceilings apply to the whole installation, not to each server. The monthly volume is announced, never enforced by a cut: a warning at 80 % then at 100 %, then, if the overrun lasts, a request to move to a paid offer with an announced grace period (30 days by default). Traffic, protection and the console are never interrupted; only the creation of a new site beyond the ceiling is refused, with the limit and the number in use. WAF protection, two-factor authentication and security updates are in every offer.
 
 More sites or nodes (Pro: 15 sites and 2 nodes; Agency: 50 sites and 5 nodes; Enterprise: ceilings by quote) and the advanced features are under licence: advanced load balancing, several organisations (tenants, MSSP), enterprise sign-in (OIDC, SAML, SCIM), SIEM / SOAR / ticketing / threat-intelligence integrations and off-site backups. They stay visible in the console, locked, with a link to the offers; they are never hidden. When a paid licence expires there is a 7-day grace period (everything works, with warnings before and after the expiry), then the rights of the free edition apply, with no cut: your sites stay protected, the last safe policy and the base protection are kept, ToutWAF never switches the WAF off and never cuts traffic; only new configuration and the advanced functions are limited, and sites beyond the free quota are frozen; renewing restores everything at once. Free and Free + are not concerned. Everything else described here is the same product; for larger limits or the advanced features, contact your ToutWAF vendor.
 
@@ -241,22 +241,23 @@ Targets not built for this release:
 
 ## Versions and downloads
 
-**Version 0.7.6**
+**Version 0.7.7**
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 86.8 MiB | `2643a81688707953cb7b8bd1f5bf67935c23cf8953229e15dff5bb766a6a9150` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 86.7 MiB | `a641447ec0da84bbebc58a64e02f419f0d1e6c6fc8392142a61a34757119c320` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 90.5 MiB | `7252e207b2d80132dba8aeb0d1e199364ff68e6d5dfe378d8bb06e5dc083df6d` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 87.1 MiB | `39458d624084711afe7c3ca12a6aeefe8ff6b5f11bd537ad759070c2fadbeb24` |
-| `toutwaf-extras.tar.gz` | any | any | 21.7 MiB | `eedd4a60853217ccc8b477c86caa098b2b382284d717703190128c816f0c18d1` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.0 MiB | `2efa973a914108d14dab5000888bb932468b798f886f0e6be7354866703ee6ec` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 81.9 MiB | `12faa6fdbc5255f0ec978a8a447d0a4ce76325702082e4628d50e37b4965715a` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 85.4 MiB | `5d89236f532520cadefa4738831bbad0dfb908929a5a5e881eadb669c248bfe1` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.0 MiB | `1b6c984bb04cde26c310f0c376952eb562b89746f1ec02813b48ac2e720b2d1c` |
+| `toutwaf-extras.tar.gz` | any | any | 21.9 MiB | `369f96e9069b96f58aa67aa49ae6952d4e3eb4b1fa50ffa15fe90dd94f44b54c` |
 
 The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.7.6` | 2026-11-28T20:21:14Z | **current** | `releases/0.7.6/` |
+| `0.7.7` | 2026-12-06T08:29:06Z | **current** | `releases/0.7.7/` |
+| `0.7.6` | 2026-11-28T20:21:14Z | available | `releases/0.7.6/` |
 | `0.7.5` | 2026-11-28T06:27:42Z | available | `releases/0.7.5/` |
 | `0.7.4` | 2026-11-23T18:38:52Z | available | `releases/0.7.4/` |
 | `0.7.3` | 2026-11-23T07:06:58Z | available | `releases/0.7.3/` |
@@ -292,17 +293,17 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md).
 Every release directory has a `SHA256SUMS` file; `channel.json` repeats the hashes of the current release. The installer checks them automatically. To verify by hand:
 
 ```sh
-cd releases/0.7.6 && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.7.7 && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Verify a release
 
-From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `3fc61b30f128ff14`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=`. To verify by hand (OpenSSL 3 or later):
+From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `c60cbb7d62ea7c7e`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=`. To verify by hand (OpenSSL 3 or later):
 
 ```sh
-V=0.7.6; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
+V=0.7.7; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
-{ printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
+{ printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
 openssl pkeyutl -verify -pubin -inkey release.pem -rawin -in SHA256SUMS -sigfile sig.bin   # "Signature Verified Successfully"
 sha256sum -c SHA256SUMS --ignore-missing
@@ -311,13 +312,13 @@ sha256sum -c SHA256SUMS --ignore-missing
 A release signed with another key, or modified after signing, fails with "Signature Verification Failure". To trust another key (private mirror), set `TOUTWAF_RELEASE_PUBKEY` or create `<home>/conf/release.pub` before installing.
 
 <!-- installer-fingerprints -->
-**SHA-256 fingerprints of the installers of release 0.7.6**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
+**SHA-256 fingerprints of the installers of release 0.7.7**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
 
 | File | SHA-256 |
 |---|---|
-| install.sh | `56be5664c7b2bec98da8a8bab32fafcdabe7f422cee1c1bcce7a94f6b79bf894` |
-| install.ps1 | `cffe48e5d442dc4fd952a4c9737bf82cc7bf4a8fd8f18f940eb5353700c30112` |
-| install-freebsd.sh | `f3016d9981ce17a9957e42135ec93c04d96d94adb802ad564db8c9f568848fbf` |
+| install.sh | `b0c54db89cca9d273ee99b92d9783b56546631d5a18e8cd5809ec478e170d51d` |
+| install.ps1 | `95f7ba6ea6676d2d96e480d361b4270d9921dfd702d8a8b4a983690c2d67b437` |
+| install-freebsd.sh | `21f01f8c5145c866b166422dd3675acf3ef630c67327827f800a21c335cd4eed` |
 
 ```sh
 curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh

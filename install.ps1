@@ -4909,8 +4909,8 @@ function Get-ChannelJson {
     return $null
 }
 function Get-ChannelBuild($j) { if ($j -and ($j.PSObject.Properties.Name -contains 'build')) { return (ConvertTo-Build ([string]$j.build)) } else { return '' } }
-$script:ReleasePubKeyDefault = 'gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0='
-$script:ReleasePubKeyId = '3fc61b30f128ff14'
+$script:ReleasePubKeyDefault = 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs='
+$script:ReleasePubKeyId = 'c60cbb7d62ea7c7e'
 function Test-CustomPubKey { return [bool]($env:TOUTWAF_RELEASE_PUBKEY -or (Test-Path (Join-Path $ConfDir 'release.pub'))) }
 function Get-PubKeyPem([string]$tmp) {
     $k = $env:TOUTWAF_RELEASE_PUBKEY

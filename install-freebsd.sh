@@ -3,8 +3,8 @@ set -eu
 
 DEFAULT_REPO_BASE="https://repo.qu3ntin.com/include/toutwaf/freebsd/-/raw/main"
 REPO_FPR="a29c0e3537d31128da50a6d04e86e6460ead7eec0a0115624004c2a13485cb92"
-RELEASE_PUBKEY_DEFAULT='gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0='
-RELEASE_PUBKEY_ID='3fc61b30f128ff14'
+RELEASE_PUBKEY_DEFAULT='Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs='
+RELEASE_PUBKEY_ID='c60cbb7d62ea7c7e'
 SRC_PRIMARY="${TOUTWAF_SRC_PRIMARY:-https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw}"
 SRC_FALLBACK="https://raw.githubusercontent.com/qu3ntin01/toutwaf"
 DEFAULT_CHANNEL="stable"
