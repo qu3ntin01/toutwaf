@@ -8,7 +8,7 @@ Pare-feu · WAF · WAAP · protection API · anti-bot · anti-DDoS · résilienc
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.7.6-dev** · build `8e448dc75aa9` · canal **bêta (dev)** · 2026-11-28
+**Version 0.7.7-dev** · build `65fb8ba86b85` · canal **bêta (dev)** · 2026-12-06
 
 </div>
 
@@ -215,7 +215,7 @@ La page **Mises à jour** (menu Administration) affiche la version installée, l
 
 ## Édition gratuite
 
-Sans licence ni inscription, ToutWAF fonctionne en **édition gratuite (Free)**, gratuite, y compris à titre professionnel : **jusqu'à 3 sites protégés, 1 nœud, 2 utilisateurs, 1 organisation et 5 millions de requêtes autorisées par mois** (les attaques bloquées ne sont pas comptées). Une inscription gratuite, **facultative** (adresse e-mail confirmée, Administration > Licence), fait passer l'installation en **Free+** : **5 sites et 15 millions de requêtes autorisées par mois** (mêmes autres limites ; les quotas ne s'additionnent pas). Les plafonds s'appliquent à l'ensemble de l'installation, pas à chaque serveur. Le volume mensuel est annoncé, jamais appliqué par une coupure : avertissement à 80 % puis à 100 %, puis, si le dépassement dure, demande de passage à une offre payante avec une période de grâce annoncée (30 jours par défaut). Le trafic, la protection et la console ne sont jamais interrompus ; seule la création d'un nouveau site au-delà du plafond est refusée, avec la limite et le nombre utilisé. La protection WAF, l'authentification à deux facteurs et les mises à jour de sécurité sont dans toutes les offres.
+Sans licence ni inscription, ToutWAF fonctionne en **édition gratuite (Free)**, gratuite, y compris à titre professionnel : **jusqu'à 3 sites protégés, 1 nœud, 2 utilisateurs, 1 organisation et 5 millions de requêtes autorisées par mois** (les attaques bloquées ne sont pas comptées). Une inscription gratuite, **facultative** (adresse e-mail confirmée, Administration > Licence), fait passer l'installation en **Free+** : **5 sites et 8 millions de requêtes autorisées par mois** (mêmes autres limites ; les quotas ne s'additionnent pas). Les plafonds s'appliquent à l'ensemble de l'installation, pas à chaque serveur. Le volume mensuel est annoncé, jamais appliqué par une coupure : avertissement à 80 % puis à 100 %, puis, si le dépassement dure, demande de passage à une offre payante avec une période de grâce annoncée (30 jours par défaut). Le trafic, la protection et la console ne sont jamais interrompus ; seule la création d'un nouveau site au-delà du plafond est refusée, avec la limite et le nombre utilisé. La protection WAF, l'authentification à deux facteurs et les mises à jour de sécurité sont dans toutes les offres.
 
 Plus de sites ou de nœuds (Pro : 15 sites et 2 nœuds ; Agency : 50 sites et 5 nœuds ; Enterprise : plafonds selon devis) et les fonctions avancées sont sous licence : équilibrage de charge avancé, plusieurs organisations (locataires, MSSP), connexion d'entreprise (OIDC, SAML, SCIM), intégrations SIEM / SOAR / tickets / renseignement sur les menaces et sauvegardes hors site. Elles restent visibles dans la console, verrouillées, avec un lien vers les offres ; elles ne sont jamais cachées. À l'expiration d'une licence payante : 7 jours de grâce (tout fonctionne, avec des avertissements avant et après l'échéance), puis retour aux droits de l'édition gratuite, sans aucune coupure : vos sites restent protégés, la dernière politique sûre et la protection de base sont conservées, le WAF n'est jamais désactivé et le trafic n'est jamais coupé ; seules les nouvelles configurations et les fonctions avancées sont limitées, et les sites au-delà du quota gratuit sont figés ; le renouvellement rétablit tout immédiatement. Free et Free + ne sont pas concernées. Tout le reste décrit ici est le même produit ; pour des limites plus élevées ou les fonctions avancées, contactez votre fournisseur ToutWAF.
 
@@ -240,22 +240,23 @@ Cibles non compilées pour cette version :
 
 ## Versions et téléchargements
 
-**Version 0.7.6-dev**
+**Version 0.7.7-dev**
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 86.9 MiB | `be25a3b95293a91bc4b37740ef2a91e600fc32fc5ff8c95d1257b8ac402f92d8` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 86.8 MiB | `227a707cc5e9b7f123857d42c477d85e473b2807514a4458f9a0b7295094faa1` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 90.5 MiB | `0bbc78f06eb77701b3b532b1c153f4c97a9d0e0146ee076c7741e48e4b7223fe` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 87.1 MiB | `1e878c7ff9c575adf1ea562a39371bbecde03ff78185ed4602015e61e643abad` |
-| `toutwaf-extras.tar.gz` | any | any | 21.7 MiB | `aa6e60bf658276aecf7da769cc400e8e10c4cdb076719313f9d28aa151f360f4` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.0 MiB | `2a3735281ef5938dd84a20c9cc3311211fed4c081703dbda6416167ea7105860` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 81.9 MiB | `4a05a240b8be1a2df1f500e2315d7a25858bc3f8e320bda01a7627175182370d` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 85.4 MiB | `b40001ddf7da74b525bd6ed8f676f7fc5a087f964cb813df832e1b2b3b66b002` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.0 MiB | `cbdd9d02745109827e20008c90a92e6555dca98f270609d4de8aa61422626e52` |
+| `toutwaf-extras.tar.gz` | any | any | 22.0 MiB | `7aa015c0919146cf87224bb1f959269a7f15b863403e13ab97208fb579552842` |
 
 Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose pas Windows.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.7.6-dev` | 2026-11-28T16:58:26Z | **actuelle** | `releases/0.7.6-dev/` |
+| `0.7.7-dev` | 2026-12-06T09:10:44Z | **actuelle** | `releases/0.7.7-dev/` |
+| `0.7.6-dev` | 2026-11-28T16:58:26Z | disponible | `releases/0.7.6-dev/` |
 | `0.7.4-dev` | 2026-11-23T14:09:42Z | disponible | `releases/0.7.4-dev/` |
 | `0.5.5-dev` | 2026-11-11T15:38:51Z | disponible | `releases/0.5.5-dev/` |
 | `0.5.4-dev` | 2026-11-10T12:53:45Z | disponible | `releases/0.5.4-dev/` |
@@ -280,17 +281,17 @@ Les notes de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 Chaque dossier de version contient un fichier `SHA256SUMS` ; `channel.json` répète les empreintes de la version courante. L'installeur les vérifie automatiquement. Pour vérifier à la main :
 
 ```sh
-cd releases/0.7.6-dev && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.7.7-dev && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Vérifier une version
 
-À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `3fc61b30f128ff14`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
+À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `c60cbb7d62ea7c7e`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
 
 ```sh
-V=0.7.6-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
+V=0.7.7-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
-{ printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
+{ printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
 openssl pkeyutl -verify -pubin -inkey release.pem -rawin -in SHA256SUMS -sigfile sig.bin   # « Signature Verified Successfully »
 sha256sum -c SHA256SUMS --ignore-missing
@@ -298,16 +299,16 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 Une version signée avec une autre clé, ou modifiée après la signature, échoue avec « Signature Verification Failure ». Pour faire confiance à une autre clé (miroir privé), définissez `TOUTWAF_RELEASE_PUBKEY` ou créez `<home>/conf/release.pub` avant l'installation.
 
-**Changement de clé (2026-10-12).** Les versions 0.2.0-dev.7 à 0.2.0-dev.9 ont été signées avec la première clé (identifiant `3fc61b30f128ff14`, clé publique `PAevMh9+at71+DR2Tnmo2raHB5mgvltMCUds8nevudo=`), qui n'est plus utilisée. À partir de la 0.3.0-dev, les versions sont signées avec la clé ci-dessus ; les installeurs n'en portent qu'une, donc pour installer une des trois anciennes versions, fournissez l'ancienne clé avec `TOUTWAF_RELEASE_PUBKEY`.
+**Changement de clé (2026-10-12).** Les versions 0.2.0-dev.7 à 0.2.0-dev.9 ont été signées avec la première clé (identifiant `c60cbb7d62ea7c7e`, clé publique `PAevMh9+at71+DR2Tnmo2raHB5mgvltMCUds8nevudo=`), qui n'est plus utilisée. À partir de la 0.3.0-dev, les versions sont signées avec la clé ci-dessus ; les installeurs n'en portent qu'une, donc pour installer une des trois anciennes versions, fournissez l'ancienne clé avec `TOUTWAF_RELEASE_PUBKEY`.
 
 <!-- installer-fingerprints -->
-**Empreintes SHA-256 des installateurs de la version 0.7.6-dev** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
+**Empreintes SHA-256 des installateurs de la version 0.7.7-dev** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
 
 | Fichier | SHA-256 |
 |---|---|
-| install.sh | `8866eb45a3ff5f7d5d861bb2190f1e4018dbd1df0e2388db288c32d73994b3a9` |
-| install.ps1 | `eeb9ee762f3e3017beca15b716597b7ae837f6523da6a9e42cd5afff4261fe90` |
-| install-freebsd.sh | `1b4dc7ef56eea7ed8b5a0c07ff9ddbc94d5548ad31b09a792b6c2f8ae861bb93` |
+| install.sh | `0d89ecee479b019e9a7a55f5ca5b06a83b4f511951d1e6c52453cd348164c2bf` |
+| install.ps1 | `fd0a5d4436aa6b4c88a902c26f4b8614972a7cb79e444b30fa43c3e378c42d33` |
+| install-freebsd.sh | `bbde193ade25177b07f3a163322bb29b4d1f43c8c6923b9a7174c424a066e9c4` |
 
 ```sh
 curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh

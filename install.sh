@@ -7189,8 +7189,8 @@ install_pkgs() {
 curl_s() { local a pr=(); for a in "$@"; do case "$a" in https://*) pr=(--proto-redir "=https"); break;; esac; done; curl "${pr[@]+"${pr[@]}"}" "$@"; }
 fetch() { curl_s -fsSL --retry 3 --connect-timeout 15 -o "$2" "$1"; }
 
-RELEASE_PUBKEY_DEFAULT='gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0='
-RELEASE_PUBKEY_ID='3fc61b30f128ff14'
+RELEASE_PUBKEY_DEFAULT='Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs='
+RELEASE_PUBKEY_ID='c60cbb7d62ea7c7e'
 
 release_pubkey() {
   local k="${TOUTWAF_RELEASE_PUBKEY:-}" raw pem="$TMP/release-pub.pem"
