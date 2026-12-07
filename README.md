@@ -8,7 +8,7 @@ Pare-feu · WAF · WAAP · protection API · anti-bot · anti-DDoS · résilienc
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.7.8-dev** · build `7c4ec5758220` · canal **bêta (dev)** · 2026-12-07
+**Version 0.7.9-dev** · build `0e4dd38ff799` · canal **bêta (dev)** · 2026-12-07
 
 </div>
 
@@ -240,22 +240,23 @@ Cibles non compilées pour cette version :
 
 ## Versions et téléchargements
 
-**Version 0.7.8-dev**
+**Version 0.7.9-dev**
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.5 MiB | `affdf2804c522fd1ba927eb854a27309be6bbae5a70230092e03acbc47ec7405` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.4 MiB | `ce06bcc915b6121884ef6194ac264f0134696a0b830cf1e1922452dfd32efe1b` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.0 MiB | `46177ab8d0f137894095e87afeae90dacecd0da16c11432020d8a2dce3740825` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.4 MiB | `99a2382986904d1b1313667e1d2e8be12aa3ed558ae00443e57c129bf190e6ef` |
-| `toutwaf-extras.tar.gz` | any | any | 22.3 MiB | `360412d4baf6d30ccc688cc2d63651c18412df4a03b7ddc1cb5e9ef33a62aa13` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.7 MiB | `41af94b16fcdee7ac7373b430b7db55684f66ca0f01bfc3885a314e6e2f21b58` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.5 MiB | `50e4b6be39b122a1f251e6849c2393a13600d41f9a14474c9fabec389232c032` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.1 MiB | `715450dcb3da34d7485f719f285c56977bd7ad97462b4e5d2c86064fe7fcc677` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.6 MiB | `23ab2df4c876541528f2c897f3f335a361bd69be97db2f98e62bc2a593ef1d3c` |
+| `toutwaf-extras.tar.gz` | any | any | 22.4 MiB | `8764e7bcc82f17d7e1171b148616b56cd0fc9c7f16cdb9f701d692ef0eba667a` |
 
 Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose pas Windows.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.7.8-dev` | 2026-12-07T09:06:43Z | **actuelle** | `releases/0.7.8-dev/` |
+| `0.7.9-dev` | 2026-12-07T12:25:10Z | **actuelle** | `releases/0.7.9-dev/` |
+| `0.7.8-dev` | 2026-12-07T09:06:43Z | disponible | `releases/0.7.8-dev/` |
 | `0.7.7-dev` | 2026-12-06T09:10:44Z | disponible | `releases/0.7.7-dev/` |
 | `0.7.6-dev` | 2026-11-28T16:58:26Z | disponible | `releases/0.7.6-dev/` |
 | `0.7.4-dev` | 2026-11-23T14:09:42Z | disponible | `releases/0.7.4-dev/` |
@@ -282,7 +283,7 @@ Les notes de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 Chaque dossier de version contient un fichier `SHA256SUMS` ; `channel.json` répète les empreintes de la version courante. L'installeur les vérifie automatiquement. Pour vérifier à la main :
 
 ```sh
-cd releases/0.7.8-dev && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.7.9-dev && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Vérifier une version
@@ -290,7 +291,7 @@ cd releases/0.7.8-dev && sha256sum -c SHA256SUMS --ignore-missing
 À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `c60cbb7d62ea7c7e`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
 
 ```sh
-V=0.7.8-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
+V=0.7.9-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
@@ -303,13 +304,13 @@ Une version signée avec une autre clé, ou modifiée après la signature, écho
 **Changement de clé (2026-10-12).** Les versions 0.2.0-dev.7 à 0.2.0-dev.9 ont été signées avec la première clé (identifiant `c60cbb7d62ea7c7e`, clé publique `PAevMh9+at71+DR2Tnmo2raHB5mgvltMCUds8nevudo=`), qui n'est plus utilisée. À partir de la 0.3.0-dev, les versions sont signées avec la clé ci-dessus ; les installeurs n'en portent qu'une, donc pour installer une des trois anciennes versions, fournissez l'ancienne clé avec `TOUTWAF_RELEASE_PUBKEY`.
 
 <!-- installer-fingerprints -->
-**Empreintes SHA-256 des installateurs de la version 0.7.8-dev** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
+**Empreintes SHA-256 des installateurs de la version 0.7.9-dev** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
 
 | Fichier | SHA-256 |
 |---|---|
-| install.sh | `05213c30816c6d9398524799961e7d9523745a0fe4d6b8795945775a9fd64b0f` |
-| install.ps1 | `aef07ffc627c7975efd77f557fb041548eb540f2126f2ebffd5f5a0d5b5b2882` |
-| install-freebsd.sh | `bbde193ade25177b07f3a163322bb29b4d1f43c8c6923b9a7174c424a066e9c4` |
+| install.sh | `e2facc93824a46c1b42672b9923618922f3c9637ec5e6fb25abad3b391924578` |
+| install.ps1 | `e5c2a77253b060018b238f2af51866aa96aea10d3f4ef2cd73ee3c9a5ce59d00` |
+| install-freebsd.sh | `0d2ddfbbf17ac820a627955b12b0ab06023f772dacbe0bea78868b1ff25051a0` |
 
 ```sh
 curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh

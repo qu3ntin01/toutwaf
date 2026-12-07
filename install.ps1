@@ -4911,21 +4911,8 @@ function Get-ChannelJson {
 function Get-ChannelBuild($j) { if ($j -and ($j.PSObject.Properties.Name -contains 'build')) { return (ConvertTo-Build ([string]$j.build)) } else { return '' } }
 $script:ReleasePubKeyDefault = 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs='
 $script:ReleasePubKeyId = 'c60cbb7d62ea7c7e'
-function Test-CustomPubKey { return [bool]($env:TOUTWAF_RELEASE_PUBKEY -or (Test-Path (Join-Path $ConfDir 'release.pub'))) }
-function Get-PubKeyPem([string]$tmp) {
-    $k = $env:TOUTWAF_RELEASE_PUBKEY
-    if (-not $k) { $f = Join-Path $ConfDir 'release.pub'; if (Test-Path $f) { $k = $f } }
-    if (-not $k) { $k = $script:ReleasePubKeyDefault }
-    $raw = if (Test-Path -LiteralPath $k -ErrorAction SilentlyContinue) { (Get-Content -Raw $k).Trim() } else { $k.Trim() }
-    $pem = Join-Path $tmp 'release-pub.pem'
-    if ($raw -like '*BEGIN PUBLIC KEY*') { Set-Content -Path $pem -Value $raw -Encoding ASCII }
-    else {
-        $der = [byte[]]@(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00) + [Convert]::FromBase64String(($raw -replace '\s', ''))
-        $b64 = [Convert]::ToBase64String($der)
-        Set-Content -Path $pem -Value ("-----BEGIN PUBLIC KEY-----`n" + $b64 + "`n-----END PUBLIC KEY-----") -Encoding ASCII
-    }
-    return $pem
-}
+$script:ReleaseRecoveryPubKey = '3uB55YtX1XkktP8viEon3Bjc8ZQjtbQzar6D3e3JoQU='
+function Test-CustomPubKey { return [bool]($env:TOUTWAF_RELEASE_PUBKEY) }
 function Get-PubKeyId([string]$pem) {
     $b64 = ((Get-Content -Raw $pem) -replace '-----[A-Z ]+-----', '') -replace '\s', ''
     $der = [Convert]::FromBase64String($b64)
@@ -4997,11 +4984,141 @@ function Test-Ed25519Signature([byte[]]$Pub, [byte[]]$Msg, [byte[]]$Sig) {
     if (-not ('TwEd25519' -as [type])) { Add-Type -TypeDefinition $script:Ed25519Source -Language CSharp -ReferencedAssemblies $(if ($PSVersionTable.PSEdition -eq 'Core') { @('System.Runtime.Numerics', 'System.Security.Cryptography') } else { @('System.Numerics') }) }
     return [TwEd25519]::Verify($Pub, $Msg, $Sig)
 }
+function ConvertTo-RawKeyB64([string]$k) {
+    if (-not $k) { return '' }
+    $raw = if (Test-Path -LiteralPath $k -ErrorAction SilentlyContinue) { (Get-Content -Raw -LiteralPath $k).Trim() } else { $k.Trim() }
+    try {
+        if ($raw -like '*BEGIN PUBLIC KEY*') {
+            $der = [Convert]::FromBase64String((($raw -replace '-----[A-Z ]+-----', '') -replace '\s', ''))
+            if ($der.Length -lt 32) { return '' }
+            return [Convert]::ToBase64String([byte[]]$der[($der.Length - 32)..($der.Length - 1)])
+        }
+        $b = [Convert]::FromBase64String(($raw -replace '\s', ''))
+        if ($b.Length -ne 32) { return '' }
+        return [Convert]::ToBase64String($b)
+    } catch { return '' }
+}
+function Get-KeyIdOfRaw([string]$rawB64) {
+    $h = [Security.Cryptography.SHA256]::Create().ComputeHash([Convert]::FromBase64String($rawB64))
+    return (($h[0..7] | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+function Test-KtSignature([string]$keyB64, [byte[]]$msg, [byte[]]$sig, [string]$tmp) {
+    $native = $null
+    try { $native = Test-Ed25519Signature ([Convert]::FromBase64String($keyB64)) $msg $sig } catch { Write-InstallLog "native Ed25519 check unavailable: $($_.Exception.Message)" }
+    if ($null -ne $native) { return [bool]$native }
+    $ossl = Get-Command openssl -ErrorAction SilentlyContinue
+    if (-not $ossl) { return $null }
+    $der = [byte[]]@(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00) + [Convert]::FromBase64String($keyB64)
+    $pem = Join-Path $tmp 'kt-key.pem'; $m = Join-Path $tmp 'kt-msg.bin'; $sg = Join-Path $tmp 'kt-sig.bin'
+    Set-Content -Path $pem -Value ("-----BEGIN PUBLIC KEY-----`n" + [Convert]::ToBase64String($der) + "`n-----END PUBLIC KEY-----") -Encoding ASCII
+    [IO.File]::WriteAllBytes($m, $msg); [IO.File]::WriteAllBytes($sg, $sig)
+    & $ossl.Source pkeyutl -verify -pubin -inkey $pem -rawin -in $m -sigfile $sg 2>$null | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+function New-KtState { return @{ Serial = [int64]0; Keys = @($script:ReleasePubKeyDefault); Revoked = @(); Chain = @() } }
+function Get-KtEffective($state) {
+    if ($env:TOUTWAF_RELEASE_PUBKEY) {
+        $p = ConvertTo-RawKeyB64 $env:TOUTWAF_RELEASE_PUBKEY
+        if ($p) { return @($p) } else { return @() }
+    }
+    $out = New-Object System.Collections.ArrayList
+    $cand = @($state.Keys)
+    $rp = Join-Path $ConfDir 'release.pub'
+    if (Test-Path -LiteralPath $rp -ErrorAction SilentlyContinue) { $x = ConvertTo-RawKeyB64 $rp; if ($x) { $cand += $x } }
+    foreach ($k in $cand) {
+        if (-not $k) { continue }
+        if ($state.Revoked -contains (Get-KeyIdOfRaw $k)) { continue }
+        if ($out -notcontains $k) { [void]$out.Add($k) }
+    }
+    if ($out -notcontains $script:ReleaseRecoveryPubKey) { [void]$out.Add($script:ReleaseRecoveryPubKey) }
+    return @($out)
+}
+function Invoke-KtStep($state, [byte[]]$doc, [string]$sigB64, [string]$tmp) {
+    if ($doc.Length -eq 0 -or $doc.Length -gt 65536) { return 'the declaration is empty or too large' }
+    try { $d = [Text.Encoding]::UTF8.GetString($doc) | ConvertFrom-Json } catch { return 'the declaration is not valid JSON' }
+    if ($d.type -ne 'toutwaf-keys' -or $d.version -ne 1) { return 'not a toutwaf-keys declaration of version 1' }
+    $serial = [int64]0
+    if (-not [int64]::TryParse([string]$d.serial, [ref]$serial) -or $serial -lt 1) { return 'the declaration has no serial' }
+    try { $sig = [Convert]::FromBase64String(($sigB64 -replace '\s', '')) } catch { return 'the signature is not base64' }
+    if ($sig.Length -ne 64) { return 'the signature is not an Ed25519 signature' }
+    $msg = [byte[]]([Text.Encoding]::UTF8.GetBytes("toutwaf-keys-v1`n") + $doc)
+    $signed = $false
+    foreach ($k in (Get-KtEffective $state)) { if ((Test-KtSignature $k $msg $sig $tmp) -eq $true) { $signed = $true; break } }
+    if (-not $signed) { return 'the declaration is not signed by a key this installation trusts' }
+    if ($serial -le $state.Serial) { return "the declaration $serial is not newer than the one in force ($($state.Serial))" }
+    $keys = @(); foreach ($e in @($d.keys)) {
+        try { $rawk = [Convert]::FromBase64String([string]$e.pub) } catch { return 'a key of the declaration is not base64' }
+        if ($rawk.Length -ne 32 -or (Get-KeyIdOfRaw ([string]$e.pub)) -ne [string]$e.id) { return 'a key of the declaration does not match its id' }
+        $keys += [string]$e.pub
+    }
+    if ($keys.Count -eq 0) { return 'the declaration lists no key' }
+    $rec = Get-KeyIdOfRaw $script:ReleaseRecoveryPubKey
+    $revoked = @($state.Revoked)
+    foreach ($r in @($d.revoked)) {
+        $rid = [string]$r.id
+        if ($rid -notmatch '^[0-9a-f]{16}$') { return 'a revoked key has no valid id' }
+        if ($rid -eq $rec) { return 'a declaration cannot revoke the recovery key' }
+        if ($revoked -notcontains $rid) { $revoked += $rid }
+    }
+    foreach ($k in $keys) { if ($revoked -contains (Get-KeyIdOfRaw $k)) { return 'a key is both valid and revoked' } }
+    if (@($state.Chain).Count -ge 100) { return 'the chain of declarations is too long: use the recovery procedure' }
+    return @{ Serial = $serial; Keys = $keys; Revoked = $revoked; Chain = @($state.Chain) + @(@{ Doc = [Convert]::ToBase64String($doc); Sig = ($sigB64 -replace '\s', '') }) }
+}
+function Get-KeyTrust([string]$tmp) {
+    $st = New-KtState
+    if ($env:TOUTWAF_RELEASE_PUBKEY) { return $st }
+    $f = Join-Path $ConfDir 'trusted-keys.json'
+    if (-not (Test-Path -LiteralPath $f)) { return $st }
+    try {
+        $j = Get-Content -Raw -LiteralPath $f | ConvertFrom-Json
+        if ($j.version -ne 1) { throw 'not a trusted-keys file' }
+        foreach ($l in @($j.chain)) {
+            $n = Invoke-KtStep $st ([Convert]::FromBase64String([string]$l.doc)) ([string]$l.sig) $tmp
+            if ($n -is [string]) { throw $n }
+            $st = $n
+        }
+        if ([int64]$j.serial -ne $st.Serial) { throw 'the serial does not match the chain' }
+        return $st
+    } catch {
+        Write-InstallLog "trusted keys: $f ignored: $($_.Exception.Message)"
+        return (New-KtState)
+    }
+}
+function Save-KeyTrust($state) {
+    $f = Join-Path $ConfDir 'trusted-keys.json'
+    $links = (@($state.Chain) | ForEach-Object { '{"doc":"' + $_.Doc + '","sig":"' + $_.Sig + '"}' }) -join ','
+    $json = '{"version":1,"serial":' + $state.Serial + ',"chain":[' + $links + ']}' + "`n"
+    $tmpf = "$f.new"
+    try {
+        if (-not (Test-Path -LiteralPath $ConfDir)) { New-Item -ItemType Directory -Path $ConfDir -Force | Out-Null }
+        [IO.File]::WriteAllText($tmpf, $json, (New-Object Text.UTF8Encoding($false)))
+        Move-Item -LiteralPath $tmpf -Destination $f -Force
+        return $true
+    } catch { Remove-Item -LiteralPath $tmpf -Force -ErrorAction SilentlyContinue; return $false }
+}
+function Update-KeyDeclaration($state, [string]$treeUrl, [string]$tmp) {
+    if ($env:TOUTWAF_RELEASE_PUBKEY) { return $state }
+    $d = Join-Path $tmp 'keys.json'; $s = Join-Path $tmp 'keys.json.sig'
+    Remove-Item -LiteralPath $d, $s -Force -ErrorAction SilentlyContinue
+    try {
+        $q = if ($treeUrl -match '^https?://') { '?k=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } else { '' }
+        Invoke-WebRequest -UseBasicParsing -Uri "$treeUrl/keys.json$q" -OutFile $d
+        Invoke-WebRequest -UseBasicParsing -Uri "$treeUrl/keys.json.sig$q" -OutFile $s
+    } catch { return $state }
+    $docBytes = [IO.File]::ReadAllBytes($d)
+    if (@($state.Chain).Count -gt 0 -and [Convert]::ToBase64String($docBytes) -eq @($state.Chain)[-1].Doc) { return $state }
+    $n = Invoke-KtStep $state $docBytes ((Get-Content -Raw -LiteralPath $s)) $tmp
+    if ($n -is [string]) { Write-InstallLog "key declaration ignored: $n"; return $state }
+    $ids = ((Get-KtEffective $n) | ForEach-Object { Get-KeyIdOfRaw $_ }) -join ' '
+    Write-Info "key declaration $($n.Serial) adopted: the trusted keys are now $ids"
+    if (-not (Save-KeyTrust $n)) { Write-Warn 'the new keys could not be written to disk: they apply to this run only' }
+    return $n
+}
 function Confirm-ReleaseSignature([string]$relUrl, [string]$tmp, [string]$query = '') {
-    $pem = Get-PubKeyPem $tmp
-    $kid = Get-PubKeyId $pem
+    if ((Get-KeyIdOfRaw $script:ReleasePubKeyDefault) -ne $script:ReleasePubKeyId) { throw "internal error: the built-in release public key has id $(Get-KeyIdOfRaw $script:ReleasePubKeyDefault), expected $($script:ReleasePubKeyId)" }
     $custom = Test-CustomPubKey
-    if (-not $custom -and $kid -ne $script:ReleasePubKeyId) { throw "internal error: the built-in release public key has id $kid, expected $($script:ReleasePubKeyId)" }
+    $trust = Get-KeyTrust $tmp
+    $trust = Update-KeyDeclaration $trust ($relUrl -replace '/releases/[^/]+/?$', '') $tmp
     $sigPath = Join-Path $tmp 'SHA256SUMS.sig'
     try { Invoke-WebRequest -UseBasicParsing -Uri "$relUrl/SHA256SUMS.sig$query" -OutFile $sigPath }
     catch {
@@ -5013,25 +5130,21 @@ function Confirm-ReleaseSignature([string]$relUrl, [string]$tmp, [string]$query 
     }
     $sig = [Convert]::FromBase64String(((Get-Content -Raw $sigPath) -replace '\s', ''))
     $sums = Join-Path $tmp 'SHA256SUMS'
-    $pubDer = [Convert]::FromBase64String((((Get-Content -Raw $pem) -replace '-----[A-Z ]+-----', '') -replace '\s', ''))
-    $native = $null
-    try { $native = Test-Ed25519Signature ([byte[]]$pubDer[($pubDer.Length - 32)..($pubDer.Length - 1)]) ([IO.File]::ReadAllBytes($sums)) $sig } catch { Write-InstallLog "native Ed25519 check unavailable: $($_.Exception.Message)" }
-    if ($native -eq $false) { throw 'release signature verification FAILED' }
-    if ($null -eq $native) {
-        $ossl = Get-Command openssl -ErrorAction SilentlyContinue
-        if (-not $ossl) {
+    $sumsBytes = [IO.File]::ReadAllBytes($sums)
+    $signer = ''; $noEngine = $false
+    foreach ($k in (Get-KtEffective $trust)) {
+        $r = Test-KtSignature $k $sumsBytes $sig $tmp
+        if ($r -eq $true) { $signer = Get-KeyIdOfRaw $k; break }
+        if ($null -eq $r) { $noEngine = $true }
+    }
+    if (-not $signer) {
+        if ($noEngine) {
             if ($custom) { throw 'a release public key is configured but the signature cannot be verified here (no .NET compiler for the built-in check, and openssl.exe is not in PATH)' }
             Write-Warn (T 'w_sigskip' @($script:ReleasePubKeyId)); return
         }
-        $sigFile = Join-Path $tmp 'sums.sig.bin'
-        [IO.File]::WriteAllBytes($sigFile, $sig)
-        & $ossl.Source pkeyutl -verify -pubin -inkey $pem -rawin -in $sums -sigfile $sigFile 2>$null | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            & $ossl.Source pkeyutl -verify -pubin -inkey $pem -in $sums -sigfile $sigFile 2>$null | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw 'release signature verification FAILED' }
-        }
+        throw 'release signature verification FAILED'
     }
-    Write-Info (T 's_sigok' @($kid))
+    Write-Info (T 's_sigok' @($signer))
 }
 $script:ChJson = $null
 function Resolve-Release {
