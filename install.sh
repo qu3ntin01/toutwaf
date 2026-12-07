@@ -7194,18 +7194,8 @@ fetch() { curl_s -fsSL --retry 3 --connect-timeout 15 -o "$2" "$1"; }
 
 RELEASE_PUBKEY_DEFAULT='Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs='
 RELEASE_PUBKEY_ID='c60cbb7d62ea7c7e'
+RELEASE_RECOVERY_PUBKEY='3uB55YtX1XkktP8viEon3Bjc8ZQjtbQzar6D3e3JoQU='
 
-release_pubkey() {
-  local k="${TOUTWAF_RELEASE_PUBKEY:-}" raw pem="$TMP/release-pub.pem"
-  if [ -z "$k" ] && [ -r "$(p "$CONF_DIR/release.pub")" ]; then k="$(p "$CONF_DIR/release.pub")"; fi
-  if [ -z "$k" ]; then k="$RELEASE_PUBKEY_DEFAULT"; fi
-  if [ -f "$k" ]; then raw="$(cat "$k")"; else raw="$k"; fi
-  case "$raw" in
-    *"BEGIN PUBLIC KEY"*) printf '%s\n' "$raw" >"$pem";;
-    *) { printf -- '-----BEGIN PUBLIC KEY-----\n'; { printf '\060\052\060\005\006\003\053\145\160\003\041\000'; printf '%s' "$raw" | tr -d '[:space:]' | base64 -d; } | base64 -w64; printf -- '-----END PUBLIC KEY-----\n'; } >"$pem";;
-  esac
-  printf '%s' "$pem"
-}
 ed25519_py() {
   cat >"$1" <<'TW_ED25519_PY'
 import sys, hashlib, base64
@@ -7314,17 +7304,216 @@ resolve_release() {
   return 0
 }
 
-verify_signature() {
-  local pem code rc=0 kid mode="" py="" okv=0
-  pem="$(release_pubkey)"
+KT_DOMAIN='toutwaf-keys-v1'
+KT_NL='
+'
+KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
+kt_say() { if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
+kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
+kt_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 | cut -d' ' -f1
+  elif command -v sha256 >/dev/null 2>&1; then sha256 -q
+  else openssl dgst -sha256 -r | cut -d' ' -f1; fi
+}
+kt_id() { printf '%s' "$1" | kt_b64d 2>/dev/null | kt_sha256 | cut -c1-16; }
+kt_norm() {
+  _kt_raw="$1"; _kt_b=""
+  if [ -f "$_kt_raw" ]; then _kt_raw="$(cat "$_kt_raw" 2>/dev/null)"; fi
+  case "$_kt_raw" in
+    *"BEGIN PUBLIC KEY"*) _kt_b="$(printf '%s\n' "$_kt_raw" | sed '/-----/d' | kt_b64d 2>/dev/null | tail -c 32 | kt_b64e)";;
+    *) _kt_b="$(printf '%s' "$_kt_raw" | tr -d '[:space:]')";;
+  esac
+  case "$_kt_b" in ????????????????????????????????????????????) if [ "$(printf '%s' "$_kt_b" | kt_b64d 2>/dev/null | wc -c | tr -d ' ')" = 32 ]; then printf '%s' "$_kt_b"; fi;; esac
+  return 0
+}
+kt_reset() { KT_KEYS="$KT_BUILTIN"; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; }
+kt_effective() {
+  _kt_k=""; _kt_id=""
+  if [ -n "$KT_PINNED" ]; then printf '%s\n' "$KT_PINNED"; return 0; fi
+  { printf '%s\n' "$KT_KEYS"; if [ -n "$KT_EXTRA" ]; then kt_norm "$KT_EXTRA"; printf '\n'; fi; } | while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_id="$(kt_id "$_kt_k")"
+    case " $KT_REVOKED " in *" $_kt_id "*) continue;; esac
+    printf '%s\n' "$_kt_k"
+  done | awk 'NF && !seen[$0]++'
+  printf '%s\n' "$KT_RECOVERY"
+}
+kt_ids() { kt_effective | awk '!seen[$0]++' | while IFS= read -r _kt_i; do kt_id "$_kt_i"; done | sort -u | tr '\n' ' '; }
+kt_declared() { awk -v sec="$2" '/^"keys": \[$/ {s="keys"; next} /^"revoked": \[$/ {s="revoked"; next} /^\],?$/ {s=""; next} s==sec {print}' "$1"; }
+kt_step() {
+  _kt_doc="$1"; _kt_sig="$2"; _kt_msg="$KT_TMP/kt-msg"; _kt_serial=""; _kt_k=""; _kt_id=""; _kt_pub=""; _kt_ok=0; _kt_rc=""; _kt_line=""; _kt_newkeys=""; _kt_newrev="$KT_REVOKED"; _kt_signer=""; _kt_recid=""
+  KT_WHY=""
+  if [ ! -s "$_kt_doc" ] || [ "$(wc -c <"$_kt_doc" | tr -d ' ')" -gt 65536 ]; then KT_WHY="the declaration is empty or too large"; return 1; fi
+  if ! grep -q '^"type": "toutwaf-keys",$' "$_kt_doc" || ! grep -q '^"version": 1,$' "$_kt_doc"; then KT_WHY="not a toutwaf-keys declaration of version 1"; return 1; fi
+  _kt_serial="$(sed -n 's/^"serial": \([0-9]\{1,15\}\),$/\1/p' "$_kt_doc" | head -n1)"
+  if [ -z "$_kt_serial" ] || [ "$_kt_serial" -lt 1 ]; then KT_WHY="the declaration has no serial"; return 1; fi
+  { printf '%s\n' "$KT_DOMAIN"; cat "$_kt_doc"; } >"$_kt_msg"
+  kt_effective >"$KT_TMP/kt-eff"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_rc=0; kt_vrf "$_kt_k" "$_kt_msg" "$_kt_sig" || _kt_rc=$?
+    if [ "$_kt_rc" = 0 ]; then _kt_ok=1; _kt_signer="$(kt_id "$_kt_k")"; break; fi
+  done <"$KT_TMP/kt-eff"
+  if [ "$_kt_ok" != 1 ]; then KT_WHY="the declaration is not signed by a key this installation trusts"; return 1; fi
+  if [ "$_kt_serial" -le "$KT_SERIAL" ]; then KT_WHY="the declaration $_kt_serial is not newer than the one in force ($KT_SERIAL)"; return 1; fi
+  _kt_recid="$(kt_id "$KT_RECOVERY")"
+  kt_declared "$_kt_doc" keys >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_line; do
+    [ -n "$_kt_line" ] || continue
+    _kt_id="$(printf '%s\n' "$_kt_line" | sed -n 's/^{"id":"\([0-9a-f]\{16\}\)".*$/\1/p')"
+    _kt_pub="$(printf '%s\n' "$_kt_line" | sed -n 's/.*"pub":"\([A-Za-z0-9+\/=]\{44\}\)".*/\1/p')"
+    if [ -z "$_kt_id" ] || [ -z "$_kt_pub" ] || [ "$(kt_id "$_kt_pub")" != "$_kt_id" ]; then KT_WHY="a key of the declaration does not match its id"; return 1; fi
+    _kt_newkeys="$_kt_newkeys$_kt_pub$KT_NL"
+  done <"$KT_TMP/kt-l"
+  if [ -z "$_kt_newkeys" ]; then KT_WHY="the declaration lists no key"; return 1; fi
+  kt_declared "$_kt_doc" revoked >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_line; do
+    [ -n "$_kt_line" ] || continue
+    _kt_id="$(printf '%s\n' "$_kt_line" | sed -n 's/^{"id":"\([0-9a-f]\{16\}\)".*$/\1/p')"
+    if [ -z "$_kt_id" ]; then KT_WHY="a revoked key has no valid id"; return 1; fi
+    if [ "$_kt_id" = "$_kt_recid" ]; then KT_WHY="a declaration cannot revoke the recovery key"; return 1; fi
+    _kt_newrev="$_kt_newrev $_kt_id"
+  done <"$KT_TMP/kt-l"
+  printf '%s' "$_kt_newkeys" >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    case " $_kt_newrev " in *" $(kt_id "$_kt_k") "*) KT_WHY="a key is both valid and revoked"; return 1;; esac
+  done <"$KT_TMP/kt-l"
+  if [ "$(printf '%s' "$KT_CHAIN" | grep -c .)" -ge 100 ]; then KT_WHY="the chain of declarations is too long: use the recovery procedure"; return 1; fi
+  KT_KEYS="${_kt_newkeys%"$KT_NL"}"; KT_REVOKED="$_kt_newrev"; KT_SERIAL="$_kt_serial"; KT_SIGNER="$_kt_signer"
+  KT_CHAIN="$KT_CHAIN$(kt_b64e <"$_kt_doc") $(tr -d '[:space:]' <"$_kt_sig")$KT_NL"
+  return 0
+}
+kt_replay() {
+  _kt_f="$1"; _kt_l=""; _kt_d=""; _kt_s=""; _kt_sv=""
+  kt_reset
+  if ! grep -q '"version":1' "$_kt_f" 2>/dev/null; then KT_WHY="not a trusted-keys file"; return 1; fi
+  grep -o '"doc":"[^"]*","sig":"[^"]*"' "$_kt_f" >"$KT_TMP/kt-links" || true
+  while IFS= read -r _kt_l; do
+    [ -n "$_kt_l" ] || continue
+    _kt_d="${_kt_l#\"doc\":\"}"; _kt_d="${_kt_d%%\"*}"
+    _kt_s="${_kt_l##*\"sig\":\"}"; _kt_s="${_kt_s%\"}"
+    if ! { printf '%s' "$_kt_d" | kt_b64d >"$KT_TMP/kt-d" 2>/dev/null && printf '%s\n' "$_kt_s" >"$KT_TMP/kt-s"; }; then KT_WHY="a link is not base64"; return 1; fi
+    kt_step "$KT_TMP/kt-d" "$KT_TMP/kt-s" || return 1
+  done <"$KT_TMP/kt-links"
+  _kt_sv="$(sed -n 's/.*"serial":\([0-9]\{1,15\}\).*/\1/p' "$_kt_f" | head -n1)"
+  if [ "${_kt_sv:-0}" != "$KT_SERIAL" ]; then KT_WHY="the serial does not match the chain"; return 1; fi
+  return 0
+}
+kt_load() {
+  _kt_f=""; _kt_bs=0; _kt_bk=""; _kt_br=""; _kt_bc=""; _kt_any=0; _kt_pin=""
+  KT_PINNED=""
+  if [ -n "${KT_PIN:-}" ]; then
+    _kt_pin="$(kt_norm "$KT_PIN")"; KT_PINNED="${_kt_pin:-!}"
+    kt_reset; return 0
+  fi
+  kt_reset
+  printf '%s\n' "${KT_STATE_FILES:-}" >"$KT_TMP/kt-sf"
+  while IFS= read -r _kt_f; do
+    [ -n "$_kt_f" ] && [ -r "$_kt_f" ] || continue
+    if kt_replay "$_kt_f"; then
+      if [ "$KT_SERIAL" -gt "$_kt_bs" ]; then _kt_bs="$KT_SERIAL"; _kt_bk="$KT_KEYS"; _kt_br="$KT_REVOKED"; _kt_bc="$KT_CHAIN"; _kt_any=1; fi
+    else
+      kt_say "trusted keys: $_kt_f ignored: $KT_WHY"
+    fi
+  done <"$KT_TMP/kt-sf"
+  kt_reset
+  if [ "$_kt_any" = 1 ]; then KT_KEYS="$_kt_bk"; KT_REVOKED="$_kt_br"; KT_SERIAL="$_kt_bs"; KT_CHAIN="$_kt_bc"; fi
+  return 0
+}
+kt_save() {
+  _kt_f=""; _kt_d=""; _kt_tmp=""; _kt_l=""; _kt_first=1
+  if [ -n "${KT_NOSAVE:-}" ]; then return 0; fi
+  printf '%s\n' "${KT_STATE_FILES:-}" >"$KT_TMP/kt-sf"
+  printf '%s' "$KT_CHAIN" >"$KT_TMP/kt-chain"
+  while IFS= read -r _kt_f; do
+    [ -n "$_kt_f" ] || continue
+    _kt_d="$(dirname "$_kt_f")"; mkdir -p "$_kt_d" 2>/dev/null || continue
+    _kt_tmp="$(mktemp "$_kt_d/.trusted-keys-XXXXXX" 2>/dev/null)" || continue
+    _kt_first=1
+    {
+      printf '{"version":1,"serial":%s,"chain":[' "$KT_SERIAL"
+      while IFS= read -r _kt_l; do
+        [ -n "$_kt_l" ] || continue
+        if [ "$_kt_first" != 1 ]; then printf ','; fi
+        _kt_first=0
+        printf '{"doc":"%s","sig":"%s"}' "${_kt_l%% *}" "${_kt_l##* }"
+      done <"$KT_TMP/kt-chain"
+      printf ']}\n'
+    } >"$_kt_tmp" 2>/dev/null && chmod 600 "$_kt_tmp" 2>/dev/null && mv -f "$_kt_tmp" "$_kt_f" 2>/dev/null && return 0
+    rm -f "$_kt_tmp" 2>/dev/null
+  done <"$KT_TMP/kt-sf"
+  return 1
+}
+kt_refresh() {
+  _kt_base="${1%/}"; _kt_d="$KT_TMP/kt-keys.json"; _kt_s="$KT_TMP/kt-keys.json.sig"
+  [ -z "$KT_PINNED" ] || return 0
+  rm -f "$_kt_d" "$_kt_s"
+  kt_get "$_kt_base/keys.json" "$_kt_d" && kt_get "$_kt_base/keys.json.sig" "$_kt_s" || return 0
+  if [ "$KT_SERIAL" -gt 0 ] && [ "$(kt_b64e <"$_kt_d")" = "$(printf '%s' "$KT_CHAIN" | grep . | tail -n1 | cut -d' ' -f1)" ]; then return 0; fi
+  if kt_step "$_kt_d" "$_kt_s"; then
+    kt_say "key declaration $KT_SERIAL adopted (signed by $KT_SIGNER): the trusted keys are now $(kt_ids)"
+    kt_save || kt_say "WARNING the new keys could not be written to disk: they apply to this run only"
+    return 0
+  fi
+  kt_say "key declaration ignored: $KT_WHY"
+  return 1
+}
+kt_verify_file() {
+  _kt_k=""; _kt_rc=""; _kt_seen2=0
+  KT_SIGNER=""
+  kt_effective >"$KT_TMP/kt-eff"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_rc=0; kt_vrf "$_kt_k" "$1" "$2" || _kt_rc=$?
+    if [ "$_kt_rc" = 0 ]; then KT_SIGNER="$(kt_id "$_kt_k")"; return 0; fi
+    [ "$_kt_rc" != 2 ] || _kt_seen2=1
+  done <"$KT_TMP/kt-eff"
+  if [ "$_kt_seen2" = 1 ]; then return 2; fi
+  return 1
+}
+kt_current() {
+  _kt_l=""
+  _kt_l="$(printf '%s' "$KT_CHAIN" | grep . | tail -n1)"
+  [ -n "$_kt_l" ] || return 0
+  printf '%s' "${_kt_l%% *}" | kt_b64d >"$1/keys.json" 2>/dev/null && printf '%s\n' "${_kt_l##* }" >"$1/keys.json.sig"
+}
+KT_BUILTIN="$RELEASE_PUBKEY_DEFAULT"; KT_RECOVERY="$RELEASE_RECOVERY_PUBKEY"; KT_MODE=""; KT_PY=""
+kt_log() { info "$*"; }
+kt_get() { local u="$1"; case "$u" in http://*|https://*) u="$u?k=$(date +%s)";; esac; curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 30 -o "$2" "$u" >/dev/null 2>>"$LOG"; }
+kt_vrf() {
+  local pem="$TMP/kt-key.pem" bin="$TMP/kt-sig.bin"
+  tr -d '[:space:]' <"$3" | base64 -d >"$bin" 2>/dev/null || return 1
+  [ "$(wc -c <"$bin" | tr -d ' ')" = 64 ] || return 1
+  if [ "$KT_MODE" = openssl ]; then
+    { printf -- '-----BEGIN PUBLIC KEY-----\n'; { printf '\060\052\060\005\006\003\053\145\160\003\041\000'; printf '%s' "$1" | base64 -d; } | base64 -w64; printf -- '-----END PUBLIC KEY-----\n'; } >"$pem"
+    openssl pkeyutl -verify -pubin -inkey "$pem" -rawin -in "$2" -sigfile "$bin" >>"$LOG" 2>&1 </dev/null && return 0
+  elif [ "$KT_MODE" = python ]; then
+    "$KT_PY" "$TMP/ed25519.py" "$1" "$bin" "$2" >>"$LOG" 2>&1 </dev/null && return 0
+  fi
+  return 1
+}
+kt_engine() {
+  [ -z "$KT_MODE" ] || return 0
   if [ "$DRY_RUN" = 1 ] && [ -n "${TOUTWAF_TEST_NO_OPENSSL_ED25519:-}" ]; then
     printf '[test] TOUTWAF_TEST_NO_OPENSSL_ED25519: the Python fallback verifier is forced\n' >&2
-  elif openssl_ed25519_ok; then mode=openssl; fi
-  if [ -z "$mode" ]; then
-    py="$(python3_bin)"
-    [ -n "$py" ] || die "cannot verify the Ed25519 release signature: this system's OpenSSL ($(openssl version 2>/dev/null | awk '{print $2}')) has no Ed25519 verification (OpenSSL >= 3.0 is needed) and no Python 3 was found for the built-in fallback verifier. The installation is refused (fail closed): install OpenSSL 3 or python3, or verify SHA256SUMS(.sig) yourself (see deploy/README.md, Release signature) and install from the archive with --tarball"
-    mode=python
-  fi
+  elif openssl_ed25519_ok; then KT_MODE=openssl; return 0; fi
+  KT_PY="$(python3_bin)"
+  [ -n "$KT_PY" ] || die "cannot verify the Ed25519 release signature: this system's OpenSSL ($(openssl version 2>/dev/null | awk '{print $2}')) has no Ed25519 verification (OpenSSL >= 3.0 is needed) and no Python 3 was found for the built-in fallback verifier. The installation is refused (fail closed): install OpenSSL 3 or python3, or verify SHA256SUMS(.sig) yourself (see deploy/README.md, Release signature) and install from the archive with --tarball"
+  ed25519_py "$TMP/ed25519.py"; KT_MODE=python
+}
+
+verify_signature() {
+  local code rc=0 vrc=0
+  kt_engine
+  [ "$(kt_id "$RELEASE_PUBKEY_DEFAULT")" = "$RELEASE_PUBKEY_ID" ] || die "internal error: the built-in release public key has id $(kt_id "$RELEASE_PUBKEY_DEFAULT"), expected $RELEASE_PUBKEY_ID"
+  KT_TMP="$TMP"; KT_PIN="${TOUTWAF_RELEASE_PUBKEY:-}"; KT_EXTRA=""; KT_STATE_FILES="$(p "$CONF_DIR/trusted-keys.json")"; KT_NOSAVE=""
+  [ -r "$(p "$CONF_DIR/release.pub")" ] && KT_EXTRA="$(p "$CONF_DIR/release.pub")"
+  [ "$DRY_RUN" != 1 ] || KT_NOSAVE=1
+  kt_load
+  kt_refresh "${1%/releases/*}" || true
   code="$(curl_s -fsSL --retry 3 --connect-timeout 15 -o "$TMP/SHA256SUMS.sig" -w '%{http_code}' "$1/SHA256SUMS.sig${2:-}" 2>>"$LOG")" || rc=$?
   if [ "$rc" != 0 ]; then
     if [ "$code" = 404 ] || [ "$rc" = 37 ]; then
@@ -7333,18 +7522,9 @@ verify_signature() {
     die "cannot download the release signature ($1/SHA256SUMS.sig)"
   fi
   tr -d '[:space:]' <"$TMP/SHA256SUMS.sig" | base64 -d >"$TMP/sums.sig.bin" 2>/dev/null || die "release signature is not valid base64"
-  if [ "$mode" = openssl ]; then
-    openssl pkeyutl -verify -pubin -inkey "$pem" -rawin -in "$TMP/SHA256SUMS" -sigfile "$TMP/sums.sig.bin" >>"$LOG" 2>&1 && okv=1
-  else
-    ed25519_py "$TMP/ed25519.py"
-    "$py" "$TMP/ed25519.py" "$(pubkey_raw "$pem")" "$TMP/sums.sig.bin" "$TMP/SHA256SUMS" >>"$LOG" 2>&1 && okv=1
-  fi
-  [ "$okv" = 1 ] || die "release signature verification FAILED"
-  kid="$(pubkey_id "$pem")"
-  if [ -z "${TOUTWAF_RELEASE_PUBKEY:-}" ] && [ ! -r "$(p "$CONF_DIR/release.pub")" ] && [ "$kid" != "$RELEASE_PUBKEY_ID" ]; then
-    die "internal error: the built-in release public key has id ${kid:-?}, expected $RELEASE_PUBKEY_ID"
-  fi
-  info "$(t s_sigok "${kid:-?}")"
+  kt_verify_file "$TMP/SHA256SUMS" "$TMP/SHA256SUMS.sig" || vrc=$?
+  [ "$vrc" = 0 ] || die "release signature verification FAILED (not signed by any key this installation trusts: $(kt_ids))"
+  info "$(t s_sigok "${KT_SIGNER:-?}")"
   SIG_OK_FOR="$RESOLVED_VERSION|$(release_build)"
 }
 
@@ -8114,6 +8294,195 @@ rv_verify() {
   rv_py "$w/rv-ed25519.py"
   "$py" "$w/rv-ed25519.py" "$(sed '/-----/d' "$pem" | tr -d '[:space:]' | base64 -d | tail -c 32 | base64 -w0)" "$bin" "$sums"
 }
+KT_DOMAIN='toutwaf-keys-v1'
+KT_NL='
+'
+KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
+kt_say() { if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
+kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
+kt_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 | cut -d' ' -f1
+  elif command -v sha256 >/dev/null 2>&1; then sha256 -q
+  else openssl dgst -sha256 -r | cut -d' ' -f1; fi
+}
+kt_id() { printf '%s' "$1" | kt_b64d 2>/dev/null | kt_sha256 | cut -c1-16; }
+kt_norm() {
+  _kt_raw="$1"; _kt_b=""
+  if [ -f "$_kt_raw" ]; then _kt_raw="$(cat "$_kt_raw" 2>/dev/null)"; fi
+  case "$_kt_raw" in
+    *"BEGIN PUBLIC KEY"*) _kt_b="$(printf '%s\n' "$_kt_raw" | sed '/-----/d' | kt_b64d 2>/dev/null | tail -c 32 | kt_b64e)";;
+    *) _kt_b="$(printf '%s' "$_kt_raw" | tr -d '[:space:]')";;
+  esac
+  case "$_kt_b" in ????????????????????????????????????????????) if [ "$(printf '%s' "$_kt_b" | kt_b64d 2>/dev/null | wc -c | tr -d ' ')" = 32 ]; then printf '%s' "$_kt_b"; fi;; esac
+  return 0
+}
+kt_reset() { KT_KEYS="$KT_BUILTIN"; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; }
+kt_effective() {
+  _kt_k=""; _kt_id=""
+  if [ -n "$KT_PINNED" ]; then printf '%s\n' "$KT_PINNED"; return 0; fi
+  { printf '%s\n' "$KT_KEYS"; if [ -n "$KT_EXTRA" ]; then kt_norm "$KT_EXTRA"; printf '\n'; fi; } | while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_id="$(kt_id "$_kt_k")"
+    case " $KT_REVOKED " in *" $_kt_id "*) continue;; esac
+    printf '%s\n' "$_kt_k"
+  done | awk 'NF && !seen[$0]++'
+  printf '%s\n' "$KT_RECOVERY"
+}
+kt_ids() { kt_effective | awk '!seen[$0]++' | while IFS= read -r _kt_i; do kt_id "$_kt_i"; done | sort -u | tr '\n' ' '; }
+kt_declared() { awk -v sec="$2" '/^"keys": \[$/ {s="keys"; next} /^"revoked": \[$/ {s="revoked"; next} /^\],?$/ {s=""; next} s==sec {print}' "$1"; }
+kt_step() {
+  _kt_doc="$1"; _kt_sig="$2"; _kt_msg="$KT_TMP/kt-msg"; _kt_serial=""; _kt_k=""; _kt_id=""; _kt_pub=""; _kt_ok=0; _kt_rc=""; _kt_line=""; _kt_newkeys=""; _kt_newrev="$KT_REVOKED"; _kt_signer=""; _kt_recid=""
+  KT_WHY=""
+  if [ ! -s "$_kt_doc" ] || [ "$(wc -c <"$_kt_doc" | tr -d ' ')" -gt 65536 ]; then KT_WHY="the declaration is empty or too large"; return 1; fi
+  if ! grep -q '^"type": "toutwaf-keys",$' "$_kt_doc" || ! grep -q '^"version": 1,$' "$_kt_doc"; then KT_WHY="not a toutwaf-keys declaration of version 1"; return 1; fi
+  _kt_serial="$(sed -n 's/^"serial": \([0-9]\{1,15\}\),$/\1/p' "$_kt_doc" | head -n1)"
+  if [ -z "$_kt_serial" ] || [ "$_kt_serial" -lt 1 ]; then KT_WHY="the declaration has no serial"; return 1; fi
+  { printf '%s\n' "$KT_DOMAIN"; cat "$_kt_doc"; } >"$_kt_msg"
+  kt_effective >"$KT_TMP/kt-eff"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_rc=0; kt_vrf "$_kt_k" "$_kt_msg" "$_kt_sig" || _kt_rc=$?
+    if [ "$_kt_rc" = 0 ]; then _kt_ok=1; _kt_signer="$(kt_id "$_kt_k")"; break; fi
+  done <"$KT_TMP/kt-eff"
+  if [ "$_kt_ok" != 1 ]; then KT_WHY="the declaration is not signed by a key this installation trusts"; return 1; fi
+  if [ "$_kt_serial" -le "$KT_SERIAL" ]; then KT_WHY="the declaration $_kt_serial is not newer than the one in force ($KT_SERIAL)"; return 1; fi
+  _kt_recid="$(kt_id "$KT_RECOVERY")"
+  kt_declared "$_kt_doc" keys >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_line; do
+    [ -n "$_kt_line" ] || continue
+    _kt_id="$(printf '%s\n' "$_kt_line" | sed -n 's/^{"id":"\([0-9a-f]\{16\}\)".*$/\1/p')"
+    _kt_pub="$(printf '%s\n' "$_kt_line" | sed -n 's/.*"pub":"\([A-Za-z0-9+\/=]\{44\}\)".*/\1/p')"
+    if [ -z "$_kt_id" ] || [ -z "$_kt_pub" ] || [ "$(kt_id "$_kt_pub")" != "$_kt_id" ]; then KT_WHY="a key of the declaration does not match its id"; return 1; fi
+    _kt_newkeys="$_kt_newkeys$_kt_pub$KT_NL"
+  done <"$KT_TMP/kt-l"
+  if [ -z "$_kt_newkeys" ]; then KT_WHY="the declaration lists no key"; return 1; fi
+  kt_declared "$_kt_doc" revoked >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_line; do
+    [ -n "$_kt_line" ] || continue
+    _kt_id="$(printf '%s\n' "$_kt_line" | sed -n 's/^{"id":"\([0-9a-f]\{16\}\)".*$/\1/p')"
+    if [ -z "$_kt_id" ]; then KT_WHY="a revoked key has no valid id"; return 1; fi
+    if [ "$_kt_id" = "$_kt_recid" ]; then KT_WHY="a declaration cannot revoke the recovery key"; return 1; fi
+    _kt_newrev="$_kt_newrev $_kt_id"
+  done <"$KT_TMP/kt-l"
+  printf '%s' "$_kt_newkeys" >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    case " $_kt_newrev " in *" $(kt_id "$_kt_k") "*) KT_WHY="a key is both valid and revoked"; return 1;; esac
+  done <"$KT_TMP/kt-l"
+  if [ "$(printf '%s' "$KT_CHAIN" | grep -c .)" -ge 100 ]; then KT_WHY="the chain of declarations is too long: use the recovery procedure"; return 1; fi
+  KT_KEYS="${_kt_newkeys%"$KT_NL"}"; KT_REVOKED="$_kt_newrev"; KT_SERIAL="$_kt_serial"; KT_SIGNER="$_kt_signer"
+  KT_CHAIN="$KT_CHAIN$(kt_b64e <"$_kt_doc") $(tr -d '[:space:]' <"$_kt_sig")$KT_NL"
+  return 0
+}
+kt_replay() {
+  _kt_f="$1"; _kt_l=""; _kt_d=""; _kt_s=""; _kt_sv=""
+  kt_reset
+  if ! grep -q '"version":1' "$_kt_f" 2>/dev/null; then KT_WHY="not a trusted-keys file"; return 1; fi
+  grep -o '"doc":"[^"]*","sig":"[^"]*"' "$_kt_f" >"$KT_TMP/kt-links" || true
+  while IFS= read -r _kt_l; do
+    [ -n "$_kt_l" ] || continue
+    _kt_d="${_kt_l#\"doc\":\"}"; _kt_d="${_kt_d%%\"*}"
+    _kt_s="${_kt_l##*\"sig\":\"}"; _kt_s="${_kt_s%\"}"
+    if ! { printf '%s' "$_kt_d" | kt_b64d >"$KT_TMP/kt-d" 2>/dev/null && printf '%s\n' "$_kt_s" >"$KT_TMP/kt-s"; }; then KT_WHY="a link is not base64"; return 1; fi
+    kt_step "$KT_TMP/kt-d" "$KT_TMP/kt-s" || return 1
+  done <"$KT_TMP/kt-links"
+  _kt_sv="$(sed -n 's/.*"serial":\([0-9]\{1,15\}\).*/\1/p' "$_kt_f" | head -n1)"
+  if [ "${_kt_sv:-0}" != "$KT_SERIAL" ]; then KT_WHY="the serial does not match the chain"; return 1; fi
+  return 0
+}
+kt_load() {
+  _kt_f=""; _kt_bs=0; _kt_bk=""; _kt_br=""; _kt_bc=""; _kt_any=0; _kt_pin=""
+  KT_PINNED=""
+  if [ -n "${KT_PIN:-}" ]; then
+    _kt_pin="$(kt_norm "$KT_PIN")"; KT_PINNED="${_kt_pin:-!}"
+    kt_reset; return 0
+  fi
+  kt_reset
+  printf '%s\n' "${KT_STATE_FILES:-}" >"$KT_TMP/kt-sf"
+  while IFS= read -r _kt_f; do
+    [ -n "$_kt_f" ] && [ -r "$_kt_f" ] || continue
+    if kt_replay "$_kt_f"; then
+      if [ "$KT_SERIAL" -gt "$_kt_bs" ]; then _kt_bs="$KT_SERIAL"; _kt_bk="$KT_KEYS"; _kt_br="$KT_REVOKED"; _kt_bc="$KT_CHAIN"; _kt_any=1; fi
+    else
+      kt_say "trusted keys: $_kt_f ignored: $KT_WHY"
+    fi
+  done <"$KT_TMP/kt-sf"
+  kt_reset
+  if [ "$_kt_any" = 1 ]; then KT_KEYS="$_kt_bk"; KT_REVOKED="$_kt_br"; KT_SERIAL="$_kt_bs"; KT_CHAIN="$_kt_bc"; fi
+  return 0
+}
+kt_save() {
+  _kt_f=""; _kt_d=""; _kt_tmp=""; _kt_l=""; _kt_first=1
+  if [ -n "${KT_NOSAVE:-}" ]; then return 0; fi
+  printf '%s\n' "${KT_STATE_FILES:-}" >"$KT_TMP/kt-sf"
+  printf '%s' "$KT_CHAIN" >"$KT_TMP/kt-chain"
+  while IFS= read -r _kt_f; do
+    [ -n "$_kt_f" ] || continue
+    _kt_d="$(dirname "$_kt_f")"; mkdir -p "$_kt_d" 2>/dev/null || continue
+    _kt_tmp="$(mktemp "$_kt_d/.trusted-keys-XXXXXX" 2>/dev/null)" || continue
+    _kt_first=1
+    {
+      printf '{"version":1,"serial":%s,"chain":[' "$KT_SERIAL"
+      while IFS= read -r _kt_l; do
+        [ -n "$_kt_l" ] || continue
+        if [ "$_kt_first" != 1 ]; then printf ','; fi
+        _kt_first=0
+        printf '{"doc":"%s","sig":"%s"}' "${_kt_l%% *}" "${_kt_l##* }"
+      done <"$KT_TMP/kt-chain"
+      printf ']}\n'
+    } >"$_kt_tmp" 2>/dev/null && chmod 600 "$_kt_tmp" 2>/dev/null && mv -f "$_kt_tmp" "$_kt_f" 2>/dev/null && return 0
+    rm -f "$_kt_tmp" 2>/dev/null
+  done <"$KT_TMP/kt-sf"
+  return 1
+}
+kt_refresh() {
+  _kt_base="${1%/}"; _kt_d="$KT_TMP/kt-keys.json"; _kt_s="$KT_TMP/kt-keys.json.sig"
+  [ -z "$KT_PINNED" ] || return 0
+  rm -f "$_kt_d" "$_kt_s"
+  kt_get "$_kt_base/keys.json" "$_kt_d" && kt_get "$_kt_base/keys.json.sig" "$_kt_s" || return 0
+  if [ "$KT_SERIAL" -gt 0 ] && [ "$(kt_b64e <"$_kt_d")" = "$(printf '%s' "$KT_CHAIN" | grep . | tail -n1 | cut -d' ' -f1)" ]; then return 0; fi
+  if kt_step "$_kt_d" "$_kt_s"; then
+    kt_say "key declaration $KT_SERIAL adopted (signed by $KT_SIGNER): the trusted keys are now $(kt_ids)"
+    kt_save || kt_say "WARNING the new keys could not be written to disk: they apply to this run only"
+    return 0
+  fi
+  kt_say "key declaration ignored: $KT_WHY"
+  return 1
+}
+kt_verify_file() {
+  _kt_k=""; _kt_rc=""; _kt_seen2=0
+  KT_SIGNER=""
+  kt_effective >"$KT_TMP/kt-eff"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_rc=0; kt_vrf "$_kt_k" "$1" "$2" || _kt_rc=$?
+    if [ "$_kt_rc" = 0 ]; then KT_SIGNER="$(kt_id "$_kt_k")"; return 0; fi
+    [ "$_kt_rc" != 2 ] || _kt_seen2=1
+  done <"$KT_TMP/kt-eff"
+  if [ "$_kt_seen2" = 1 ]; then return 2; fi
+  return 1
+}
+kt_current() {
+  _kt_l=""
+  _kt_l="$(printf '%s' "$KT_CHAIN" | grep . | tail -n1)"
+  [ -n "$_kt_l" ] || return 0
+  printf '%s' "${_kt_l%% *}" | kt_b64d >"$1/keys.json" 2>/dev/null && printf '%s\n' "${_kt_l##* }" >"$1/keys.json.sig"
+}
+
+RELEASE_RECOVERY_KEY='3uB55YtX1XkktP8viEon3Bjc8ZQjtbQzar6D3e3JoQU='
+KT_BUILTIN="$RELEASE_KEY_DEFAULT"; KT_RECOVERY="$RELEASE_RECOVERY_KEY"; KT_NOSAVE=""
+kt_log() { jlog "$*"; }
+kt_get() { local u="$1"; case "$u" in http://*|https://*) u="$u?k=$(date +%s)";; esac; curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 30 -o "$2" "$u" >/dev/null 2>>"$plogf"; }
+kt_vrf() { rv_verify "$1" "$2" "$3" "$KT_TMP" </dev/null; }
+kt_init() {
+  KT_TMP="$1"; KT_PIN="${TOUTWAF_RELEASE_PUBKEY:-}"; KT_EXTRA=""
+  [ ! -r "$CONF_DIR/release.pub" ] || KT_EXTRA="$CONF_DIR/release.pub"
+  KT_STATE_FILES="$CONF_DIR/trusted-keys.json
+$DATA_DIR/trusted-keys.json"
+  kt_load
+}
 
 valid_version() {
   local v="${1:-}" pre id
@@ -8224,10 +8593,8 @@ fetch_installer() {
   if ! curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 60 -o "$d/SHA256SUMS.sig" "$t/releases/$want/SHA256SUMS.sig$q" 2>>"$plogf"; then
     VWHY="the release $want carries no signature (SHA256SUMS.sig)"; rm -rf "$d"; return 1
   fi
-  k="${TOUTWAF_RELEASE_PUBKEY:-}"
-  if [ -z "$k" ] && [ -r "$CONF_DIR/release.pub" ]; then k="$CONF_DIR/release.pub"; fi
-  [ -n "$k" ] || k="$RELEASE_KEY_DEFAULT"
-  rv_verify "$k" "$d/SHA256SUMS" "$d/SHA256SUMS.sig" "$d"; rc=$?
+  kt_init "$d"; kt_refresh "$t" || true
+  kt_verify_file "$d/SHA256SUMS" "$d/SHA256SUMS.sig"; rc=$?
   case "$rc" in
     0) ;;
     2) VWHY="no way to verify the Ed25519 signature here (OpenSSL 3 or python3 is needed)"; rm -rf "$d"; return 1;;
@@ -9381,6 +9748,7 @@ TW_SYSUPDATE_TPL
 # toutwaf-patch-proto: 1
 set -uo pipefail
 DATA_DIR='@DATA_DIR@'; CONF_DIR='@CONF_DIR@'; BIN_DIR='@BIN_DIR@'; RELEASE_PUBKEY='@RELEASE_PUBKEY@'
+RELEASE_KEY_BUILTIN="$RELEASE_PUBKEY"
 RELEASE_PUBKEY="${TOUTWAF_RELEASE_PUBKEY:-$RELEASE_PUBKEY}"
 SD="${TOUTWAF_SYSTEMD_DIR:-/etc/systemd/system}"; AGENT_BIN="${TOUTWAF_AGENT_BIN:-/usr/local/sbin/toutwaf-agent}"
 STATE="$CONF_DIR/patch-state"; STATUS="$DATA_DIR/patch-status"; DEFER="$DATA_DIR/patch-defer"
@@ -9530,6 +9898,198 @@ rv_verify() {
   py="$(rv_python3)"; [ -n "$py" ] || return 2
   rv_py "$w/rv-ed25519.py"
   "$py" "$w/rv-ed25519.py" "$(sed '/-----/d' "$pem" | tr -d '[:space:]' | base64 -d | tail -c 32 | base64 -w0)" "$bin" "$sums"
+}
+KT_DOMAIN='toutwaf-keys-v1'
+KT_NL='
+'
+KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
+kt_say() { if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
+kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
+kt_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 | cut -d' ' -f1
+  elif command -v sha256 >/dev/null 2>&1; then sha256 -q
+  else openssl dgst -sha256 -r | cut -d' ' -f1; fi
+}
+kt_id() { printf '%s' "$1" | kt_b64d 2>/dev/null | kt_sha256 | cut -c1-16; }
+kt_norm() {
+  _kt_raw="$1"; _kt_b=""
+  if [ -f "$_kt_raw" ]; then _kt_raw="$(cat "$_kt_raw" 2>/dev/null)"; fi
+  case "$_kt_raw" in
+    *"BEGIN PUBLIC KEY"*) _kt_b="$(printf '%s\n' "$_kt_raw" | sed '/-----/d' | kt_b64d 2>/dev/null | tail -c 32 | kt_b64e)";;
+    *) _kt_b="$(printf '%s' "$_kt_raw" | tr -d '[:space:]')";;
+  esac
+  case "$_kt_b" in ????????????????????????????????????????????) if [ "$(printf '%s' "$_kt_b" | kt_b64d 2>/dev/null | wc -c | tr -d ' ')" = 32 ]; then printf '%s' "$_kt_b"; fi;; esac
+  return 0
+}
+kt_reset() { KT_KEYS="$KT_BUILTIN"; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; }
+kt_effective() {
+  _kt_k=""; _kt_id=""
+  if [ -n "$KT_PINNED" ]; then printf '%s\n' "$KT_PINNED"; return 0; fi
+  { printf '%s\n' "$KT_KEYS"; if [ -n "$KT_EXTRA" ]; then kt_norm "$KT_EXTRA"; printf '\n'; fi; } | while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_id="$(kt_id "$_kt_k")"
+    case " $KT_REVOKED " in *" $_kt_id "*) continue;; esac
+    printf '%s\n' "$_kt_k"
+  done | awk 'NF && !seen[$0]++'
+  printf '%s\n' "$KT_RECOVERY"
+}
+kt_ids() { kt_effective | awk '!seen[$0]++' | while IFS= read -r _kt_i; do kt_id "$_kt_i"; done | sort -u | tr '\n' ' '; }
+kt_declared() { awk -v sec="$2" '/^"keys": \[$/ {s="keys"; next} /^"revoked": \[$/ {s="revoked"; next} /^\],?$/ {s=""; next} s==sec {print}' "$1"; }
+kt_step() {
+  _kt_doc="$1"; _kt_sig="$2"; _kt_msg="$KT_TMP/kt-msg"; _kt_serial=""; _kt_k=""; _kt_id=""; _kt_pub=""; _kt_ok=0; _kt_rc=""; _kt_line=""; _kt_newkeys=""; _kt_newrev="$KT_REVOKED"; _kt_signer=""; _kt_recid=""
+  KT_WHY=""
+  if [ ! -s "$_kt_doc" ] || [ "$(wc -c <"$_kt_doc" | tr -d ' ')" -gt 65536 ]; then KT_WHY="the declaration is empty or too large"; return 1; fi
+  if ! grep -q '^"type": "toutwaf-keys",$' "$_kt_doc" || ! grep -q '^"version": 1,$' "$_kt_doc"; then KT_WHY="not a toutwaf-keys declaration of version 1"; return 1; fi
+  _kt_serial="$(sed -n 's/^"serial": \([0-9]\{1,15\}\),$/\1/p' "$_kt_doc" | head -n1)"
+  if [ -z "$_kt_serial" ] || [ "$_kt_serial" -lt 1 ]; then KT_WHY="the declaration has no serial"; return 1; fi
+  { printf '%s\n' "$KT_DOMAIN"; cat "$_kt_doc"; } >"$_kt_msg"
+  kt_effective >"$KT_TMP/kt-eff"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_rc=0; kt_vrf "$_kt_k" "$_kt_msg" "$_kt_sig" || _kt_rc=$?
+    if [ "$_kt_rc" = 0 ]; then _kt_ok=1; _kt_signer="$(kt_id "$_kt_k")"; break; fi
+  done <"$KT_TMP/kt-eff"
+  if [ "$_kt_ok" != 1 ]; then KT_WHY="the declaration is not signed by a key this installation trusts"; return 1; fi
+  if [ "$_kt_serial" -le "$KT_SERIAL" ]; then KT_WHY="the declaration $_kt_serial is not newer than the one in force ($KT_SERIAL)"; return 1; fi
+  _kt_recid="$(kt_id "$KT_RECOVERY")"
+  kt_declared "$_kt_doc" keys >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_line; do
+    [ -n "$_kt_line" ] || continue
+    _kt_id="$(printf '%s\n' "$_kt_line" | sed -n 's/^{"id":"\([0-9a-f]\{16\}\)".*$/\1/p')"
+    _kt_pub="$(printf '%s\n' "$_kt_line" | sed -n 's/.*"pub":"\([A-Za-z0-9+\/=]\{44\}\)".*/\1/p')"
+    if [ -z "$_kt_id" ] || [ -z "$_kt_pub" ] || [ "$(kt_id "$_kt_pub")" != "$_kt_id" ]; then KT_WHY="a key of the declaration does not match its id"; return 1; fi
+    _kt_newkeys="$_kt_newkeys$_kt_pub$KT_NL"
+  done <"$KT_TMP/kt-l"
+  if [ -z "$_kt_newkeys" ]; then KT_WHY="the declaration lists no key"; return 1; fi
+  kt_declared "$_kt_doc" revoked >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_line; do
+    [ -n "$_kt_line" ] || continue
+    _kt_id="$(printf '%s\n' "$_kt_line" | sed -n 's/^{"id":"\([0-9a-f]\{16\}\)".*$/\1/p')"
+    if [ -z "$_kt_id" ]; then KT_WHY="a revoked key has no valid id"; return 1; fi
+    if [ "$_kt_id" = "$_kt_recid" ]; then KT_WHY="a declaration cannot revoke the recovery key"; return 1; fi
+    _kt_newrev="$_kt_newrev $_kt_id"
+  done <"$KT_TMP/kt-l"
+  printf '%s' "$_kt_newkeys" >"$KT_TMP/kt-l"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    case " $_kt_newrev " in *" $(kt_id "$_kt_k") "*) KT_WHY="a key is both valid and revoked"; return 1;; esac
+  done <"$KT_TMP/kt-l"
+  if [ "$(printf '%s' "$KT_CHAIN" | grep -c .)" -ge 100 ]; then KT_WHY="the chain of declarations is too long: use the recovery procedure"; return 1; fi
+  KT_KEYS="${_kt_newkeys%"$KT_NL"}"; KT_REVOKED="$_kt_newrev"; KT_SERIAL="$_kt_serial"; KT_SIGNER="$_kt_signer"
+  KT_CHAIN="$KT_CHAIN$(kt_b64e <"$_kt_doc") $(tr -d '[:space:]' <"$_kt_sig")$KT_NL"
+  return 0
+}
+kt_replay() {
+  _kt_f="$1"; _kt_l=""; _kt_d=""; _kt_s=""; _kt_sv=""
+  kt_reset
+  if ! grep -q '"version":1' "$_kt_f" 2>/dev/null; then KT_WHY="not a trusted-keys file"; return 1; fi
+  grep -o '"doc":"[^"]*","sig":"[^"]*"' "$_kt_f" >"$KT_TMP/kt-links" || true
+  while IFS= read -r _kt_l; do
+    [ -n "$_kt_l" ] || continue
+    _kt_d="${_kt_l#\"doc\":\"}"; _kt_d="${_kt_d%%\"*}"
+    _kt_s="${_kt_l##*\"sig\":\"}"; _kt_s="${_kt_s%\"}"
+    if ! { printf '%s' "$_kt_d" | kt_b64d >"$KT_TMP/kt-d" 2>/dev/null && printf '%s\n' "$_kt_s" >"$KT_TMP/kt-s"; }; then KT_WHY="a link is not base64"; return 1; fi
+    kt_step "$KT_TMP/kt-d" "$KT_TMP/kt-s" || return 1
+  done <"$KT_TMP/kt-links"
+  _kt_sv="$(sed -n 's/.*"serial":\([0-9]\{1,15\}\).*/\1/p' "$_kt_f" | head -n1)"
+  if [ "${_kt_sv:-0}" != "$KT_SERIAL" ]; then KT_WHY="the serial does not match the chain"; return 1; fi
+  return 0
+}
+kt_load() {
+  _kt_f=""; _kt_bs=0; _kt_bk=""; _kt_br=""; _kt_bc=""; _kt_any=0; _kt_pin=""
+  KT_PINNED=""
+  if [ -n "${KT_PIN:-}" ]; then
+    _kt_pin="$(kt_norm "$KT_PIN")"; KT_PINNED="${_kt_pin:-!}"
+    kt_reset; return 0
+  fi
+  kt_reset
+  printf '%s\n' "${KT_STATE_FILES:-}" >"$KT_TMP/kt-sf"
+  while IFS= read -r _kt_f; do
+    [ -n "$_kt_f" ] && [ -r "$_kt_f" ] || continue
+    if kt_replay "$_kt_f"; then
+      if [ "$KT_SERIAL" -gt "$_kt_bs" ]; then _kt_bs="$KT_SERIAL"; _kt_bk="$KT_KEYS"; _kt_br="$KT_REVOKED"; _kt_bc="$KT_CHAIN"; _kt_any=1; fi
+    else
+      kt_say "trusted keys: $_kt_f ignored: $KT_WHY"
+    fi
+  done <"$KT_TMP/kt-sf"
+  kt_reset
+  if [ "$_kt_any" = 1 ]; then KT_KEYS="$_kt_bk"; KT_REVOKED="$_kt_br"; KT_SERIAL="$_kt_bs"; KT_CHAIN="$_kt_bc"; fi
+  return 0
+}
+kt_save() {
+  _kt_f=""; _kt_d=""; _kt_tmp=""; _kt_l=""; _kt_first=1
+  if [ -n "${KT_NOSAVE:-}" ]; then return 0; fi
+  printf '%s\n' "${KT_STATE_FILES:-}" >"$KT_TMP/kt-sf"
+  printf '%s' "$KT_CHAIN" >"$KT_TMP/kt-chain"
+  while IFS= read -r _kt_f; do
+    [ -n "$_kt_f" ] || continue
+    _kt_d="$(dirname "$_kt_f")"; mkdir -p "$_kt_d" 2>/dev/null || continue
+    _kt_tmp="$(mktemp "$_kt_d/.trusted-keys-XXXXXX" 2>/dev/null)" || continue
+    _kt_first=1
+    {
+      printf '{"version":1,"serial":%s,"chain":[' "$KT_SERIAL"
+      while IFS= read -r _kt_l; do
+        [ -n "$_kt_l" ] || continue
+        if [ "$_kt_first" != 1 ]; then printf ','; fi
+        _kt_first=0
+        printf '{"doc":"%s","sig":"%s"}' "${_kt_l%% *}" "${_kt_l##* }"
+      done <"$KT_TMP/kt-chain"
+      printf ']}\n'
+    } >"$_kt_tmp" 2>/dev/null && chmod 600 "$_kt_tmp" 2>/dev/null && mv -f "$_kt_tmp" "$_kt_f" 2>/dev/null && return 0
+    rm -f "$_kt_tmp" 2>/dev/null
+  done <"$KT_TMP/kt-sf"
+  return 1
+}
+kt_refresh() {
+  _kt_base="${1%/}"; _kt_d="$KT_TMP/kt-keys.json"; _kt_s="$KT_TMP/kt-keys.json.sig"
+  [ -z "$KT_PINNED" ] || return 0
+  rm -f "$_kt_d" "$_kt_s"
+  kt_get "$_kt_base/keys.json" "$_kt_d" && kt_get "$_kt_base/keys.json.sig" "$_kt_s" || return 0
+  if [ "$KT_SERIAL" -gt 0 ] && [ "$(kt_b64e <"$_kt_d")" = "$(printf '%s' "$KT_CHAIN" | grep . | tail -n1 | cut -d' ' -f1)" ]; then return 0; fi
+  if kt_step "$_kt_d" "$_kt_s"; then
+    kt_say "key declaration $KT_SERIAL adopted (signed by $KT_SIGNER): the trusted keys are now $(kt_ids)"
+    kt_save || kt_say "WARNING the new keys could not be written to disk: they apply to this run only"
+    return 0
+  fi
+  kt_say "key declaration ignored: $KT_WHY"
+  return 1
+}
+kt_verify_file() {
+  _kt_k=""; _kt_rc=""; _kt_seen2=0
+  KT_SIGNER=""
+  kt_effective >"$KT_TMP/kt-eff"
+  while IFS= read -r _kt_k; do
+    [ -n "$_kt_k" ] || continue
+    _kt_rc=0; kt_vrf "$_kt_k" "$1" "$2" || _kt_rc=$?
+    if [ "$_kt_rc" = 0 ]; then KT_SIGNER="$(kt_id "$_kt_k")"; return 0; fi
+    [ "$_kt_rc" != 2 ] || _kt_seen2=1
+  done <"$KT_TMP/kt-eff"
+  if [ "$_kt_seen2" = 1 ]; then return 2; fi
+  return 1
+}
+kt_current() {
+  _kt_l=""
+  _kt_l="$(printf '%s' "$KT_CHAIN" | grep . | tail -n1)"
+  [ -n "$_kt_l" ] || return 0
+  printf '%s' "${_kt_l%% *}" | kt_b64d >"$1/keys.json" 2>/dev/null && printf '%s\n' "${_kt_l##* }" >"$1/keys.json.sig"
+}
+
+RELEASE_RECOVERY_KEY='3uB55YtX1XkktP8viEon3Bjc8ZQjtbQzar6D3e3JoQU='
+KT_BUILTIN="$RELEASE_KEY_BUILTIN"; KT_RECOVERY="$RELEASE_RECOVERY_KEY"; KT_NOSAVE=""
+kt_log() { :; }
+kt_get() { curl -fsS -L --proto '=https,file' --max-redirs 3 --max-filesize 65536 --connect-timeout 15 --max-time 60 -A 'patch-fetcher/1' -o "$2" "$1" >/dev/null 2>&1; }
+kt_vrf() { rv_verify "$1" "$2" "$3" "$KT_TMP" </dev/null; }
+kt_trust_init() {
+  local ch r br=main
+  KT_TMP="$1"; KT_PIN="${TOUTWAF_RELEASE_PUBKEY:-}"; KT_EXTRA=""
+  [ ! -r "$CONF_DIR/release.pub" ] || KT_EXTRA="$CONF_DIR/release.pub"
+  KT_STATE_FILES="$CONF_DIR/trusted-keys.json
+$DATA_DIR/trusted-keys.json"
+  kt_load
+  ch="$(sed -n 's/^CHANNEL=//p' "$CONF_DIR/installer.conf" 2>/dev/null | tr -d "'\" " | tail -n1)"; [ "$ch" != dev ] || br=dev
+  for r in $ROOTS; do kt_refresh "${r%/}/$br" || true; done
 }
 
 one_line() { printf '%s' "$1" | tr -d '\000-\037\177' | cut -c1-200; }
@@ -9772,7 +10332,8 @@ do_run() {
     if [ "$ABSENT" = 1 ]; then withdraw_all "no patch is published"; return $?; fi
     S_STATE=error; S_CODE=fetch; S_MSG="the patch branch could not be read (network)"; write_status; return 1
   fi
-  rv_verify "$RELEASE_PUBKEY" "$W/patchkey.json" "$W/patchkey.json.sig" "$W" || { refuse signature "patchkey.json is not signed by the release key"; return 1; }
+  kt_trust_init "$W"
+  kt_verify_file "$W/patchkey.json" "$W/patchkey.json.sig" || { refuse signature "patchkey.json is not signed by the release key"; return 1; }
   [ "$(jstr "$W/patchkey.json" type)" = toutwaf-patch-key-delegation ] && [ "$(jnum "$W/patchkey.json" format)" = 1 ] || { refuse type "patchkey.json is not a delegation of format 1"; return 1; }
   local pkey pkid ds nb
   pkey="$(jstr "$W/patchkey.json" key)"; pkid="$(jstr "$W/patchkey.json" key_id)"; ds="$(num "$(jnum "$W/patchkey.json" serial)")"; nb="$(epoch "$(jstr "$W/patchkey.json" not_after)")"
