@@ -7308,7 +7308,7 @@ KT_DOMAIN='toutwaf-keys-v1'
 KT_NL='
 '
 KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
-kt_say() { if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_say() { local IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
 kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
 kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
 kt_sha256() {
@@ -7481,7 +7481,7 @@ kt_current() {
   printf '%s' "${_kt_l%% *}" | kt_b64d >"$1/keys.json" 2>/dev/null && printf '%s\n' "${_kt_l##* }" >"$1/keys.json.sig"
 }
 KT_BUILTIN="$RELEASE_PUBKEY_DEFAULT"; KT_RECOVERY="$RELEASE_RECOVERY_PUBKEY"; KT_MODE=""; KT_PY=""
-kt_log() { info "$*"; }
+kt_log() { local IFS=' '; info "$*"; }
 kt_get() { local u="$1"; case "$u" in http://*|https://*) u="$u?k=$(date +%s)";; esac; curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 30 -o "$2" "$u" >/dev/null 2>>"$LOG"; }
 kt_vrf() {
   local pem="$TMP/kt-key.pem" bin="$TMP/kt-sig.bin"
@@ -8298,7 +8298,7 @@ KT_DOMAIN='toutwaf-keys-v1'
 KT_NL='
 '
 KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
-kt_say() { if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_say() { local IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
 kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
 kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
 kt_sha256() {
@@ -8473,7 +8473,7 @@ kt_current() {
 
 RELEASE_RECOVERY_KEY='3uB55YtX1XkktP8viEon3Bjc8ZQjtbQzar6D3e3JoQU='
 KT_BUILTIN="$RELEASE_KEY_DEFAULT"; KT_RECOVERY="$RELEASE_RECOVERY_KEY"; KT_NOSAVE=""
-kt_log() { jlog "$*"; }
+kt_log() { local IFS=' '; jlog "$*"; }
 kt_get() { local u="$1"; case "$u" in http://*|https://*) u="$u?k=$(date +%s)";; esac; curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 30 -o "$2" "$u" >/dev/null 2>>"$plogf"; }
 kt_vrf() { rv_verify "$1" "$2" "$3" "$KT_TMP" </dev/null; }
 kt_init() {
@@ -9903,7 +9903,7 @@ KT_DOMAIN='toutwaf-keys-v1'
 KT_NL='
 '
 KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
-kt_say() { if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_say() { local IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
 kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
 kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
 kt_sha256() {
@@ -12123,7 +12123,7 @@ node_agent_install() {
       tls=(--insecure --pinnedpubkey "sha256//$k")
     fi
   fi
-  w="$(mktemp -d)" || { printf 'no temporary directory'; return 1; }
+  w="$(mktemp -d "$(p "$DATA_DIR")/.agent-new.XXXXXX" 2>/dev/null || mktemp -d)" || { printf 'no temporary directory'; return 1; }
   ( umask 077; printf 'Authorization: Bearer %s\n' "$tok" >"$w/h" )
   code="$(curl_s -sS -o "$w/enrol.json" -w '%{http_code}' --connect-timeout 15 --max-time 60 "${tls[@]+"${tls[@]}"}" -X POST -H "@$w/h" "$url/dp/v1/node/agent-enroll" 2>"$w/err")" || code=000
   case "$code" in

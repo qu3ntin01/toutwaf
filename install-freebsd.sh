@@ -1260,7 +1260,7 @@ KT_DOMAIN='toutwaf-keys-v1'
 KT_NL='
 '
 KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
-kt_say() { if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_say() { local IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
 kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
 kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
 kt_sha256() {
@@ -1434,7 +1434,7 @@ kt_current() {
 }
 
 KT_BUILTIN="$RELEASE_PUBKEY_DEFAULT"; KT_RECOVERY="$RELEASE_RECOVERY_PUBKEY"; KT_NOSAVE=""
-kt_log() { info "$*"; }
+kt_log() { local IFS=' '; info "$*"; }
 kt_get() { dl "$1" "$2" 2>/dev/null; }
 kt_vrf() {
   tr -d '[:space:]' <"$3" | openssl base64 -d -A >"$TMP/kt-sig.bin" 2>/dev/null || return 1
