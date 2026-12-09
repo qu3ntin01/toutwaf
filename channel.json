@@ -1,8 +1,8 @@
 {
   "channel": "dev",
   "version": "0.7.12-dev",
-  "build": "acbe673fcbad",
-  "released_at": "2026-12-09T11:41:41Z",
+  "build": "b4cc6ab07666",
+  "released_at": "2026-12-09T13:04:17Z",
   "min_installer": "2",
   "notes_url": "CHANGELOG.md",
   "assets": [
@@ -10,36 +10,36 @@
       "name": "toutwaf-linux-amd64.tar.gz",
       "os": "linux",
       "arch": "amd64",
-      "size": 86747428,
-      "sha256": "afc76efd45a859ce60d1facc6cf62d0be5681079d3047eeacc6adc7611e0d327"
+      "size": 86743380,
+      "sha256": "732265251d96b6b280033dbc67e230d518a5a8f3da21f479edf2a81cb0e1a8f4"
     },
     {
       "name": "toutwaf-freebsd-amd64.tar.gz",
       "os": "freebsd",
       "arch": "amd64",
-      "size": 86597117,
-      "sha256": "ca2bac15c399aa1ad21cc1178a7f209dac6e61f5bb4269ec1330552cbb2f969c"
+      "size": 86599353,
+      "sha256": "8196c3b52e84b786dbea56959346437ae92228f5d23e6c1f6bd63f3d24cb729b"
     },
     {
       "name": "toutwaf-windows-amd64.zip",
       "os": "windows",
       "arch": "amd64",
-      "size": 90328697,
-      "sha256": "6e6634da28b3425b728d95582ff2578cf8b477bb1c3db82e2362da17a2591339"
+      "size": 90328395,
+      "sha256": "6ba25b48ae2880bc805cf7a3f569f7cd3db53e01bb35dd2e91f1a26754fbf66d"
     },
     {
       "name": "toutwaf-windows-arm64.zip",
       "os": "windows",
       "arch": "arm64",
-      "size": 86607924,
-      "sha256": "e1d5d9d78e7daf5edba898802a332d3c2f45eee134df4534a01efc10b726aac7"
+      "size": 86617235,
+      "sha256": "5aea7f9a9481e3545aca2ffdbba881b7463bf6f7793229f17b8469dfa52c6d8d"
     },
     {
       "name": "toutwaf-extras.tar.gz",
       "os": "any",
       "arch": "any",
-      "size": 23589951,
-      "sha256": "5f09c4207270a0f885a13ee2a00386f153c6f4aa1f7e8f1364669a9d69856347",
+      "size": 23587910,
+      "sha256": "0fffdcd5f8126dff76b4c1430f3d62e47d7a5878b2605d5d8e4bce9e7c0bd1e0",
       "kind": "extras",
       "part": 1,
       "parts": 1
@@ -159,7 +159,7 @@
     },
     {
       "version": "0.7.12-dev",
-      "released_at": "2026-12-09T11:41:41Z",
+      "released_at": "2026-12-09T13:04:17Z",
       "path": "releases/0.7.12-dev/"
     }
   ],

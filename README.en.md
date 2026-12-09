@@ -8,7 +8,7 @@ Firewall · WAF · WAAP · API protection · anti-bot · anti-DDoS · multi-node
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.7.12-dev** · build `acbe673fcbad` · channel **dev (pre-release)** · 2026-12-09
+**Version 0.7.12-dev** · build `b4cc6ab07666` · channel **dev (pre-release)** · 2026-12-09
 
 </div>
 
@@ -245,18 +245,18 @@ Targets not built for this release:
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.7 MiB | `afc76efd45a859ce60d1facc6cf62d0be5681079d3047eeacc6adc7611e0d327` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.6 MiB | `ca2bac15c399aa1ad21cc1178a7f209dac6e61f5bb4269ec1330552cbb2f969c` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.1 MiB | `6e6634da28b3425b728d95582ff2578cf8b477bb1c3db82e2362da17a2591339` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.6 MiB | `e1d5d9d78e7daf5edba898802a332d3c2f45eee134df4534a01efc10b726aac7` |
-| `toutwaf-extras.tar.gz` | any | any | 22.5 MiB | `5f09c4207270a0f885a13ee2a00386f153c6f4aa1f7e8f1364669a9d69856347` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.7 MiB | `732265251d96b6b280033dbc67e230d518a5a8f3da21f479edf2a81cb0e1a8f4` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.6 MiB | `8196c3b52e84b786dbea56959346437ae92228f5d23e6c1f6bd63f3d24cb729b` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.1 MiB | `6ba25b48ae2880bc805cf7a3f569f7cd3db53e01bb35dd2e91f1a26754fbf66d` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.6 MiB | `5aea7f9a9481e3545aca2ffdbba881b7463bf6f7793229f17b8469dfa52c6d8d` |
+| `toutwaf-extras.tar.gz` | any | any | 22.5 MiB | `0fffdcd5f8126dff76b4c1430f3d62e47d7a5878b2605d5d8e4bce9e7c0bd1e0` |
 
 The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.7.12-dev` | 2026-12-09T11:41:41Z | **current** | `releases/0.7.12-dev/` |
+| `0.7.12-dev` | 2026-12-09T13:04:17Z | **current** | `releases/0.7.12-dev/` |
 | `0.7.11-dev` | 2026-12-09T05:15:33Z | available | `releases/0.7.11-dev/` |
 | `0.7.10-dev` | 2026-12-08T02:58:07Z | available | `releases/0.7.10-dev/` |
 | `0.7.9-dev` | 2026-12-07T12:25:10Z | available | `releases/0.7.9-dev/` |
