@@ -8,7 +8,7 @@ Pare-feu · WAF · WAAP · protection API · anti-bot · anti-DDoS · résilienc
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.7.12** · build `00a409bdef10` · canal **stable** · 2026-12-09
+**Version 0.7.12** · build `b4cc6ab07666` · canal **stable** · 2026-12-09
 
 </div>
 
@@ -244,18 +244,18 @@ Cibles non compilées pour cette version :
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.7 MiB | `7d6fe1b8cad72a16a489ddbf19b5666038608df94691d272de45dd67b80aa6e7` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.6 MiB | `96363f997b2c20e076c32923375bdb795822f4380b0baa455653364367510923` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.1 MiB | `21adf53b4459c2d856b32105abb911cdbeb3ed6c78e27afc7255e092ee240222` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.6 MiB | `dd2f99a0a6dcbe3803d6adf904f2391862fe0e1295f8d2f2d3663cb63fb39c5b` |
-| `toutwaf-extras.tar.gz` | any | any | 22.6 MiB | `89dd0dbf8e54fa2609b61dc64b825f611e4345150ca255b145d922e0fa334b38` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.7 MiB | `63b5cd393a469cc020aeab481b03bc97291e3678c18f485a5962c1a108156637` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.6 MiB | `18656d6764d247f83b499120729b27107d6575f90ba1a4840983f4ca52487762` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.1 MiB | `73ddecd1b47a267695cb7dc7b52663b7fdaf7dcc7803e5f5dcc72059d9ca3e8c` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.6 MiB | `5aa34740ea8112b957c506ba964191c38d3477cae211bd869f4a0f2b6d1ad4c8` |
+| `toutwaf-extras.tar.gz` | any | any | 22.6 MiB | `784f0232ba4a16bd282a56d525b10b24354f4584e332ae25bb4886b7f83b36a9` |
 
 Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose pas Windows.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.7.12` | 2026-12-09T12:20:56Z | **actuelle** | `releases/0.7.12/` |
+| `0.7.12` | 2026-12-09T13:48:20Z | **actuelle** | `releases/0.7.12/` |
 | `0.7.11` | 2026-12-09T05:53:44Z | disponible | `releases/0.7.11/` |
 | `0.7.10` | 2026-12-08T03:32:23Z | disponible | `releases/0.7.10/` |
 | `0.7.9` | 2026-12-07T11:28:56Z | disponible | `releases/0.7.9/` |
