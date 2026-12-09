@@ -2,6 +2,8 @@
 
 All notable changes of ToutWAF binary releases, newest first.
 
+## 0.7.11-dev (build 139356cc205a) - 2026-12-09
+
 ## 0.7.10-dev (build c3578883c813) - 2026-12-08
 
 ## 0.7.9-dev (build 0e4dd38ff799) - 2026-12-07
