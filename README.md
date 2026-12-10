@@ -8,7 +8,7 @@ Pare-feu · WAF · WAAP · protection API · anti-bot · anti-DDoS · résilienc
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.7.14-dev** · build `01d5446fb173` · canal **bêta (dev)** · 2026-12-10
+**Version 0.7.15-dev** · build `dd20ac708b7a` · canal **bêta (dev)** · 2026-12-10
 
 </div>
 
@@ -240,22 +240,23 @@ Cibles non compilées pour cette version :
 
 ## Versions et téléchargements
 
-**Version 0.7.14-dev**
+**Version 0.7.15-dev**
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.8 MiB | `8a0d2293a041a2263d69a23bd6dba77388a82fb4f177a838305ca6311c32915c` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.7 MiB | `7927cf83d6cce341839bd3be8de47c836f0596426f4a2ebd83a20781f27d787f` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.2 MiB | `f7db55b3cc922b54b258bd5a12b0fa7f48c2ce95c3e607e022e294cb2a5b70e9` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.7 MiB | `c761bb9c34d597adb2e70110ad3c4a6d1265a8cae62b7e8bed6cdb8d6ae893b3` |
-| `toutwaf-extras.tar.gz` | any | any | 22.6 MiB | `1749f7bf7a99238c83ccb4b2f6671c4ebbca84001df386e29c630683707c3ad8` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.9 MiB | `df7ff7dff7499149b3e9b294784b59587e2b7dff95dde07d0f3952f2cbe8f47b` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.7 MiB | `a10c6bff67c7a8c95c8208db1797742e67c770b8b8f129248fc49fc7313d650c` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.3 MiB | `ff918238c351bbc0c9bfb4d32e29f530a1079eb899595f9b7a0dd0b7434bccb6` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.8 MiB | `6d190efda873db082730d9806970e0ff557f6c441b437cda870284a059f9a31b` |
+| `toutwaf-extras.tar.gz` | any | any | 22.5 MiB | `4b280be6d75742308d37f526a92ab5907b3a02cba07a4cc3417af317b64da5af` |
 
 Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose pas Windows.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.7.14-dev` | 2026-12-10T04:23:50Z | **actuelle** | `releases/0.7.14-dev/` |
+| `0.7.15-dev` | 2026-12-10T17:34:40Z | **actuelle** | `releases/0.7.15-dev/` |
+| `0.7.14-dev` | 2026-12-10T04:23:50Z | disponible | `releases/0.7.14-dev/` |
 | `0.7.13-dev` | 2026-12-09T17:59:06Z | disponible | `releases/0.7.13-dev/` |
 | `0.7.12-dev` | 2026-12-09T13:04:17Z | disponible | `releases/0.7.12-dev/` |
 | `0.7.11-dev` | 2026-12-09T05:15:33Z | disponible | `releases/0.7.11-dev/` |
@@ -288,7 +289,7 @@ Les notes de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 Chaque dossier de version contient un fichier `SHA256SUMS` ; `channel.json` répète les empreintes de la version courante. L'installeur les vérifie automatiquement. Pour vérifier à la main :
 
 ```sh
-cd releases/0.7.14-dev && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.7.15-dev && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Vérifier une version
@@ -296,7 +297,7 @@ cd releases/0.7.14-dev && sha256sum -c SHA256SUMS --ignore-missing
 À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `c60cbb7d62ea7c7e`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
 
 ```sh
-V=0.7.14-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
+V=0.7.15-dev; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/dev/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
@@ -309,7 +310,7 @@ Une version signée avec une autre clé, ou modifiée après la signature, écho
 **Changement de clé (2026-10-12).** Les versions 0.2.0-dev.7 à 0.2.0-dev.9 ont été signées avec la première clé (identifiant `c60cbb7d62ea7c7e`, clé publique `PAevMh9+at71+DR2Tnmo2raHB5mgvltMCUds8nevudo=`), qui n'est plus utilisée. À partir de la 0.3.0-dev, les versions sont signées avec la clé ci-dessus ; les installeurs n'en portent qu'une, donc pour installer une des trois anciennes versions, fournissez l'ancienne clé avec `TOUTWAF_RELEASE_PUBKEY`.
 
 <!-- installer-fingerprints -->
-**Empreintes SHA-256 des installateurs de la version 0.7.14-dev** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
+**Empreintes SHA-256 des installateurs de la version 0.7.15-dev** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
 
 | Fichier | SHA-256 |
 |---|---|
