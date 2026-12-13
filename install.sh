@@ -35,7 +35,7 @@ CONSOLE_FROM=""
 FW_MODULE=""; case "${TOUTWAF_WITH_FIREWALL:-}" in 1|yes|true|on) FW_MODULE=1;; 0|no|false|off) FW_MODULE=0;; esac
 BACKUP_CLIENT=""; case "${TOUTWAF_WITH_BACKUP_CLIENT:-}" in 1|yes|true|on) BACKUP_CLIENT=1;; esac
 BACKUP_CLIENT_BASE="${TOUTWAF_BACKUP_BASE_URL:-https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/toutwaf-backup}"
-BACKUP_CLIENT_PUBKEY="${TOUTWAF_BACKUP_PUBKEY:-gPNG5qkoXV0gO8qTrENwPvxBxHJDbZ6G36UMvAcCJm0=}"; BACKUP_CLIENT_VERSION=""; BACKUP_CLIENT_RESULT=""
+BACKUP_CLIENT_PUBKEY="${TOUTWAF_BACKUP_PUBKEY:-Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=}"; BACKUP_CLIENT_VERSION=""; BACKUP_CLIENT_RESULT=""
 NO_TELEMETRY=0; TELEMETRY_OPTIN=0
 case "$(printf '%s' "${TOUTWAF_TELEMETRY:-}" | tr 'A-Z' 'a-z')" in 0|false|off|no|none|zero) NO_TELEMETRY=1;; 1|true|on|yes) TELEMETRY_OPTIN=1;; esac
 LICENCE_API_URL="${TOUTWAF_LICENCE_API_URL:-}"; LICENCE_PINS=""; LICENCE_PIN_FILE="${TOUTWAF_LICENCE_PIN_FILE:-}"; LICENCE_PINNED=""
@@ -1654,6 +1654,16 @@ nl|un_purged|Configuratie, data en logs gewist.
 ru|un_purged|Настройки, данные и журналы удалены.
 zh|un_purged|配置、数据和日志已删除。
 ar|un_purged|تم حذف الإعدادات والبيانات والسجلات.
+en|un_db_left|The database "%s" and its user "%s" on the database server were NOT deleted (the installer never drops a database); a new installation is refused while they exist. To delete them: %s
+fr|un_db_left|La base "%s" et son utilisateur "%s" sur le serveur de base de données n'ont PAS été supprimés (l'installateur ne supprime jamais une base) ; une nouvelle installation est refusée tant qu'ils existent. Pour les supprimer : %s
+es|un_db_left|La base de datos "%s" y su usuario "%s" en el servidor de bases de datos NO se eliminaron (el instalador nunca borra una base de datos); una nueva instalación se rechaza mientras existan. Para eliminarlos: %s
+de|un_db_left|Die Datenbank "%s" und ihr Benutzer "%s" auf dem Datenbankserver wurden NICHT gelöscht (der Installer löscht nie eine Datenbank); eine Neuinstallation wird abgelehnt, solange sie existieren. Zum Löschen: %s
+it|un_db_left|Il database "%s" e il suo utente "%s" sul server di database NON sono stati eliminati (l'installer non elimina mai un database); una nuova installazione viene rifiutata finché esistono. Per eliminarli: %s
+pt|un_db_left|A base "%s" e o seu utilizador "%s" no servidor de bases de dados NÃO foram apagados (o instalador nunca apaga uma base); uma nova instalação é recusada enquanto existirem. Para os apagar: %s
+nl|un_db_left|De database "%s" en de gebruiker "%s" op de databaseserver zijn NIET verwijderd (het installatieprogramma verwijdert nooit een database); een nieuwe installatie wordt geweigerd zolang ze bestaan. Om ze te verwijderen: %s
+ru|un_db_left|База "%s" и её пользователь "%s" на сервере баз данных НЕ удалены (установщик никогда не удаляет базу); новая установка отклоняется, пока они существуют. Чтобы удалить: %s
+zh|un_db_left|数据库服务器上的数据库“%s”及其用户“%s”未被删除（安装程序从不删除数据库）；只要它们存在，重新安装就会被拒绝。删除方法：%s
+ar|un_db_left|لم تُحذف قاعدة البيانات "%s" ومستخدمها "%s" على خادم قواعد البيانات (المثبّت لا يحذف قاعدة بيانات أبدًا)؛ يُرفض أي تثبيت جديد ما دامتا موجودتين. للحذف: %s
 en|p_console|web console + API
 fr|p_console|console web + API
 es|p_console|consola web + API
@@ -2774,16 +2784,16 @@ nl|db_choose|Welke database moet ToutWAF gebruiken?
 ru|db_choose|Какую базу данных использовать ToutWAF?
 zh|db_choose|ToutWAF 应使用哪种数据库？
 ar|db_choose|ما قاعدة البيانات التي سيستخدمها ToutWAF؟
-en|db_opt_pg|PostgreSQL (recommended)
-fr|db_opt_pg|PostgreSQL (recommandé)
-es|db_opt_pg|PostgreSQL (recomendado)
-de|db_opt_pg|PostgreSQL (empfohlen)
-it|db_opt_pg|PostgreSQL (consigliato)
-pt|db_opt_pg|PostgreSQL (recomendado)
-nl|db_opt_pg|PostgreSQL (aanbevolen)
-ru|db_opt_pg|PostgreSQL (рекомендуется)
-zh|db_opt_pg|PostgreSQL（推荐）
-ar|db_opt_pg|PostgreSQL (موصى به)
+en|db_opt_pg|PostgreSQL (several control planes)
+fr|db_opt_pg|PostgreSQL (plusieurs plans de contrôle)
+es|db_opt_pg|PostgreSQL (varios planos de control)
+de|db_opt_pg|PostgreSQL (mehrere Control Planes)
+it|db_opt_pg|PostgreSQL (più control plane)
+pt|db_opt_pg|PostgreSQL (vários planos de controlo)
+nl|db_opt_pg|PostgreSQL (meerdere control planes)
+ru|db_opt_pg|PostgreSQL (несколько control plane)
+zh|db_opt_pg|PostgreSQL（多个控制平面）
+ar|db_opt_pg|PostgreSQL (عدة مستويات تحكم)
 en|db_opt_pg_local|Install PostgreSQL on this machine (created and configured for you)
 fr|db_opt_pg_local|Installer PostgreSQL sur cette machine (créé et configuré pour vous)
 es|db_opt_pg_local|Instalar PostgreSQL en esta máquina (creado y configurado por usted)
@@ -2814,16 +2824,16 @@ nl|db_opt_sqlite|SQLite (kleine installatie, slechts één server)
 ru|db_opt_sqlite|SQLite (небольшая установка, один сервер)
 zh|db_opt_sqlite|SQLite（小型安装，仅单台服务器）
 ar|db_opt_sqlite|SQLite (تثبيت صغير، خادم واحد فقط)
-en|db_sqlite_note|SQLite is one file on this machine: fine for a small installation on one server. It cannot be shared by several control planes and has no replication. You can move to PostgreSQL later with: toutwaf-cp db migrate.
-fr|db_sqlite_note|SQLite est un fichier sur cette machine : adapté à une petite installation sur un seul serveur. Il ne peut pas être partagé entre plusieurs plans de contrôle et n'a pas de réplication. Vous pourrez passer à PostgreSQL plus tard avec : toutwaf-cp db migrate.
-es|db_sqlite_note|SQLite es un archivo en esta máquina: válido para una instalación pequeña en un servidor. No se puede compartir entre varios planos de control y no tiene replicación. Podrá pasar a PostgreSQL más tarde con: toutwaf-cp db migrate.
-de|db_sqlite_note|SQLite ist eine Datei auf diesem Rechner: gut für eine kleine Installation auf einem Server. Sie kann nicht von mehreren Control Planes geteilt werden und hat keine Replikation. Später können Sie zu PostgreSQL wechseln: toutwaf-cp db migrate.
-it|db_sqlite_note|SQLite è un file su questa macchina: va bene per una piccola installazione su un solo server. Non può essere condiviso tra più piani di controllo e non ha replica. Potrai passare a PostgreSQL più tardi con: toutwaf-cp db migrate.
-pt|db_sqlite_note|O SQLite é um ficheiro nesta máquina: adequado a uma instalação pequena num só servidor. Não pode ser partilhado por vários planos de controlo e não tem replicação. Poderá passar para PostgreSQL mais tarde com: toutwaf-cp db migrate.
-nl|db_sqlite_note|SQLite is één bestand op deze machine: prima voor een kleine installatie op één server. Het kan niet door meerdere control planes worden gedeeld en heeft geen replicatie. U kunt later overstappen naar PostgreSQL met: toutwaf-cp db migrate.
-ru|db_sqlite_note|SQLite — это один файл на этой машине: подходит для небольшой установки на одном сервере. Его нельзя разделять между несколькими control plane, репликации нет. Позже можно перейти на PostgreSQL: toutwaf-cp db migrate.
-zh|db_sqlite_note|SQLite 是本机上的一个文件：适合单台服务器的小型安装。它不能被多个控制平面共享，也没有复制功能。以后可用 toutwaf-cp db migrate 迁移到 PostgreSQL。
-ar|db_sqlite_note|SQLite ملف واحد على هذا الجهاز: مناسب لتثبيت صغير على خادم واحد. لا يمكن مشاركته بين عدة وحدات تحكم ولا يدعم النسخ المتماثل. يمكنك الانتقال إلى PostgreSQL لاحقًا عبر: toutwaf-cp db migrate.
+en|db_sqlite_note|SQLite is one file on this machine: fine for a small installation on one server. It cannot be shared by several control planes and has no replication. You can move to MariaDB later with: toutwaf-install --db-migrate (an update also does it, unless you keep --db sqlite).
+fr|db_sqlite_note|SQLite est un fichier sur cette machine : adapté à une petite installation sur un seul serveur. Il ne peut pas être partagé entre plusieurs plans de contrôle et n'a pas de réplication. Vous pourrez passer à MariaDB plus tard avec : toutwaf-install --db-migrate (une mise à jour le fait aussi, sauf si vous gardez --db sqlite).
+es|db_sqlite_note|SQLite es un archivo en esta máquina: adecuado para una instalación pequeña en un solo servidor. No se puede compartir entre varios planos de control y no tiene replicación. Podrá pasar a MariaDB más tarde con: toutwaf-install --db-migrate (una actualización también lo hace, salvo que mantenga --db sqlite).
+de|db_sqlite_note|SQLite ist eine Datei auf diesem Rechner: passend für eine kleine Installation auf einem Server. Sie kann nicht von mehreren Control Planes geteilt werden und hat keine Replikation. Später können Sie mit toutwaf-install --db-migrate zu MariaDB wechseln (ein Update tut das ebenfalls, solange Sie nicht --db sqlite beibehalten).
+it|db_sqlite_note|SQLite è un file su questa macchina: adatto a una piccola installazione su un solo server. Non può essere condiviso tra più control plane e non ha replica. Potrai passare a MariaDB più tardi con: toutwaf-install --db-migrate (lo fa anche un aggiornamento, a meno che tu mantenga --db sqlite).
+pt|db_sqlite_note|O SQLite é um ficheiro nesta máquina: adequado a uma pequena instalação num único servidor. Não pode ser partilhado por vários planos de controlo e não tem replicação. Poderá passar para o MariaDB mais tarde com: toutwaf-install --db-migrate (uma atualização também o faz, a menos que mantenha --db sqlite).
+nl|db_sqlite_note|SQLite is één bestand op deze machine: geschikt voor een kleine installatie op één server. Het kan niet door meerdere control planes worden gedeeld en heeft geen replicatie. U kunt later overstappen op MariaDB met: toutwaf-install --db-migrate (een update doet dat ook, tenzij u --db sqlite aanhoudt).
+ru|db_sqlite_note|SQLite — это один файл на этой машине: подходит для небольшой установки на одном сервере. Его нельзя разделять между несколькими control plane, репликации нет. Позже можно перейти на MariaDB командой: toutwaf-install --db-migrate (это делает и обновление, если вы не оставите --db sqlite).
+zh|db_sqlite_note|SQLite 是本机上的一个文件：适合单台服务器上的小型安装。它不能被多个控制平面共享，也没有复制功能。以后可用 toutwaf-install --db-migrate 迁移到 MariaDB（除非保留 --db sqlite，否则更新时也会自动迁移）。
+ar|db_sqlite_note|SQLite ملف واحد على هذا الجهاز: مناسب لتثبيت صغير على خادم واحد. لا يمكن مشاركته بين عدة مستويات تحكم وليس فيه نسخ متماثل. يمكنك الانتقال إلى MariaDB لاحقا بالأمر: toutwaf-install --db-migrate (ويفعل التحديث ذلك أيضا ما لم تُبقِ --db sqlite).
 en|db_q_host|PostgreSQL host
 fr|db_q_host|Hôte PostgreSQL
 es|db_q_host|Host de PostgreSQL
@@ -2914,16 +2924,6 @@ nl|db_q_adminpw|Wachtwoord van het beheerdersaccount (eenmalig gebruikt, nooit o
 ru|db_q_adminpw|Пароль администратора (используется один раз, не сохраняется)
 zh|db_q_adminpw|管理员账户密码（仅使用一次，不会保存）
 ar|db_q_adminpw|كلمة مرور حساب المسؤول (تُستخدم مرة واحدة ولا تُحفظ)
-en|db_hint|Database: SQLite (default). For a server install or several control planes use --db postgres (--db-install-local installs it for you).
-fr|db_hint|Base de données : SQLite (par défaut). Pour une installation serveur ou plusieurs plans de contrôle, utilisez --db postgres (--db-install-local l'installe pour vous).
-es|db_hint|Base de datos: SQLite (por defecto). Para un servidor o varios planos de control use --db postgres (--db-install-local lo instala por usted).
-de|db_hint|Datenbank: SQLite (Standard). Für eine Server-Installation oder mehrere Control Planes verwenden Sie --db postgres (--db-install-local installiert es für Sie).
-it|db_hint|Database: SQLite (predefinito). Per un'installazione server o più piani di controllo usa --db postgres (--db-install-local lo installa per te).
-pt|db_hint|Base de dados: SQLite (predefinição). Para um servidor ou vários planos de controlo use --db postgres (--db-install-local instala-o por si).
-nl|db_hint|Database: SQLite (standaard). Voor een serverinstallatie of meerdere control planes gebruikt u --db postgres (--db-install-local installeert het voor u).
-ru|db_hint|База данных: SQLite (по умолчанию). Для серверной установки или нескольких control plane используйте --db postgres (--db-install-local установит её).
-zh|db_hint|数据库：SQLite（默认）。服务器安装或多个控制平面请使用 --db postgres（--db-install-local 会自动安装）。
-ar|db_hint|قاعدة البيانات: SQLite (افتراضي). للتثبيت على خادم أو لعدة وحدات تحكم استخدم --db postgres (و--db-install-local يثبّتها لك).
 en|db_no_pkg|PostgreSQL cannot be installed automatically on this system: install the server package yourself, then run the installer again with --db postgres.
 fr|db_no_pkg|PostgreSQL ne peut pas être installé automatiquement sur ce système : installez vous-même le paquet serveur, puis relancez l'installateur avec --db postgres.
 es|db_no_pkg|PostgreSQL no se puede instalar automáticamente en este sistema: instale usted el paquete del servidor y vuelva a ejecutar el instalador con --db postgres.
@@ -2984,6 +2984,16 @@ nl|db_exists|Er bestaat al een gebruiker "%s" of database "%s" die niet door dit
 ru|db_exists|Пользователь "%s" или база "%s" уже существует и создана не этим установщиком: ничего не изменено. Выберите другие имена (--db-name, --db-user) или укажите существующее подключение (--db-dsn-file).
 zh|db_exists|已存在用户“%s”或数据库“%s”，且不是由本安装程序创建的：未做任何更改。请选择其他名称（--db-name、--db-user）或提供现有连接（--db-dsn-file）。
 ar|db_exists|يوجد مستخدم "%s" أو قاعدة "%s" لم ينشئها هذا المثبّت: لم يُغيَّر شيء. اختر أسماء أخرى (--db-name و--db-user) أو قدّم الاتصال الموجود (--db-dsn-file).
+en|db_exists_fix|If they are left over from an earlier ToutWAF installation (for example after --uninstall --purge) and hold nothing you need, delete them, then run the installation again: %s
+fr|db_exists_fix|S'ils restent d'une installation ToutWAF précédente (par exemple après --uninstall --purge) et ne contiennent rien dont vous avez besoin, supprimez-les puis relancez l'installation : %s
+es|db_exists_fix|Si son restos de una instalación anterior de ToutWAF (por ejemplo tras --uninstall --purge) y no contienen nada que necesite, elimínelos y vuelva a ejecutar la instalación: %s
+de|db_exists_fix|Wenn sie von einer früheren ToutWAF-Installation übrig sind (z. B. nach --uninstall --purge) und nichts enthalten, was Sie brauchen, löschen Sie sie und starten Sie die Installation erneut: %s
+it|db_exists_fix|Se sono rimasti da un'installazione ToutWAF precedente (ad esempio dopo --uninstall --purge) e non contengono nulla che ti serva, eliminali e rilancia l'installazione: %s
+pt|db_exists_fix|Se sobraram de uma instalação ToutWAF anterior (por exemplo após --uninstall --purge) e não têm nada de que precise, apague-os e execute a instalação de novo: %s
+nl|db_exists_fix|Als ze zijn overgebleven van een eerdere ToutWAF-installatie (bijvoorbeeld na --uninstall --purge) en niets bevatten wat u nodig heeft, verwijder ze dan en start de installatie opnieuw: %s
+ru|db_exists_fix|Если они остались от прежней установки ToutWAF (например, после --uninstall --purge) и не содержат нужных вам данных, удалите их и запустите установку снова: %s
+zh|db_exists_fix|如果它们是之前 ToutWAF 安装（例如执行 --uninstall --purge 之后）遗留的，且不含您需要的内容，请先删除它们，然后重新运行安装：%s
+ar|db_exists_fix|إذا كانتا متبقيتين من تثبيت سابق لـ ToutWAF (مثلًا بعد --uninstall --purge) ولا تحتويان على ما تحتاجه، فاحذفهما ثم أعد تشغيل التثبيت: %s
 en|db_create_failed|The user or the database could not be created. What was created was removed again.
 fr|db_create_failed|L'utilisateur ou la base n'a pas pu être créé. Ce qui avait été créé a été supprimé.
 es|db_create_failed|No se pudo crear el usuario o la base de datos. Lo creado se eliminó de nuevo.
@@ -3104,16 +3114,276 @@ nl|db_sum_nobackup|Geen automatische databaseback-up: plan pg_dump in of gebruik
 ru|db_sum_nobackup|Автоматической копии базы нет: запланируйте pg_dump или используйте копирование вашего поставщика БД
 zh|db_sum_nobackup|没有自动数据库备份：请安排 pg_dump 或使用数据库提供商的备份
 ar|db_sum_nobackup|لا توجد نسخة احتياطية تلقائية لقاعدة البيانات: جدول pg_dump أو استخدم نسخ مزوّد قاعدة البيانات
-en|db_sum_sqlite|Database: SQLite, one file on this machine (small installation). Move to PostgreSQL later: toutwaf-cp db migrate
-fr|db_sum_sqlite|Base de données : SQLite, un fichier sur cette machine (petite installation). Passer à PostgreSQL plus tard : toutwaf-cp db migrate
-es|db_sum_sqlite|Base de datos: SQLite, un archivo en esta máquina (instalación pequeña). Pasar a PostgreSQL más tarde: toutwaf-cp db migrate
-de|db_sum_sqlite|Datenbank: SQLite, eine Datei auf diesem Rechner (kleine Installation). Später zu PostgreSQL wechseln: toutwaf-cp db migrate
-it|db_sum_sqlite|Database: SQLite, un file su questa macchina (piccola installazione). Passare a PostgreSQL più tardi: toutwaf-cp db migrate
-pt|db_sum_sqlite|Base de dados: SQLite, um ficheiro nesta máquina (instalação pequena). Passar para PostgreSQL mais tarde: toutwaf-cp db migrate
-nl|db_sum_sqlite|Database: SQLite, één bestand op deze machine (kleine installatie). Later overstappen naar PostgreSQL: toutwaf-cp db migrate
-ru|db_sum_sqlite|База данных: SQLite, один файл на этой машине (небольшая установка). Позже перейти на PostgreSQL: toutwaf-cp db migrate
-zh|db_sum_sqlite|数据库：SQLite，本机上的一个文件（小型安装）。以后可迁移到 PostgreSQL：toutwaf-cp db migrate
-ar|db_sum_sqlite|قاعدة البيانات: SQLite، ملف واحد على هذا الجهاز (تثبيت صغير). الانتقال إلى PostgreSQL لاحقًا: toutwaf-cp db migrate
+en|db_sum_sqlite|Database: SQLite, one file on this machine (small installation). Move to MariaDB later: toutwaf-install --db-migrate
+fr|db_sum_sqlite|Base de données : SQLite, un fichier sur cette machine (petite installation). Passer à MariaDB plus tard : toutwaf-install --db-migrate
+es|db_sum_sqlite|Base de datos: SQLite, un archivo en esta máquina (instalación pequeña). Pasar a MariaDB más tarde: toutwaf-install --db-migrate
+de|db_sum_sqlite|Datenbank: SQLite, eine Datei auf diesem Rechner (kleine Installation). Später zu MariaDB wechseln: toutwaf-install --db-migrate
+it|db_sum_sqlite|Database: SQLite, un file su questa macchina (piccola installazione). Passare a MariaDB più tardi: toutwaf-install --db-migrate
+pt|db_sum_sqlite|Base de dados: SQLite, um ficheiro nesta máquina (pequena instalação). Passar para o MariaDB mais tarde: toutwaf-install --db-migrate
+nl|db_sum_sqlite|Database: SQLite, één bestand op deze machine (kleine installatie). Later overstappen op MariaDB: toutwaf-install --db-migrate
+ru|db_sum_sqlite|База данных: SQLite, один файл на этой машине (небольшая установка). Перейти на MariaDB позже: toutwaf-install --db-migrate
+zh|db_sum_sqlite|数据库：SQLite，本机上的一个文件（小型安装）。以后可迁移到 MariaDB：toutwaf-install --db-migrate
+ar|db_sum_sqlite|قاعدة البيانات: SQLite، ملف واحد على هذا الجهاز (تثبيت صغير). الانتقال إلى MariaDB لاحقا: toutwaf-install --db-migrate
+en|db_opt_maria|MariaDB (recommended)
+fr|db_opt_maria|MariaDB (recommandé)
+es|db_opt_maria|MariaDB (recomendado)
+de|db_opt_maria|MariaDB (empfohlen)
+it|db_opt_maria|MariaDB (consigliato)
+pt|db_opt_maria|MariaDB (recomendado)
+nl|db_opt_maria|MariaDB (aanbevolen)
+ru|db_opt_maria|MariaDB (рекомендуется)
+zh|db_opt_maria|MariaDB（推荐）
+ar|db_opt_maria|MariaDB (موصى به)
+en|db_opt_maria_local|Install MariaDB on this machine (created and configured for you)
+fr|db_opt_maria_local|Installer MariaDB sur cette machine (créé et configuré pour vous)
+es|db_opt_maria_local|Instalar MariaDB en esta máquina (creada y configurada para usted)
+de|db_opt_maria_local|MariaDB auf diesem Rechner installieren (wird für Sie angelegt und eingerichtet)
+it|db_opt_maria_local|Installare MariaDB su questa macchina (creato e configurato per te)
+pt|db_opt_maria_local|Instalar o MariaDB nesta máquina (criado e configurado para si)
+nl|db_opt_maria_local|MariaDB op deze machine installeren (voor u aangemaakt en ingesteld)
+ru|db_opt_maria_local|Установить MariaDB на эту машину (создаётся и настраивается автоматически)
+zh|db_opt_maria_local|在本机安装 MariaDB（自动创建并配置）
+ar|db_opt_maria_local|تثبيت MariaDB على هذا الجهاز (يُنشأ ويُضبط لك)
+en|db_opt_maria_remote|Use an existing MariaDB server (tested, then prepared if you allow it)
+fr|db_opt_maria_remote|Utiliser un serveur MariaDB existant (testé, puis préparé si vous l'autorisez)
+es|db_opt_maria_remote|Usar un servidor MariaDB existente (probado y luego preparado si usted lo permite)
+de|db_opt_maria_remote|Einen vorhandenen MariaDB-Server verwenden (wird getestet, dann vorbereitet, wenn Sie es erlauben)
+it|db_opt_maria_remote|Usare un server MariaDB esistente (verificato, poi preparato se lo consenti)
+pt|db_opt_maria_remote|Usar um servidor MariaDB existente (testado e depois preparado, se o permitir)
+nl|db_opt_maria_remote|Een bestaande MariaDB-server gebruiken (getest, daarna voorbereid als u dat toestaat)
+ru|db_opt_maria_remote|Использовать существующий сервер MariaDB (проверяется, затем подготавливается, если вы разрешите)
+zh|db_opt_maria_remote|使用现有的 MariaDB 服务器（先测试，经您允许后再准备）
+ar|db_opt_maria_remote|استخدام خادم MariaDB موجود (يُختبر ثم يُجهَّز إذا سمحت بذلك)
+en|db_q_host_m|MariaDB host
+fr|db_q_host_m|Hôte MariaDB
+es|db_q_host_m|Host de MariaDB
+de|db_q_host_m|MariaDB-Host
+it|db_q_host_m|Host MariaDB
+pt|db_q_host_m|Anfitrião MariaDB
+nl|db_q_host_m|MariaDB-host
+ru|db_q_host_m|Хост MariaDB
+zh|db_q_host_m|MariaDB 主机
+ar|db_q_host_m|مضيف MariaDB
+en|db_m_no_pkg|MariaDB cannot be installed automatically on this system: install MariaDB 10.11 or newer yourself, then run the installer again (it is detected), or choose SQLite explicitly with --db sqlite.
+fr|db_m_no_pkg|MariaDB ne peut pas être installé automatiquement sur ce système : installez vous-même MariaDB 10.11 ou plus récent, puis relancez l'installateur (il le détecte), ou choisissez SQLite explicitement avec --db sqlite.
+es|db_m_no_pkg|MariaDB no se puede instalar automáticamente en este sistema: instale usted mismo MariaDB 10.11 o posterior y vuelva a ejecutar el instalador (lo detecta), o elija SQLite de forma explícita con --db sqlite.
+de|db_m_no_pkg|MariaDB kann auf diesem System nicht automatisch installiert werden: Installieren Sie MariaDB 10.11 oder neuer selbst und starten Sie den Installer erneut (er erkennt es), oder wählen Sie SQLite ausdrücklich mit --db sqlite.
+it|db_m_no_pkg|MariaDB non può essere installato automaticamente su questo sistema: installa tu MariaDB 10.11 o successivo e riesegui l'installer (lo rileva), oppure scegli SQLite esplicitamente con --db sqlite.
+pt|db_m_no_pkg|O MariaDB não pode ser instalado automaticamente neste sistema: instale manualmente o MariaDB 10.11 ou posterior e execute novamente o instalador (ele deteta-o), ou escolha o SQLite explicitamente com --db sqlite.
+nl|db_m_no_pkg|MariaDB kan op dit systeem niet automatisch worden geïnstalleerd: installeer zelf MariaDB 10.11 of nieuwer en start het installatieprogramma opnieuw (het herkent het), of kies uitdrukkelijk SQLite met --db sqlite.
+ru|db_m_no_pkg|MariaDB нельзя установить автоматически в этой системе: установите MariaDB 10.11 или новее самостоятельно и запустите установщик снова (он её обнаружит) либо явно выберите SQLite через --db sqlite.
+zh|db_m_no_pkg|无法在此系统上自动安装 MariaDB：请自行安装 MariaDB 10.11 或更高版本后重新运行安装程序（会自动检测到），或使用 --db sqlite 明确选择 SQLite。
+ar|db_m_no_pkg|تعذّر تثبيت MariaDB تلقائيا على هذا النظام: ثبّت MariaDB 10.11 أو أحدث بنفسك ثم شغّل المثبّت مرة أخرى (سيكتشفه) أو اختر SQLite صراحة عبر --db sqlite.
+en|db_m_install_failed|Installing the MariaDB package failed (no network, or no access to the repositories of the distribution?). Nothing else was changed. Connect this machine (or set HTTPS_PROXY or a mirror) and run the installer again, or install MariaDB 10.11 or newer yourself (it is then detected), or choose SQLite explicitly with --db sqlite. The log says why (/var/log/toutwaf-install.log).
+fr|db_m_install_failed|L'installation du paquet MariaDB a échoué (pas de réseau, ou pas d'accès aux dépôts de la distribution ?). Rien d'autre n'a été modifié. Connectez cette machine (ou définissez HTTPS_PROXY ou un miroir) et relancez l'installateur, ou installez vous-même MariaDB 10.11 ou plus récent (il est alors détecté), ou choisissez SQLite explicitement avec --db sqlite. Le journal dit pourquoi (/var/log/toutwaf-install.log).
+es|db_m_install_failed|Falló la instalación del paquete de MariaDB (¿sin red o sin acceso a los repositorios de la distribución?). No se cambió nada más. Conecte esta máquina (o defina HTTPS_PROXY o un espejo) y vuelva a ejecutar el instalador, o instale usted mismo MariaDB 10.11 o posterior (entonces se detecta), o elija SQLite de forma explícita con --db sqlite. El registro dice por qué (/var/log/toutwaf-install.log).
+de|db_m_install_failed|Die Installation des MariaDB-Pakets ist fehlgeschlagen (kein Netzwerk oder kein Zugriff auf die Repositories der Distribution?). Sonst wurde nichts geändert. Verbinden Sie diesen Rechner (oder setzen Sie HTTPS_PROXY oder einen Mirror) und starten Sie den Installer erneut, oder installieren Sie MariaDB 10.11 oder neuer selbst (es wird dann erkannt), oder wählen Sie SQLite ausdrücklich mit --db sqlite. Das Protokoll nennt den Grund (/var/log/toutwaf-install.log).
+it|db_m_install_failed|L'installazione del pacchetto MariaDB non è riuscita (nessuna rete o nessun accesso ai repository della distribuzione?). Nient'altro è stato modificato. Collega questa macchina (o imposta HTTPS_PROXY o un mirror) e riesegui l'installer, oppure installa tu MariaDB 10.11 o successivo (viene poi rilevato), oppure scegli SQLite esplicitamente con --db sqlite. Il log dice perché (/var/log/toutwaf-install.log).
+pt|db_m_install_failed|A instalação do pacote MariaDB falhou (sem rede ou sem acesso aos repositórios da distribuição?). Nada mais foi alterado. Ligue esta máquina (ou defina HTTPS_PROXY ou um espelho) e execute novamente o instalador, ou instale manualmente o MariaDB 10.11 ou posterior (é então detetado), ou escolha o SQLite explicitamente com --db sqlite. O registo diz porquê (/var/log/toutwaf-install.log).
+nl|db_m_install_failed|Het installeren van het MariaDB-pakket is mislukt (geen netwerk, of geen toegang tot de repositories van de distributie?). Er is verder niets gewijzigd. Verbind deze machine (of stel HTTPS_PROXY of een mirror in) en start het installatieprogramma opnieuw, of installeer zelf MariaDB 10.11 of nieuwer (het wordt dan herkend), of kies uitdrukkelijk SQLite met --db sqlite. Het logboek zegt waarom (/var/log/toutwaf-install.log).
+ru|db_m_install_failed|Не удалось установить пакет MariaDB (нет сети или нет доступа к репозиториям дистрибутива?). Больше ничего не изменено. Подключите эту машину (или задайте HTTPS_PROXY либо зеркало) и запустите установщик снова, либо установите MariaDB 10.11 или новее самостоятельно (тогда она будет обнаружена), либо явно выберите SQLite через --db sqlite. Причина в журнале (/var/log/toutwaf-install.log).
+zh|db_m_install_failed|安装 MariaDB 软件包失败（没有网络，或无法访问发行版软件源？）。其他内容未做任何更改。请为本机联网（或设置 HTTPS_PROXY 或镜像）后重新运行安装程序，或自行安装 MariaDB 10.11 或更高版本（之后会被检测到），或使用 --db sqlite 明确选择 SQLite。原因见日志（/var/log/toutwaf-install.log）。
+ar|db_m_install_failed|فشل تثبيت حزمة MariaDB (لا شبكة أو لا وصول إلى مستودعات التوزيعة؟). لم يتغير أي شيء آخر. صِل هذا الجهاز بالشبكة (أو عيّن HTTPS_PROXY أو مرآة) ثم شغّل المثبّت مرة أخرى، أو ثبّت MariaDB 10.11 أو أحدث بنفسك (سيُكتشف حينئذ)، أو اختر SQLite صراحة عبر --db sqlite. السبب في السجل (/var/log/toutwaf-install.log).
+en|db_m_start_failed|MariaDB does not start. Check: systemctl status %s, and the log.
+fr|db_m_start_failed|MariaDB ne démarre pas. Vérifiez : systemctl status %s, et le journal.
+es|db_m_start_failed|MariaDB no arranca. Compruebe: systemctl status %s, y el registro.
+de|db_m_start_failed|MariaDB startet nicht. Prüfen Sie: systemctl status %s und das Protokoll.
+it|db_m_start_failed|MariaDB non si avvia. Controlla: systemctl status %s e il log.
+pt|db_m_start_failed|O MariaDB não arranca. Verifique: systemctl status %s e o registo.
+nl|db_m_start_failed|MariaDB start niet. Controleer: systemctl status %s en het logboek.
+ru|db_m_start_failed|MariaDB не запускается. Проверьте: systemctl status %s и журнал.
+zh|db_m_start_failed|MariaDB 无法启动。请检查：systemctl status %s 以及日志。
+ar|db_m_start_failed|لا يبدأ MariaDB. تحقق من: systemctl status %s ومن السجل.
+en|db_m_too_old|The MariaDB available here (%s) is too old: version 10.11 or newer is required. Nothing was changed. Install MariaDB 10.11 or newer yourself (https://mariadb.org/download), then run the installer again (it is detected), or choose PostgreSQL (--db postgres) or SQLite (--db sqlite).
+fr|db_m_too_old|Le MariaDB disponible ici (%s) est trop ancien : la version 10.11 ou plus récente est requise. Rien n'a été modifié. Installez vous-même MariaDB 10.11 ou plus récent (https://mariadb.org/download), puis relancez l'installateur (il le détecte), ou choisissez PostgreSQL (--db postgres) ou SQLite (--db sqlite).
+es|db_m_too_old|El MariaDB disponible aquí (%s) es demasiado antiguo: se requiere la versión 10.11 o posterior. No se cambió nada. Instale usted mismo MariaDB 10.11 o posterior (https://mariadb.org/download) y vuelva a ejecutar el instalador (lo detecta), o elija PostgreSQL (--db postgres) o SQLite (--db sqlite).
+de|db_m_too_old|Das hier verfügbare MariaDB (%s) ist zu alt: Version 10.11 oder neuer ist erforderlich. Es wurde nichts geändert. Installieren Sie MariaDB 10.11 oder neuer selbst (https://mariadb.org/download) und starten Sie den Installer erneut (er erkennt es), oder wählen Sie PostgreSQL (--db postgres) oder SQLite (--db sqlite).
+it|db_m_too_old|Il MariaDB disponibile qui (%s) è troppo vecchio: serve la versione 10.11 o successiva. Non è stato modificato nulla. Installa tu MariaDB 10.11 o successivo (https://mariadb.org/download) e riesegui l'installer (lo rileva), oppure scegli PostgreSQL (--db postgres) o SQLite (--db sqlite).
+pt|db_m_too_old|O MariaDB disponível aqui (%s) é demasiado antigo: é necessária a versão 10.11 ou posterior. Nada foi alterado. Instale manualmente o MariaDB 10.11 ou posterior (https://mariadb.org/download) e execute novamente o instalador (ele deteta-o), ou escolha PostgreSQL (--db postgres) ou SQLite (--db sqlite).
+nl|db_m_too_old|De hier beschikbare MariaDB (%s) is te oud: versie 10.11 of nieuwer is vereist. Er is niets gewijzigd. Installeer zelf MariaDB 10.11 of nieuwer (https://mariadb.org/download) en start het installatieprogramma opnieuw (het herkent het), of kies PostgreSQL (--db postgres) of SQLite (--db sqlite).
+ru|db_m_too_old|Доступная здесь MariaDB (%s) слишком старая: нужна версия 10.11 или новее. Ничего не изменено. Установите MariaDB 10.11 или новее самостоятельно (https://mariadb.org/download) и запустите установщик снова (он её обнаружит) либо выберите PostgreSQL (--db postgres) или SQLite (--db sqlite).
+zh|db_m_too_old|此处可用的 MariaDB（%s）版本过旧：需要 10.11 或更高版本。未做任何更改。请自行安装 MariaDB 10.11 或更高版本（https://mariadb.org/download），然后重新运行安装程序（会自动检测到），或选择 PostgreSQL（--db postgres）或 SQLite（--db sqlite）。
+ar|db_m_too_old|إصدار MariaDB المتاح هنا (%s) قديم جدا: يلزم الإصدار 10.11 أو أحدث. لم يتغير شيء. ثبّت MariaDB 10.11 أو أحدث بنفسك (https://mariadb.org/download) ثم شغّل المثبّت مرة أخرى (سيكتشفه) أو اختر PostgreSQL (--db postgres) أو SQLite (--db sqlite).
+en|db_m_not_maria|The database server found on this machine is not MariaDB (MySQL is not supported). Nothing was changed. Install MariaDB 10.11 or newer, or choose PostgreSQL (--db postgres) or SQLite (--db sqlite).
+fr|db_m_not_maria|Le serveur de base de données trouvé sur cette machine n'est pas MariaDB (MySQL n'est pas pris en charge). Rien n'a été modifié. Installez MariaDB 10.11 ou plus récent, ou choisissez PostgreSQL (--db postgres) ou SQLite (--db sqlite).
+es|db_m_not_maria|El servidor de base de datos encontrado en esta máquina no es MariaDB (MySQL no es compatible). No se cambió nada. Instale MariaDB 10.11 o posterior, o elija PostgreSQL (--db postgres) o SQLite (--db sqlite).
+de|db_m_not_maria|Der auf diesem Rechner gefundene Datenbankserver ist nicht MariaDB (MySQL wird nicht unterstützt). Es wurde nichts geändert. Installieren Sie MariaDB 10.11 oder neuer oder wählen Sie PostgreSQL (--db postgres) oder SQLite (--db sqlite).
+it|db_m_not_maria|Il server di database trovato su questa macchina non è MariaDB (MySQL non è supportato). Non è stato modificato nulla. Installa MariaDB 10.11 o successivo, oppure scegli PostgreSQL (--db postgres) o SQLite (--db sqlite).
+pt|db_m_not_maria|O servidor de base de dados encontrado nesta máquina não é o MariaDB (o MySQL não é suportado). Nada foi alterado. Instale o MariaDB 10.11 ou posterior, ou escolha PostgreSQL (--db postgres) ou SQLite (--db sqlite).
+nl|db_m_not_maria|De op deze machine gevonden databaseserver is geen MariaDB (MySQL wordt niet ondersteund). Er is niets gewijzigd. Installeer MariaDB 10.11 of nieuwer, of kies PostgreSQL (--db postgres) of SQLite (--db sqlite).
+ru|db_m_not_maria|Найденный на этой машине сервер базы данных не является MariaDB (MySQL не поддерживается). Ничего не изменено. Установите MariaDB 10.11 или новее либо выберите PostgreSQL (--db postgres) или SQLite (--db sqlite).
+zh|db_m_not_maria|在本机找到的数据库服务器不是 MariaDB（不支持 MySQL）。未做任何更改。请安装 MariaDB 10.11 或更高版本，或选择 PostgreSQL（--db postgres）或 SQLite（--db sqlite）。
+ar|db_m_not_maria|خادم قاعدة البيانات الموجود على هذا الجهاز ليس MariaDB (MySQL غير مدعوم). لم يتغير شيء. ثبّت MariaDB 10.11 أو أحدث أو اختر PostgreSQL (--db postgres) أو SQLite (--db sqlite).
+en|db_m_no_cp|toutwaf-cp is not installed yet: the database cannot be created. Run the installer again.
+fr|db_m_no_cp|toutwaf-cp n'est pas encore installé : la base ne peut pas être créée. Relancez l'installateur.
+es|db_m_no_cp|toutwaf-cp aún no está instalado: no se puede crear la base de datos. Vuelva a ejecutar el instalador.
+de|db_m_no_cp|toutwaf-cp ist noch nicht installiert: Die Datenbank kann nicht angelegt werden. Starten Sie den Installer erneut.
+it|db_m_no_cp|toutwaf-cp non è ancora installato: il database non può essere creato. Riesegui l'installer.
+pt|db_m_no_cp|O toutwaf-cp ainda não está instalado: a base de dados não pode ser criada. Execute novamente o instalador.
+nl|db_m_no_cp|toutwaf-cp is nog niet geïnstalleerd: de database kan niet worden aangemaakt. Start het installatieprogramma opnieuw.
+ru|db_m_no_cp|toutwaf-cp ещё не установлен: базу данных создать нельзя. Запустите установщик снова.
+zh|db_m_no_cp|尚未安装 toutwaf-cp：无法创建数据库。请重新运行安装程序。
+ar|db_m_no_cp|toutwaf-cp غير مثبت بعد: لا يمكن إنشاء قاعدة البيانات. شغّل المثبّت مرة أخرى.
+en|db_m_no_dump|mariadb-dump is missing: the daily database backup will report an error until the MariaDB client package is installed.
+fr|db_m_no_dump|mariadb-dump est absent : la sauvegarde quotidienne de la base signalera une erreur tant que le paquet client MariaDB n'est pas installé.
+es|db_m_no_dump|Falta mariadb-dump: la copia de seguridad diaria de la base de datos dará error hasta que se instale el paquete cliente de MariaDB.
+de|db_m_no_dump|mariadb-dump fehlt: Die tägliche Datenbanksicherung meldet einen Fehler, bis das MariaDB-Clientpaket installiert ist.
+it|db_m_no_dump|mariadb-dump manca: il backup giornaliero del database segnalerà un errore finché il pacchetto client MariaDB non sarà installato.
+pt|db_m_no_dump|Falta o mariadb-dump: a cópia de segurança diária da base de dados dará erro até o pacote cliente do MariaDB ser instalado.
+nl|db_m_no_dump|mariadb-dump ontbreekt: de dagelijkse databaseback-up meldt een fout totdat het MariaDB-clientpakket is geïnstalleerd.
+ru|db_m_no_dump|mariadb-dump отсутствует: ежедневное резервное копирование базы будет выдавать ошибку, пока не установлен клиентский пакет MariaDB.
+zh|db_m_no_dump|缺少 mariadb-dump：在安装 MariaDB 客户端软件包之前，每日数据库备份会报错。
+ar|db_m_no_dump|mariadb-dump غير موجود: ستُبلغ النسخة الاحتياطية اليومية لقاعدة البيانات عن خطأ إلى أن تُثبَّت حزمة عميل MariaDB.
+en|db_m_nosystemd|MariaDB can only be installed here on a machine with systemd (not in a container or a staging directory): use --db sqlite here, or an existing server (--db mariadb --db-host ...).
+fr|db_m_nosystemd|MariaDB ne peut être installé ici que sur une machine avec systemd (pas dans un conteneur ni un répertoire de préparation) : utilisez --db sqlite ici, ou un serveur existant (--db mariadb --db-host ...).
+es|db_m_nosystemd|MariaDB solo se puede instalar aquí en una máquina con systemd (no en un contenedor ni en un directorio de preparación): use --db sqlite aquí, o un servidor existente (--db mariadb --db-host ...).
+de|db_m_nosystemd|MariaDB lässt sich hier nur auf einem Rechner mit systemd installieren (nicht in einem Container oder Staging-Verzeichnis): Verwenden Sie hier --db sqlite oder einen vorhandenen Server (--db mariadb --db-host ...).
+it|db_m_nosystemd|MariaDB può essere installato qui solo su una macchina con systemd (non in un container né in una directory di staging): usa --db sqlite qui, oppure un server esistente (--db mariadb --db-host ...).
+pt|db_m_nosystemd|O MariaDB só pode ser instalado aqui numa máquina com systemd (não num contentor nem num diretório de preparação): use --db sqlite aqui, ou um servidor existente (--db mariadb --db-host ...).
+nl|db_m_nosystemd|MariaDB kan hier alleen worden geïnstalleerd op een machine met systemd (niet in een container of staging-map): gebruik hier --db sqlite, of een bestaande server (--db mariadb --db-host ...).
+ru|db_m_nosystemd|MariaDB можно установить здесь только на машине с systemd (не в контейнере и не в каталоге подготовки): используйте здесь --db sqlite либо существующий сервер (--db mariadb --db-host ...).
+zh|db_m_nosystemd|只能在带有 systemd 的机器上安装 MariaDB（容器或暂存目录中不行）：请在此使用 --db sqlite，或使用现有服务器（--db mariadb --db-host ...）。
+ar|db_m_nosystemd|لا يمكن تثبيت MariaDB هنا إلا على جهاز يعمل بـ systemd (وليس في حاوية أو دليل تجهيز): استخدم --db sqlite هنا أو خادما موجودا (--db mariadb --db-host ...).
+en|db_sum_maria_local|MariaDB runs on this machine (unix socket and loopback only); database %s, user %s (rights on that database only)
+fr|db_sum_maria_local|MariaDB tourne sur cette machine (socket unix et boucle locale uniquement) ; base %s, utilisateur %s (droits sur cette base seulement)
+es|db_sum_maria_local|MariaDB funciona en esta máquina (solo socket unix y loopback); base de datos %s, usuario %s (derechos solo sobre esa base)
+de|db_sum_maria_local|MariaDB läuft auf diesem Rechner (nur Unix-Socket und Loopback); Datenbank %s, Benutzer %s (Rechte nur auf dieser Datenbank)
+it|db_sum_maria_local|MariaDB gira su questa macchina (solo socket unix e loopback); database %s, utente %s (diritti solo su quel database)
+pt|db_sum_maria_local|O MariaDB funciona nesta máquina (apenas socket unix e loopback); base de dados %s, utilizador %s (direitos apenas nessa base)
+nl|db_sum_maria_local|MariaDB draait op deze machine (alleen unix-socket en loopback); database %s, gebruiker %s (alleen rechten op die database)
+ru|db_sum_maria_local|MariaDB работает на этой машине (только unix-сокет и loopback); база %s, пользователь %s (права только на эту базу)
+zh|db_sum_maria_local|MariaDB 运行在本机（仅限 unix 套接字和回环地址）；数据库 %s，用户 %s（仅对该数据库有权限）
+ar|db_sum_maria_local|يعمل MariaDB على هذا الجهاز (مقبس unix والعنوان المحلي فقط)؛ قاعدة البيانات %s والمستخدم %s (صلاحيات على تلك القاعدة فقط)
+en|db_sum_remote_m|Existing MariaDB server; database %s, user %s
+fr|db_sum_remote_m|Serveur MariaDB existant ; base %s, utilisateur %s
+es|db_sum_remote_m|Servidor MariaDB existente; base de datos %s, usuario %s
+de|db_sum_remote_m|Vorhandener MariaDB-Server; Datenbank %s, Benutzer %s
+it|db_sum_remote_m|Server MariaDB esistente; database %s, utente %s
+pt|db_sum_remote_m|Servidor MariaDB existente; base de dados %s, utilizador %s
+nl|db_sum_remote_m|Bestaande MariaDB-server; database %s, gebruiker %s
+ru|db_sum_remote_m|Существующий сервер MariaDB; база %s, пользователь %s
+zh|db_sum_remote_m|现有 MariaDB 服务器；数据库 %s，用户 %s
+ar|db_sum_remote_m|خادم MariaDB موجود؛ قاعدة البيانات %s والمستخدم %s
+en|db_sum_backup_m|A verified mariadb-dump runs every night (7 kept); status in the console, Santé
+fr|db_sum_backup_m|Un mariadb-dump vérifié s'exécute chaque nuit (7 conservés) ; état dans la console, Santé
+es|db_sum_backup_m|Un mariadb-dump verificado se ejecuta cada noche (se conservan 7); estado en la consola, Santé
+de|db_sum_backup_m|Ein geprüfter mariadb-dump läuft jede Nacht (7 werden behalten); Status in der Konsole, Santé
+it|db_sum_backup_m|Un mariadb-dump verificato viene eseguito ogni notte (7 conservati); stato nella console, Santé
+pt|db_sum_backup_m|Um mariadb-dump verificado é executado todas as noites (7 mantidos); estado na consola, Santé
+nl|db_sum_backup_m|Elke nacht draait een gecontroleerde mariadb-dump (7 bewaard); status in de console, Santé
+ru|db_sum_backup_m|Каждую ночь выполняется проверенный mariadb-dump (хранится 7); состояние в консоли, Santé
+zh|db_sum_backup_m|每晚运行一次经过验证的 mariadb-dump（保留 7 份）；状态见控制台 Santé
+ar|db_sum_backup_m|يعمل mariadb-dump موثَّق كل ليلة (يُحتفظ بـ 7)؛ الحالة في لوحة التحكم، Santé
+en|db_sum_nobackup_m|No automatic database backup: schedule mariadb-dump or use the backup of your database provider
+fr|db_sum_nobackup_m|Pas de sauvegarde automatique de la base : planifiez mariadb-dump ou utilisez la sauvegarde de votre hébergeur de base
+es|db_sum_nobackup_m|Sin copia de seguridad automática de la base: programe mariadb-dump o use la copia de su proveedor de base de datos
+de|db_sum_nobackup_m|Keine automatische Datenbanksicherung: Planen Sie mariadb-dump oder nutzen Sie die Sicherung Ihres Datenbankanbieters
+it|db_sum_nobackup_m|Nessun backup automatico del database: pianifica mariadb-dump o usa il backup del tuo provider di database
+pt|db_sum_nobackup_m|Sem cópia de segurança automática da base de dados: agende o mariadb-dump ou use a cópia do seu fornecedor de base de dados
+nl|db_sum_nobackup_m|Geen automatische databaseback-up: plan mariadb-dump of gebruik de back-up van uw databaseaanbieder
+ru|db_sum_nobackup_m|Автоматического резервного копирования базы нет: запланируйте mariadb-dump или используйте резервное копирование вашего провайдера БД
+zh|db_sum_nobackup_m|没有自动数据库备份：请安排 mariadb-dump，或使用数据库服务商提供的备份
+ar|db_sum_nobackup_m|لا توجد نسخة احتياطية تلقائية لقاعدة البيانات: جدوِل mariadb-dump أو استخدم نسخة مزوّد قاعدة البيانات
+en|db_sum_nosystemd|Database: SQLite, one file on this machine (no service manager here to run a MariaDB server). Move to MariaDB later, on a machine with systemd: toutwaf-install --db-migrate
+fr|db_sum_nosystemd|Base de données : SQLite, un fichier sur cette machine (pas de gestionnaire de services ici pour faire tourner MariaDB). Passer à MariaDB plus tard, sur une machine avec systemd : toutwaf-install --db-migrate
+es|db_sum_nosystemd|Base de datos: SQLite, un archivo en esta máquina (aquí no hay gestor de servicios para ejecutar MariaDB). Pase a MariaDB más tarde, en una máquina con systemd: toutwaf-install --db-migrate
+de|db_sum_nosystemd|Datenbank: SQLite, eine Datei auf diesem Rechner (hier gibt es keinen Dienstmanager für einen MariaDB-Server). Später auf einem Rechner mit systemd zu MariaDB wechseln: toutwaf-install --db-migrate
+it|db_sum_nosystemd|Database: SQLite, un file su questa macchina (qui non c'è un gestore di servizi per eseguire MariaDB). Passa a MariaDB più tardi, su una macchina con systemd: toutwaf-install --db-migrate
+pt|db_sum_nosystemd|Base de dados: SQLite, um ficheiro nesta máquina (aqui não há gestor de serviços para executar o MariaDB). Passe para o MariaDB mais tarde, numa máquina com systemd: toutwaf-install --db-migrate
+nl|db_sum_nosystemd|Database: SQLite, één bestand op deze machine (hier is geen servicemanager om MariaDB te draaien). Later overstappen op MariaDB, op een machine met systemd: toutwaf-install --db-migrate
+ru|db_sum_nosystemd|База данных: SQLite, один файл на этой машине (здесь нет менеджера служб для запуска MariaDB). Перейти на MariaDB позже, на машине с systemd: toutwaf-install --db-migrate
+zh|db_sum_nosystemd|数据库：SQLite，本机上的一个文件（此处没有可运行 MariaDB 的服务管理器）。以后可在带 systemd 的机器上迁移到 MariaDB：toutwaf-install --db-migrate
+ar|db_sum_nosystemd|قاعدة البيانات: SQLite، ملف واحد على هذا الجهاز (لا يوجد هنا مدير خدمات لتشغيل MariaDB). انتقل إلى MariaDB لاحقا على جهاز يعمل بـ systemd: toutwaf-install --db-migrate
+en|db_mig_start|Moving the console database from SQLite to MariaDB (verified copy, automatic way back to SQLite)
+fr|db_mig_start|Déplacement de la base de la console de SQLite vers MariaDB (copie vérifiée, retour automatique à SQLite)
+es|db_mig_start|Moviendo la base de datos de la consola de SQLite a MariaDB (copia verificada, vuelta automática a SQLite)
+de|db_mig_start|Die Konsolendatenbank wird von SQLite nach MariaDB verschoben (geprüfte Kopie, automatischer Rückweg zu SQLite)
+it|db_mig_start|Spostamento del database della console da SQLite a MariaDB (copia verificata, ritorno automatico a SQLite)
+pt|db_mig_start|A mover a base de dados da consola do SQLite para o MariaDB (cópia verificada, regresso automático ao SQLite)
+nl|db_mig_start|De consoledatabase wordt van SQLite naar MariaDB verplaatst (gecontroleerde kopie, automatische terugweg naar SQLite)
+ru|db_mig_start|База данных консоли переносится из SQLite в MariaDB (проверенная копия, автоматический возврат к SQLite)
+zh|db_mig_start|正在将控制台数据库从 SQLite 迁移到 MariaDB（已验证的副本，失败时自动回到 SQLite）
+ar|db_mig_start|نقل قاعدة بيانات لوحة التحكم من SQLite إلى MariaDB (نسخة موثَّقة، وعودة تلقائية إلى SQLite)
+en|db_mig_done|The console now runs on MariaDB. The previous SQLite file is kept as %s (nothing was deleted; remove it yourself once you are sure).
+fr|db_mig_done|La console tourne maintenant sur MariaDB. L'ancien fichier SQLite est conservé sous %s (rien n'a été supprimé ; supprimez-le vous-même quand vous serez sûr).
+es|db_mig_done|La consola ahora funciona con MariaDB. El archivo SQLite anterior se conserva como %s (no se borró nada; bórrelo usted mismo cuando esté seguro).
+de|db_mig_done|Die Konsole läuft jetzt auf MariaDB. Die frühere SQLite-Datei wird als %s aufbewahrt (nichts wurde gelöscht; löschen Sie sie selbst, wenn Sie sicher sind).
+it|db_mig_done|La console ora gira su MariaDB. Il vecchio file SQLite è conservato come %s (non è stato eliminato nulla; eliminalo tu quando sarai sicuro).
+pt|db_mig_done|A consola funciona agora com o MariaDB. O ficheiro SQLite anterior é mantido como %s (nada foi apagado; apague-o manualmente quando tiver a certeza).
+nl|db_mig_done|De console draait nu op MariaDB. Het vorige SQLite-bestand is bewaard als %s (er is niets verwijderd; verwijder het zelf als u zeker bent).
+ru|db_mig_done|Консоль теперь работает на MariaDB. Прежний файл SQLite сохранён как %s (ничего не удалено; удалите его сами, когда будете уверены).
+zh|db_mig_done|控制台现已运行在 MariaDB 上。原 SQLite 文件保留为 %s（未删除任何内容；确认无误后请自行删除）。
+ar|db_mig_done|تعمل لوحة التحكم الآن على MariaDB. احتُفظ بملف SQLite السابق باسم %s (لم يُحذف شيء؛ احذفه بنفسك عندما تتأكد).
+en|db_mig_failed|The move to MariaDB did not complete: the console still runs on SQLite and its file was not modified. Reason: %s. Run again later with: sudo toutwaf-install --db-migrate
+fr|db_mig_failed|Le passage à MariaDB n'a pas abouti : la console tourne toujours sur SQLite et son fichier n'a pas été modifié. Cause : %s. Relancez plus tard avec : sudo toutwaf-install --db-migrate
+es|db_mig_failed|El paso a MariaDB no se completó: la consola sigue funcionando con SQLite y su archivo no se modificó. Motivo: %s. Vuelva a intentarlo más tarde con: sudo toutwaf-install --db-migrate
+de|db_mig_failed|Der Wechsel zu MariaDB wurde nicht abgeschlossen: Die Konsole läuft weiter auf SQLite, ihre Datei wurde nicht verändert. Grund: %s. Später erneut versuchen mit: sudo toutwaf-install --db-migrate
+it|db_mig_failed|Il passaggio a MariaDB non è stato completato: la console gira ancora su SQLite e il suo file non è stato modificato. Motivo: %s. Riprova più tardi con: sudo toutwaf-install --db-migrate
+pt|db_mig_failed|A passagem para o MariaDB não foi concluída: a consola continua no SQLite e o seu ficheiro não foi modificado. Motivo: %s. Tente novamente mais tarde com: sudo toutwaf-install --db-migrate
+nl|db_mig_failed|De overstap naar MariaDB is niet voltooid: de console draait nog op SQLite en het bestand is niet gewijzigd. Reden: %s. Probeer het later opnieuw met: sudo toutwaf-install --db-migrate
+ru|db_mig_failed|Переход на MariaDB не завершён: консоль по-прежнему работает на SQLite, её файл не изменён. Причина: %s. Повторите позже командой: sudo toutwaf-install --db-migrate
+zh|db_mig_failed|迁移到 MariaDB 未完成：控制台仍运行在 SQLite 上，其文件未被修改。原因：%s。稍后可重试：sudo toutwaf-install --db-migrate
+ar|db_mig_failed|لم يكتمل الانتقال إلى MariaDB: ما زالت لوحة التحكم تعمل على SQLite ولم يُعدَّل ملفها. السبب: %s. أعد المحاولة لاحقا بالأمر: sudo toutwaf-install --db-migrate
+en|db_mig_keep_sqlite|The console database stays on SQLite, as requested (--db sqlite). Without that option, an update moves it to MariaDB.
+fr|db_mig_keep_sqlite|La base de la console reste sur SQLite, comme demandé (--db sqlite). Sans cette option, une mise à jour la passe sur MariaDB.
+es|db_mig_keep_sqlite|La base de datos de la consola sigue en SQLite, como se pidió (--db sqlite). Sin esa opción, una actualización la pasa a MariaDB.
+de|db_mig_keep_sqlite|Die Konsolendatenbank bleibt wie gewünscht auf SQLite (--db sqlite). Ohne diese Option verschiebt ein Update sie nach MariaDB.
+it|db_mig_keep_sqlite|Il database della console resta su SQLite, come richiesto (--db sqlite). Senza questa opzione, un aggiornamento lo sposta su MariaDB.
+pt|db_mig_keep_sqlite|A base de dados da consola permanece no SQLite, como pedido (--db sqlite). Sem essa opção, uma atualização passa-a para o MariaDB.
+nl|db_mig_keep_sqlite|De consoledatabase blijft op SQLite, zoals gevraagd (--db sqlite). Zonder die optie verplaatst een update haar naar MariaDB.
+ru|db_mig_keep_sqlite|База данных консоли остаётся на SQLite, как вы просили (--db sqlite). Без этой опции обновление перенесёт её в MariaDB.
+zh|db_mig_keep_sqlite|按您的要求（--db sqlite），控制台数据库保留在 SQLite。不带此选项时，更新会将其迁移到 MariaDB。
+ar|db_mig_keep_sqlite|تبقى قاعدة بيانات لوحة التحكم على SQLite كما طلبت (--db sqlite). بدون هذا الخيار ينقلها التحديث إلى MariaDB.
+en|db_mig_handled|The database of this console is still SQLite. An update started from the console does not move it by itself (it would hold the updater for the whole copy): do it now with  sudo toutwaf-install --db-migrate
+fr|db_mig_handled|La base de cette console est toujours SQLite. Une mise à jour lancée depuis la console ne la déplace pas d'elle-même (elle retiendrait le programme de mise à jour pendant toute la copie) : faites-le maintenant avec  sudo toutwaf-install --db-migrate
+es|db_mig_handled|La base de datos de esta consola sigue siendo SQLite. Una actualización iniciada desde la consola no la mueve por sí sola (retendría el programa de actualización durante toda la copia): hágalo ahora con  sudo toutwaf-install --db-migrate
+de|db_mig_handled|Die Datenbank dieser Konsole ist noch SQLite. Ein aus der Konsole gestartetes Update verschiebt sie nicht von selbst (es würde das Update-Programm während der gesamten Kopie festhalten): Tun Sie es jetzt mit  sudo toutwaf-install --db-migrate
+it|db_mig_handled|Il database di questa console è ancora SQLite. Un aggiornamento avviato dalla console non lo sposta da solo (tratterrebbe il programma di aggiornamento per tutta la copia): fallo ora con  sudo toutwaf-install --db-migrate
+pt|db_mig_handled|A base de dados desta consola ainda é SQLite. Uma atualização iniciada a partir da consola não a move por si só (reteria o programa de atualização durante toda a cópia): faça-o agora com  sudo toutwaf-install --db-migrate
+nl|db_mig_handled|De database van deze console is nog SQLite. Een update die vanuit de console is gestart verplaatst haar niet vanzelf (het updateprogramma zou de hele kopie lang vastzitten): doe het nu met  sudo toutwaf-install --db-migrate
+ru|db_mig_handled|База данных этой консоли всё ещё SQLite. Обновление, запущенное из консоли, не переносит её само (оно задержало бы программу обновления на всё время копирования): сделайте это сейчас командой  sudo toutwaf-install --db-migrate
+zh|db_mig_handled|此控制台的数据库仍是 SQLite。从控制台发起的更新不会自动迁移它（否则会在整个复制期间占用更新程序）：请现在执行  sudo toutwaf-install --db-migrate
+ar|db_mig_handled|ما زالت قاعدة بيانات هذه اللوحة SQLite. التحديث المُطلَق من اللوحة لا ينقلها من تلقاء نفسه (إذ سيحتجز برنامج التحديث طوال النسخ): افعل ذلك الآن بالأمر  sudo toutwaf-install --db-migrate
+en|db_mig_nosystemd|The console database is still SQLite and cannot be moved here: it needs a machine with systemd to run MariaDB (and to stop and start the console).
+fr|db_mig_nosystemd|La base de la console est toujours SQLite et ne peut pas être déplacée ici : il faut une machine avec systemd pour faire tourner MariaDB (et arrêter puis démarrer la console).
+es|db_mig_nosystemd|La base de datos de la consola sigue siendo SQLite y no se puede mover aquí: se necesita una máquina con systemd para ejecutar MariaDB (y detener e iniciar la consola).
+de|db_mig_nosystemd|Die Konsolendatenbank ist noch SQLite und kann hier nicht verschoben werden: Es braucht einen Rechner mit systemd, um MariaDB zu betreiben (und die Konsole zu stoppen und zu starten).
+it|db_mig_nosystemd|Il database della console è ancora SQLite e non può essere spostato qui: serve una macchina con systemd per eseguire MariaDB (e per fermare e avviare la console).
+pt|db_mig_nosystemd|A base de dados da consola ainda é SQLite e não pode ser movida aqui: é necessária uma máquina com systemd para executar o MariaDB (e parar e iniciar a consola).
+nl|db_mig_nosystemd|De consoledatabase is nog SQLite en kan hier niet worden verplaatst: er is een machine met systemd nodig om MariaDB te draaien (en de console te stoppen en te starten).
+ru|db_mig_nosystemd|База данных консоли всё ещё SQLite и не может быть перенесена здесь: для запуска MariaDB (и остановки и запуска консоли) нужна машина с systemd.
+zh|db_mig_nosystemd|控制台数据库仍是 SQLite，且无法在此迁移：运行 MariaDB（以及停止和启动控制台）需要带 systemd 的机器。
+ar|db_mig_nosystemd|ما زالت قاعدة بيانات لوحة التحكم SQLite ولا يمكن نقلها هنا: يلزم جهاز يعمل بـ systemd لتشغيل MariaDB (ولإيقاف اللوحة وتشغيلها).
+en|db_mig_blocked|The console database stays on SQLite for now (not moved: %s). cloud_mode / is_standby: this console must not move; in_progress: another move is running; disk_space: free space is missing; env_forced: a TOUTWAF_DB_* variable sets the database. Details: toutwafctl db upgrade status --engine mariadb
+fr|db_mig_blocked|La base de la console reste sur SQLite pour l'instant (non déplacée : %s). cloud_mode / is_standby : cette console ne doit pas être déplacée ; in_progress : un autre déplacement est en cours ; disk_space : il manque de la place ; env_forced : une variable TOUTWAF_DB_* impose la base. Détails : toutwafctl db upgrade status --engine mariadb
+es|db_mig_blocked|La base de datos de la consola sigue en SQLite por ahora (no se movió: %s). cloud_mode / is_standby: esta consola no debe moverse; in_progress: hay otro traslado en curso; disk_space: falta espacio libre; env_forced: una variable TOUTWAF_DB_* fija la base. Detalles: toutwafctl db upgrade status --engine mariadb
+de|db_mig_blocked|Die Konsolendatenbank bleibt vorerst auf SQLite (nicht verschoben: %s). cloud_mode / is_standby: Diese Konsole darf nicht verschoben werden; in_progress: Ein anderer Wechsel läuft; disk_space: Es fehlt freier Platz; env_forced: Eine Variable TOUTWAF_DB_* legt die Datenbank fest. Details: toutwafctl db upgrade status --engine mariadb
+it|db_mig_blocked|Il database della console resta per ora su SQLite (non spostato: %s). cloud_mode / is_standby: questa console non deve essere spostata; in_progress: un altro spostamento è in corso; disk_space: manca spazio libero; env_forced: una variabile TOUTWAF_DB_* impone il database. Dettagli: toutwafctl db upgrade status --engine mariadb
+pt|db_mig_blocked|A base de dados da consola permanece por agora no SQLite (não movida: %s). cloud_mode / is_standby: esta consola não deve ser movida; in_progress: outra mudança está em curso; disk_space: falta espaço livre; env_forced: uma variável TOUTWAF_DB_* define a base. Detalhes: toutwafctl db upgrade status --engine mariadb
+nl|db_mig_blocked|De consoledatabase blijft voorlopig op SQLite (niet verplaatst: %s). cloud_mode / is_standby: deze console mag niet worden verplaatst; in_progress: er loopt al een andere verplaatsing; disk_space: er is te weinig vrije ruimte; env_forced: een variabele TOUTWAF_DB_* bepaalt de database. Details: toutwafctl db upgrade status --engine mariadb
+ru|db_mig_blocked|База данных консоли пока остаётся на SQLite (не перенесена: %s). cloud_mode / is_standby: эту консоль переносить нельзя; in_progress: уже идёт другой перенос; disk_space: не хватает свободного места; env_forced: базу задаёт переменная TOUTWAF_DB_*. Подробности: toutwafctl db upgrade status --engine mariadb
+zh|db_mig_blocked|控制台数据库暂时保留在 SQLite（未迁移：%s）。cloud_mode / is_standby：此控制台不得迁移；in_progress：另一次迁移正在进行；disk_space：可用空间不足；env_forced：由环境变量 TOUTWAF_DB_* 指定了数据库。详情：toutwafctl db upgrade status --engine mariadb
+ar|db_mig_blocked|تبقى قاعدة بيانات لوحة التحكم على SQLite حاليا (لم تُنقل: %s). cloud_mode / is_standby: لا يجوز نقل هذه اللوحة؛ in_progress: عملية نقل أخرى جارية؛ disk_space: المساحة الحرة غير كافية؛ env_forced: متغير TOUTWAF_DB_* يحدد قاعدة البيانات. التفاصيل: toutwafctl db upgrade status --engine mariadb
+en|db_mig_disk|Not enough free disk space on %s to move the database to MariaDB: %s MB free, about %s MB needed. Nothing was changed; free that space (or move the data directory)
+fr|db_mig_disk|Pas assez de place disque sur %s pour passer la base à MariaDB : %s Mo libres, environ %s Mo nécessaires. Rien n'a été modifié ; libérez cette place (ou déplacez le répertoire de données)
+es|db_mig_disk|No hay suficiente espacio en disco en %s para pasar la base de datos a MariaDB: %s MB libres, se necesitan unos %s MB. No se cambió nada; libere ese espacio (o mueva el directorio de datos)
+de|db_mig_disk|Nicht genug freier Speicherplatz auf %s, um die Datenbank nach MariaDB zu verschieben: %s MB frei, etwa %s MB nötig. Es wurde nichts geändert; schaffen Sie Platz (oder verschieben Sie das Datenverzeichnis)
+it|db_mig_disk|Spazio su disco insufficiente su %s per spostare il database su MariaDB: %s MB liberi, ne servono circa %s MB. Non è stato modificato nulla; libera quello spazio (o sposta la directory dei dati)
+pt|db_mig_disk|Não há espaço livre suficiente em %s para passar a base de dados para o MariaDB: %s MB livres, são necessários cerca de %s MB. Nada foi alterado; liberte esse espaço (ou mova o diretório de dados)
+nl|db_mig_disk|Te weinig vrije schijfruimte op %s om de database naar MariaDB te verplaatsen: %s MB vrij, ongeveer %s MB nodig. Er is niets gewijzigd; maak die ruimte vrij (of verplaats de gegevensmap)
+ru|db_mig_disk|Недостаточно свободного места на %s для переноса базы в MariaDB: свободно %s МБ, нужно около %s МБ. Ничего не изменено; освободите место (или перенесите каталог данных)
+zh|db_mig_disk|%s 上的可用磁盘空间不足，无法将数据库迁移到 MariaDB：剩余 %s MB，约需 %s MB。未做任何更改；请释放空间（或移动数据目录）
+ar|db_mig_disk|لا توجد مساحة قرص حرة كافية على %s لنقل قاعدة البيانات إلى MariaDB: المتاح %s ميغابايت والمطلوب نحو %s ميغابايت. لم يتغير شيء؛ حرّر هذه المساحة (أو انقل دليل البيانات)
+en|db_mig_already|The console database is already %s: nothing to move.
+fr|db_mig_already|La base de la console est déjà %s : rien à déplacer.
+es|db_mig_already|La base de datos de la consola ya es %s: no hay nada que mover.
+de|db_mig_already|Die Konsolendatenbank ist bereits %s: nichts zu verschieben.
+it|db_mig_already|Il database della console è già %s: niente da spostare.
+pt|db_mig_already|A base de dados da consola já é %s: nada a mover.
+nl|db_mig_already|De consoledatabase is al %s: niets te verplaatsen.
+ru|db_mig_already|База данных консоли уже %s: переносить нечего.
+zh|db_mig_already|控制台数据库已经是 %s：无需迁移。
+ar|db_mig_already|قاعدة بيانات لوحة التحكم هي %s بالفعل: لا شيء لنقله.
 en|s_extras|Extras: Windows agent and antivirus programs
 fr|s_extras|Extras : agent Windows et programmes de l'antivirus
 es|s_extras|Extras: agente de Windows y programas del antivirus
@@ -4005,6 +4275,7 @@ pkg|rhel|awk|gawk
 pkg|rhel|openssl|openssl
 pkg|rhel|ca|ca-certificates
 pkg|rhel|libcap|libcap
+pkg|rhel|util-linux|util-linux
 pkg|rhel|selinux|policycoreutils-python-utils
 pkg|rhel|logrotate|logrotate
 family|amazon|Amazon Linux|dnf|firewalld|selinux
@@ -4016,6 +4287,7 @@ pkg|amazon|awk|gawk
 pkg|amazon|openssl|openssl
 pkg|amazon|ca|ca-certificates
 pkg|amazon|libcap|libcap
+pkg|amazon|util-linux|util-linux
 pkg|amazon|selinux|policycoreutils-python-utils
 pkg|amazon|logrotate|logrotate
 family|debian|Debian family|apt|ufw|apparmor
@@ -4029,6 +4301,7 @@ pkg|debian|awk|mawk
 pkg|debian|openssl|openssl
 pkg|debian|ca|ca-certificates
 pkg|debian|libcap|libcap2-bin
+pkg|debian|util-linux|util-linux
 pkg|debian|selinux|policycoreutils-python-utils
 pkg|debian|logrotate|logrotate
 family|suse|SUSE family|zypper|firewalld|apparmor
@@ -4042,6 +4315,7 @@ pkg|suse|awk|gawk
 pkg|suse|openssl|openssl
 pkg|suse|ca|ca-certificates-mozilla
 pkg|suse|libcap|libcap-progs
+pkg|suse|util-linux|util-linux
 pkg|suse|selinux|policycoreutils-python-utils
 pkg|suse|logrotate|logrotate
 family|arch|Arch family|pacman|none|none
@@ -4054,6 +4328,7 @@ pkg|arch|awk|gawk
 pkg|arch|openssl|openssl
 pkg|arch|ca|ca-certificates
 pkg|arch|libcap|libcap
+pkg|arch|util-linux|util-linux
 pkg|arch|selinux|-
 pkg|arch|logrotate|logrotate
 distro|almalinux|rhel|AlmaLinux|8|major|-
@@ -4080,6 +4355,7 @@ ver|ol|9|tested|-|-|-
 ver|ol|8|tested|-|-|-
 ver|ol|7|unsupported|eol|-|-
 distro|fedora|rhel|Fedora|41|major|-
+ver|fedora|45|tested|-|-|-
 ver|fedora|44|tested|-|-|-
 ver|fedora|43|tested|-|-|-
 ver|fedora|42|tested|-|-|-
@@ -4115,6 +4391,7 @@ ver|raspbian|*|unsupported|arm32|-|-
 distro|devuan|debian|Devuan|-|major|-
 ver|devuan|*|unsupported|init|-|-
 distro|opensuse-leap|suse|openSUSE Leap|15.6|minor|-
+ver|opensuse-leap|16.1|tested|-|-|-
 ver|opensuse-leap|16.0|tested|-|-|-
 ver|opensuse-leap|15.6|tested|-|-|-
 distro|opensuse-tumbleweed|suse|openSUSE Tumbleweed|-|major|rolling
@@ -5356,6 +5633,7 @@ af_diag_firewall() {
   local be p miss=""
   [ "${OPEN_FW:-1}" != 0 ] || return 1
   [ -z "$AF_CTX" ] || af_ctx_has 'timed out|Connection refused|No route to host|unreachable|TW-9028|9444|firewall|curl: \((7|28)\)' || return 1
+  [ "${DB_FAILED:-0}" != 1 ] || return 1
   be="$(af_fw_backend)" || return 1
   while IFS= read -r p; do [ -n "$p" ] && { af_fw_open_q "$be" "$p" || miss+="$p "; }; done < <(af_fw_needed)
   AF_FW_9444=0
@@ -5666,7 +5944,8 @@ ask_yn() {
 
 VIA_REPO="${TOUTWAF_VIA_REPO:-0}"
 REPO_LINUX="${TOUTWAF_REPO_LINUX_URL:-https://repo.qu3ntin.com/include/toutwaf/linux/-/raw}"
-REPO_KEY_FPR="7A816F4DD2C6953E25517531DCB7102BD9AE62F1"
+REPO_KEY_FPR="33ABA2CF19229689F83824469A62CDED6CE7C934 7A816F4DD2C6953E25517531DCB7102BD9AE62F1"
+repo_key_fpr_ok() { local IFS=" " f w; f="$(printf '%s' "$1" | tr 'a-f' 'A-F')"; [ -n "$f" ] || return 1; for w in $REPO_KEY_FPR; do [ "$f" = "$(printf '%s' "$w" | tr 'a-f' 'A-F')" ] && return 0; done; return 1; }
 VIA_REPO_EL="9 10"
 VIA_PAYLOAD="${TOUTWAF_VIA_PAYLOAD:-/usr/share/toutwaf/release}"
 via_repo_fail() { local IFS=' '; warn "--via-repo: $*; using the direct download instead (GitLab, then GitHub)"; return 1; }
@@ -5697,7 +5976,7 @@ via_repo_try() {
   local to=(); have timeout && to=(timeout 900)
   [ "$STAGING" = 0 ] || return 1
   if [ "$DRY_RUN" = 1 ]; then say "  $BUL (dry-run) --via-repo: would add the ToutWAF package repository ($REPO_LINUX), download the package 'toutwaf', verify its release signature, then install it and install from it; any failure falls back to the direct download"; return 1; fi
-  [[ "$REPO_KEY_FPR" =~ ^[0-9A-Fa-f]{40}$ ]] || { via_repo_fail "this installer carries no pinned fingerprint of the repository key yet, so the repository is not trusted"; return 1; }
+  [[ "$REPO_KEY_FPR" =~ ^[0-9A-Fa-f]{40}( [0-9A-Fa-f]{40})*$ ]] || { via_repo_fail "this installer carries no pinned fingerprint of the repository key yet, so the repository is not trusted"; return 1; }
   have curl || { via_repo_fail "curl is missing"; return 1; }
   have gpg || { via_repo_fail "gpg is needed to check the repository key fingerprint"; return 1; }
   case "$ARCH" in amd64) rarch=x86_64;; arm64) rarch=aarch64;; *) via_repo_fail "architecture '$ARCH' has no package"; return 1;; esac
@@ -5714,7 +5993,7 @@ via_repo_try() {
   curl_s -fsSL --connect-timeout 8 --max-time 25 -o "$TMP/via-probe" "$probe" 2>>"$LOG" || { via_repo_fail "the ToutWAF repository is not reachable ($probe)"; return 1; }
   curl_s -fsSL --connect-timeout 8 --max-time 25 -o "$key" "$keyurl" 2>>"$LOG" || { via_repo_fail "cannot download the repository key ($keyurl)"; return 1; }
   fpr="$(gpg --batch --show-keys --with-colons "$key" 2>/dev/null | awk -F: '/^fpr:/ {print $10; exit}')"
-  [ "$(printf '%s' "$fpr" | tr 'a-f' 'A-F')" = "$(printf '%s' "$REPO_KEY_FPR" | tr -d ' ' | tr 'a-f' 'A-F')" ] || { via_repo_fail "the repository key fingerprint (${fpr:-unreadable}) is not the expected one"; return 1; }
+  repo_key_fpr_ok "$fpr" || { via_repo_fail "the repository key fingerprint (${fpr:-unreadable}) is not one of the accepted ones ($REPO_KEY_FPR)"; return 1; }
   run install -d -m 0755 "$(p "$(dirname "$keydst")")" "$(p "$(dirname "$cfg")")" || { via_repo_fail "cannot create $(dirname "$cfg")"; return 1; }
   run install -m 0644 "$key" "$(p "$keydst")" || { via_repo_fail "cannot write $keydst"; return 1; }
   if [ "$pm" = apt ]; then
@@ -5748,6 +6027,7 @@ via_repo_try() {
   return 0
 }
 
+repo_key_fpr_ok() { local IFS=" " f w; f="$(printf '%s' "$1" | tr 'a-f' 'A-F')"; [ -n "$f" ] || return 1; for w in $REPO_KEY_FPR; do [ "$f" = "$(printf '%s' "$w" | tr 'a-f' 'A-F')" ] && return 0; done; return 1; }
 NO_MIRROR=0; case "${TOUTWAF_NO_MIRROR:-}" in 1|yes|true|on) NO_MIRROR=1;; esac
 MIRROR_DONE=0; MIRROR_DNF_OPTS=(); MIRROR_SOURCE="not used"
 mirror_skip() { local IFS=' '; MIRROR_DONE=1; MIRROR_SOURCE="not used ($*)"; info "package mirror: $*; the distribution's own repositories are used"; return 1; }
@@ -5758,7 +6038,7 @@ mirror_setup() {
   [ "$NO_MIRROR" = 0 ] || { MIRROR_SOURCE="disabled (--no-mirror)"; log "package mirror: disabled (--no-mirror)"; return 1; }
   local pm="" maj="" suite="" base probe keyurl key="$TMP/toutwaf-mirror.key" fpr keydst cfg rarch
   if [ "$DRY_RUN" = 1 ]; then say "  $BUL (dry-run) package mirror: would add ${REPO_LINUX%/}/main/vendor first, the distribution's repositories stay as fallback (--no-mirror to skip)"; return 1; fi
-  [[ "$REPO_KEY_FPR" =~ ^[0-9A-Fa-f]{40}$ ]] || { mirror_skip "this installer carries no pinned repository key fingerprint"; return 1; }
+  [[ "$REPO_KEY_FPR" =~ ^[0-9A-Fa-f]{40}( [0-9A-Fa-f]{40})*$ ]] || { mirror_skip "this installer carries no pinned repository key fingerprint"; return 1; }
   have curl && have gpg || { mirror_skip "curl and gpg are needed to check the mirror key"; return 1; }
   case "$ARCH" in amd64) rarch=x86_64;; arm64) rarch=aarch64;; *) mirror_skip "no packages for architecture $ARCH"; return 1;; esac
   if have apt-get && [ "$(pf_fam "${FAMILY:-${FAMILY_GUESS:-}}" 3)" = apt ]; then
@@ -5775,7 +6055,7 @@ mirror_setup() {
   curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$TMP/mirror-probe" "$probe" 2>>"$LOG" || { mirror_skip "the ToutWAF mirror is not reachable ($probe)"; return 1; }
   curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$key" "$keyurl" 2>>"$LOG" || { mirror_skip "cannot download the mirror key ($keyurl)"; return 1; }
   fpr="$(gpg --batch --show-keys --with-colons "$key" 2>/dev/null | awk -F: '/^fpr:/ {print $10; exit}')"
-  [ "$(printf '%s' "$fpr" | tr 'a-f' 'A-F')" = "$(printf '%s' "$REPO_KEY_FPR" | tr -d ' ' | tr 'a-f' 'A-F')" ] || { mirror_skip "the mirror key fingerprint (${fpr:-unreadable}) is not the expected one"; return 1; }
+  repo_key_fpr_ok "$fpr" || { mirror_skip "the mirror key fingerprint (${fpr:-unreadable}) is not one of the accepted ones ($REPO_KEY_FPR)"; return 1; }
   run install -d -m 0755 "$(p "$(dirname "$keydst")")" "$(p "$(dirname "$cfg")")" || { mirror_skip "cannot create $(dirname "$cfg")"; return 1; }
   run install -m 0644 "$key" "$(p "$keydst")" || { mirror_skip "cannot write $keydst"; return 1; }
   if [ "$pm" = apt ]; then
@@ -6012,20 +6292,27 @@ Options:
                              Also TOUTWAF_WITH_BACKUP_CLIENT=1. A failure is a warning: the installation goes on.
   --backup-client-pubkey K   the release public key of ToutWAF Backup     --backup-client-version V   a version instead of the latest of the channel
   --backup-client-base-url U where channel.json and releases/ of ToutWAF Backup are served (https://, or file:// for a mirror; default: the public repository)
-  --db postgres|sqlite       the database of the control plane (default: asked in the interactive mode, SQLite otherwise = unchanged behaviour).
-                             PostgreSQL is recommended for a server install and is required for several control planes; it is prepared
-                             COMPLETELY by the installer, no SQL to type. SQLite: one file, small installation on one server.
-  --db-install-local         install PostgreSQL on this machine if missing (package of the distribution), initialise it, listen on the loopback
-                             only, create the database and a dedicated user with a random password, schedule a daily verified pg_dump
+  --db mariadb|postgres|sqlite   the database of the control plane. DEFAULT: MariaDB (10.11 or later), installed and prepared COMPLETELY by the installer
+                             (package of the distribution, loopback only, database and user created, random password in a file of mode 0600: no SQL to
+                             type). PostgreSQL: several control planes. SQLite (explicit only): one file, small installation on one server; with --update
+                             it also keeps an existing SQLite console as it is (without it, --update moves a console on SQLite to MariaDB, see --db-migrate).
+                             Also TOUTWAF_DB. Without systemd (a container) or with --destdir the default stays SQLite, since no server can be run there.
+  --db-install-local         install the server of --db on this machine if missing (package of the distribution), initialise it, listen on the loopback
+                             only, create the database and a dedicated user with a random password, schedule a daily verified dump
   --db-host H --db-port N --db-name NAME --db-user USER --db-password-file FILE
-                             use an existing PostgreSQL server (the user must exist, or give --db-admin-dsn-file)
+                             use an existing MariaDB or PostgreSQL server (the user must exist, or give --db-admin-dsn-file; port 3306 = MariaDB)
+  --db-migrate               move the database of an EXISTING console from SQLite to MariaDB, then stop: the one documented command (also run by --update
+                             on a console that is still on SQLite, unless --db sqlite). Idempotent. First the verified copy of the SQLite file and the encrypted
+                             archive of the console, then the write-ahead log is merged, the service stops for the copy, every table is verified (counts and
+                             checksums), the configuration is switched, the service restarts and /readyz is checked; any failure puts SQLite back by itself,
+                             its file untouched. The SQLite file is renamed and KEPT, never deleted. Needs systemd and the free disk space it says.
   --db-dsn-file FILE         the connection URL of the application user, in a file (copied to $CONF_DIR/db.dsn, mode 0600). --db-dsn URL does
                              the same but the password is then visible in the process list: avoid it. TOUTWAF_DB_DSN / TOUTWAF_DB_DSN_FILE too.
   --db-admin-dsn-file FILE   a privileged connection URL, used ONCE to create the user and the database, kept in memory only, never stored
                              (TOUTWAF_DB_ADMIN_DSN does the same). Without it the user and the database must already exist; if the account
                              lacks a right, the exact GRANT statements to ask the administrator for are printed.
   --db-tls-mode MODE --db-ca FILE   disable|prefer|require|verify-ca|verify-full and the CA file of the server (TLS to the database)
-  --no-db-backup             do not schedule the daily pg_dump of a PostgreSQL database
+  --no-db-backup             do not schedule the daily verified dump (mariadb-dump / pg_dump) of a MariaDB or PostgreSQL database
   --no-selinux               leave SELinux alone (file contexts, port labels; also TOUTWAF_NO_SELINUX=1); the SELinux mode is never changed
   --no-sysctl --no-start --no-enable
   --check-compat             print whether this system is compatible (and the list of compatible distributions), change nothing;
@@ -6065,27 +6352,34 @@ EOF
 }
 
 db_valid_ident() { [[ "${1:-}" =~ ^[a-z_][a-z0-9_]{0,62}$ ]]; }
-db_valid_mode() { case "${1:-}" in ""|disable|allow|prefer|require|verify-ca|verify-full) return 0;; esac; return 1; }
+db_valid_mode() { case "${1:-}" in ""|disable|allow|prefer|preferred|require|verify-ca|verify-full) return 0;; esac; return 1; }
 
 db_check_options() {
   case "$DB_ENGINE" in
-    ""|sqlite|postgres) ;;
+    ""|sqlite|postgres|mariadb) ;;
     postgresql|pg) DB_ENGINE=postgres;;
-    mysql|mariadb) die "the database engine \"$DB_ENGINE\" is not supported by the installer (it installs PostgreSQL or SQLite; the control plane itself runs on MariaDB): install PostgreSQL or keep SQLite here, then move the control plane to a MariaDB server you run with toutwaf-cp db provision / db migrate (docs/install/base-de-donnees.md, part 6b)";;
-    *) die "--db must be postgres or sqlite";;
+    mysql) DB_ENGINE=mariadb;;
+    *) die "--db must be mariadb, postgres or sqlite";;
   esac
   db_valid_ident "$DB_NAME" || die "--db-name: lower case letters, digits and underscores only"
   db_valid_ident "$DB_USER" || die "--db-user: lower case letters, digits and underscores only"
-  db_valid_mode "$DB_TLS_MODE" || die "--db-tls-mode must be disable, allow, prefer, require, verify-ca or verify-full"
+  db_valid_mode "$DB_TLS_MODE" || die "--db-tls-mode must be disable, allow, prefer, preferred, require, verify-ca or verify-full"
   if [ -n "$DB_PORT" ] && ! { [[ "$DB_PORT" =~ ^[0-9]+$ ]] && [ "$DB_PORT" -ge 1 ] && [ "$DB_PORT" -le 65535 ]; }; then die "--db-port: invalid port"; fi
   [ -z "$DB_PASSWORD_FILE" ] || [ -r "$DB_PASSWORD_FILE" ] || die "--db-password-file: cannot read $DB_PASSWORD_FILE"
   [ -z "$DB_CA" ] || [ -r "$DB_CA" ] || die "--db-ca: cannot read $DB_CA"
   [ -z "$DB_ADMIN_DSN_FILE" ] || [ -r "$DB_ADMIN_DSN_FILE" ] || die "--db-admin-dsn-file: cannot read $DB_ADMIN_DSN_FILE"
   if [ -z "$DB_ENGINE" ]; then
-    if [ "$DB_LOCAL" = 1 ] || [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; then DB_ENGINE=postgres; fi
+    if [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; then DB_ENGINE="$(db_guess_engine)"
+    elif [ "$DB_LOCAL" = 1 ]; then if [ "$ACTION" = dbprepare ]; then DB_ENGINE=postgres; else DB_ENGINE=mariadb; fi; fi
   fi
-  if [ "$DB_ENGINE" = sqlite ] && { [ "$DB_LOCAL" = 1 ] || [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; }; then die "--db sqlite cannot be combined with the options of a PostgreSQL server"; fi
+  if [ "$DB_ENGINE" = sqlite ] && { [ "$DB_LOCAL" = 1 ] || [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; }; then die "--db sqlite cannot be combined with the options of a database server"; fi
   return 0
+}
+db_guess_engine() {
+  local d="$DB_DSN"
+  if [ -z "$d" ] && [ -n "$DB_DSN_FILE" ] && [ -r "$DB_DSN_FILE" ]; then d="$(head -n1 "$DB_DSN_FILE" 2>/dev/null || true)"; fi
+  case "$d" in mariadb://*|mysql://*|*"@tcp("*|*"@unix("*) printf mariadb; return 0;; postgres://*|postgresql://*) printf postgres; return 0;; esac
+  if [ "$DB_PORT" = 3306 ]; then printf mariadb; else printf postgres; fi
 }
 
 ph_local_addrs() {
@@ -6203,6 +6497,7 @@ while [ $# -gt 0 ]; do
     --install) ACTION=install; shift;;
     --update) ACTION=update; shift;;
     --db-prepare) ACTION=dbprepare; shift;;
+    --db-migrate) ACTION=dbmigrate; shift;;
     --uninstall) ACTION=uninstall; shift;;
     --status) ACTION=status; shift;;
     --links|--show-links) ACTION=links; shift;;
@@ -7063,10 +7358,11 @@ cmd_uninstall() {
     if [ "$PURGE" = 1 ]; then /usr/local/sbin/toutwaf-agent uninstall --purge >>"$LOG" 2>&1 || true; else /usr/local/sbin/toutwaf-agent uninstall >>"$LOG" 2>&1 || true; fi
     rm -f "$CONF_DIR/agent-by-installer"
   fi
-  for s in toutwaf-upgrade.path toutwaf-upgrade.service toutwaf-upgrade-guard.service toutwaf-firewall.path toutwaf-firewall.service toutwaf-blocklist.path toutwaf-blocklist.service toutwaf-vpn.path toutwaf-vpn.service toutwaf-fw.path toutwaf-fw.service toutwaf-fw-boot.service toutwaf-netif-boot.service toutwaf-jobs.path toutwaf-jobs.service toutwaf-time.path toutwaf-time.service toutwaf-sysupdate.path toutwaf-sysupdate.service toutwaf-relay.path toutwaf-relay.service toutwaf-patch.timer toutwaf-patch.service toutwaf-cloudlink.service toutwaf-dp.service toutwaf-cp.service; do
+  for s in toutwaf-upgrade.path toutwaf-upgrade.service toutwaf-upgrade-guard.service toutwaf-firewall.path toutwaf-firewall.service toutwaf-blocklist.path toutwaf-blocklist.service toutwaf-vpn.path toutwaf-vpn.service toutwaf-fw.path toutwaf-fw.service toutwaf-fw-boot.service toutwaf-netif-boot.service toutwaf-jobs.path toutwaf-jobs.service toutwaf-time.path toutwaf-time.service toutwaf-sysupdate.path toutwaf-sysupdate.service toutwaf-relay.path toutwaf-relay.service toutwaf-patch.timer toutwaf-patch.service toutwaf-cloudlink.service toutwaf-db-backup.timer toutwaf-db-backup.service toutwaf-dp.service toutwaf-cp.service; do
     if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl disable --now "$s" >>"$LOG" 2>&1 || true; fi
     run rm -f "$(p /etc/systemd/system/$s)"
   done
+  run rm -rf "$(p /etc/systemd/system/toutwaf-cp.service.d)"
   if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl stop toutwaf-upgrade-rollback.timer toutwaf-upgrade-rollback.service >>"$LOG" 2>&1 || true; fi
   if [ "$HAS_SYSTEMD" = 1 ]; then run systemctl daemon-reload; fi
   for b in toutwaf-dp toutwaf-cp toutwafctl toutwaf-upgrade toutwaf-firewall toutwaf-blocklist toutwaf-vpn toutwaf-fw toutwaf-jobs toutwaf-time toutwaf-sysupdate toutwaf-relay toutwaf-patch toutwaf-cloudlink toutwaf-install; do run rm -f "$(p "$BIN_DIR/$b")" "$(p "$BIN_DIR/$b.prev")"; done
@@ -7085,11 +7381,14 @@ cmd_uninstall() {
   fi
   selinux_remove
   if [ "$PURGE" = 1 ]; then
+    local dbe dbn dbu; dbe="$(db_existing_engine)"
+    if [ "$dbe" = mariadb ] || [ "$dbe" = postgres ]; then IFS=' ' read -r dbn dbu <<<"$(db_dsn_names)"; fi
     run rm -rf "$(p "$CONF_DIR")" "$(p "$DATA_DIR")" "$(p "$LOG_DIR")" "$(p "${DATA_DIR}-upgrade")"
     if [ "$LAYOUT" = home ]; then rmdir "$(p "$BIN_DIR")" "$(p "$HOME_DIR")" 2>/dev/null || true; fi
     run rm -f "$LAYOUT_FILE"
     if [ "$STAGING" = 0 ] && have userdel; then run userdel "$SVC_USER" >/dev/null 2>&1 || true; fi
     say "  $(paint "$GRN" "$OKM") $(t un_purged)"
+    if [ -n "${dbn:-}" ]; then say "  $(paint "$YLW" "$WRM") $(t un_db_left "$dbn" "$dbu" "$(db_drop_cmd "$dbe" "$dbn" "$dbu")")"; fi
   else
     say "  $(paint "$GRN" "$OKM") $(t un_kept "$CONF_DIR" "$DATA_DIR")"
   fi
@@ -7164,6 +7463,7 @@ install_pkgs() {
   have curl || need curl; have tar || need tar; have gzip || need gzip; have sha256sum || need coreutils; have awk || need awk
   if [ -z "$TARBALL" ]; then have openssl || need openssl; fi
   have setcap || need libcap
+  have runuser || need util-linux
   [ -d /etc/ssl/certs ] || [ -d /etc/pki/tls/certs ] || need ca
   if [ "$NO_SELINUX" = 0 ] && have getenforce && [ "$(getenforce 2>/dev/null)" != "Disabled" ] && ! have semanage; then need selinux; fi
   if ! have logrotate; then n="$(pf_pkg "$fam" logrotate)"; if [ -n "$n" ] && [ "$n" != "-" ]; then optional+=("$n"); fi; fi
@@ -7308,7 +7608,7 @@ KT_DOMAIN='toutwaf-keys-v1'
 KT_NL='
 '
 KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
-kt_say() { local IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_say() ( IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; )
 kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
 kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
 kt_sha256() {
@@ -7481,7 +7781,7 @@ kt_current() {
   printf '%s' "${_kt_l%% *}" | kt_b64d >"$1/keys.json" 2>/dev/null && printf '%s\n' "${_kt_l##* }" >"$1/keys.json.sig"
 }
 KT_BUILTIN="$RELEASE_PUBKEY_DEFAULT"; KT_RECOVERY="$RELEASE_RECOVERY_PUBKEY"; KT_MODE=""; KT_PY=""
-kt_log() { local IFS=' '; info "$*"; }
+kt_log() ( IFS=' '; info "$*"; )
 kt_get() { local u="$1"; case "$u" in http://*|https://*) u="$u?k=$(date +%s)";; esac; curl_s -fsSL --retry 2 --connect-timeout 15 --max-time 30 -o "$2" "$u" >/dev/null 2>>"$LOG"; }
 kt_vrf() {
   local pem="$TMP/kt-key.pem" bin="$TMP/kt-sig.bin"
@@ -8298,7 +8598,7 @@ KT_DOMAIN='toutwaf-keys-v1'
 KT_NL='
 '
 KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
-kt_say() { local IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_say() ( IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; )
 kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
 kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
 kt_sha256() {
@@ -8704,7 +9004,7 @@ case "${1:-request}" in
     S_PHASE="Running the installer"; write_status
     out="$(mktemp)"
     to=(); command -v timeout >/dev/null 2>&1 && to=(timeout 1200)
-    TOUTWAF_PROGRESS_FILE="$pinst" "${to[@]+"${to[@]}"}" bash "$inst" "${args[@]}" >"$out" 2>&1 </dev/null; rc=$?
+    TOUTWAF_UPDATE_NO_DB_MOVE=1 TOUTWAF_PROGRESS_FILE="$pinst" "${to[@]+"${to[@]}"}" bash "$inst" "${args[@]}" >"$out" 2>&1 </dev/null; rc=$?
     sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g' "$out" | grep -v '^[[:space:]]*$' | tail -n 40 | while IFS= read -r l; do plog "$l"; printf '%s\n' "$l" >>"$pinst"; done
     put_file "$INSTLOG" <"$pinst" 2>/dev/null || true
     afl="$(sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g' "$pinst" "$out" 2>/dev/null | grep -F '[autofix] ' | sed 's/^[^[]*\[autofix\] /[autofix] /' | awk '!s[$0]++' | tail -n 20 || true)"
@@ -9903,7 +10203,7 @@ KT_DOMAIN='toutwaf-keys-v1'
 KT_NL='
 '
 KT_KEYS=""; KT_REVOKED=""; KT_SERIAL=0; KT_CHAIN=""; KT_SIGNER=""; KT_WHY=""; KT_PINNED=""
-kt_say() { local IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; }
+kt_say() ( IFS=' '; if type kt_log >/dev/null 2>&1; then kt_log "$*"; fi; return 0; )
 kt_b64d() { tr -d '[:space:]' | { if command -v base64 >/dev/null 2>&1; then base64 -d; else openssl base64 -d -A; fi; }; }
 kt_b64e() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
 kt_sha256() {
@@ -11564,14 +11864,21 @@ update_confirmed_cleanup() {
 
 backup_before_update() {
   [ "$STAGING" = 1 ] && return 0
-  local ts dir; ts="$(date -u +%Y%m%dT%H%M%SZ)"; dir="$DATA_DIR/backup/pre-update-$ts"
+  local ts dir BK_DB_FAILED=0; ts="$(date -u +%Y%m%dT%H%M%SZ)"; dir="$DATA_DIR/backup/pre-update-$ts"
   mkdir -p "$dir"; chmod 0700 "$dir"
   tar -czf "$dir/etc-toutwaf.tar.gz" -C / "${CONF_DIR#/}" etc/systemd/system 2>/dev/null || true
   if [ "$INST_CP" = 1 ] && want_cp; then
     mkdir -p "$dir/db"
-    if [ "$(db_existing_engine)" = postgres ]; then
+    if [ "$(db_existing_engine)" = postgres ] || [ "$(db_existing_engine)" = mariadb ]; then
       cp -a "$DATA_DIR"/master.key "$dir/db/" 2>/dev/null || true
-      if runuser -u "$SVC_USER" -- "$(cp_exe)" db backup --config "$CONF_DIR/toutwaf-cp.yaml" --dir "$dir/db" --keep 1 >>"$LOG" 2>&1; then DB_BACKUP_DIR="$dir/db"; else warn "the database could not be dumped before the update (see the log): the migrations of the new version will run without this safety copy"; fi
+      chown "$SVC_USER:$SVC_USER" "$dir" "$dir/db" 2>/dev/null || true
+      if runuser -u "$SVC_USER" -- "$(cp_exe)" db backup --config "$CONF_DIR/toutwaf-cp.yaml" --dir "$dir/db" --keep 1 >>"$LOG" 2>&1 \
+         && [ -n "$(find "$dir/db" -maxdepth 1 -type f \( -name 'toutwaf-*.dump' -o -name 'toutwaf-*.sql.gz' \) -size +0 2>/dev/null | head -n1)" ]; then
+        DB_BACKUP_DIR="$dir/db"
+      else
+        BK_DB_FAILED=1
+        warn "the database could not be dumped before the update (see the log): the migrations of the new version will run without this safety copy"
+      fi
     elif [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" = 1 ]; then
       info "the database is looked after by the update program: no second copy here"
     else
@@ -11582,17 +11889,39 @@ backup_before_update() {
   rm -f "$DATA_DIR"/backup/.pre-update-*.db "$DATA_DIR"/backup/.pre-update-*.db.part 2>/dev/null || true
   ls -1d "$DATA_DIR"/backup/pre-update-* 2>/dev/null | sort | head -n -5 | while IFS= read -r old; do rm -rf "$old"; done || true
   ls -1d "$DATA_DIR"/backup/pre-update-* 2>/dev/null | sort | head -n -1 | while IFS= read -r old; do [ ! -d "$old/db" ] || rm -rf "$old/db"; done || true
-  info "backup written to $dir"
+  if [ "$BK_DB_FAILED" = 1 ]; then warn "backup written to $dir (configuration only: the database is NOT in it)"; else info "backup written to $dir"; fi
   return 0
 }
 
 db_log() { local IFS=' '; log "db: $*"; }
-db_die() { db_undo; die "$@"; }
+db_die() { DB_FAILED=1; db_undo; die "$@"; }
 db_secret_file() { printf '%s' "$(p "$CONF_DIR/db.dsn")"; }
 db_existing_engine() {
-  local f; f="$(p "$CONF_DIR/toutwaf-cp.yaml")"
+  local f e; f="$(p "$CONF_DIR/toutwaf-cp.yaml")"
   [ -r "$f" ] || return 0
-  sed -n 's/^[[:space:]]*driver:[[:space:]]*\([a-z]*\).*/\1/p' "$f" | head -n1
+  e="$(sed -n 's/^[[:space:]]*driver:[[:space:]]*\([a-z]*\).*/\1/p' "$f" | head -n1)"
+  local o; o="$(p "$DATA_DIR/db-upgrade/database.override.yaml")"
+  if [ -r "$o" ]; then
+    local oe; oe="$(sed -n 's/^[[:space:]]*driver:[[:space:]]*"\{0,1\}\([a-z]*\).*/\1/p' "$o" | head -n1)"
+    [ -z "$oe" ] || e="$oe"
+  fi
+  case "$e" in mysql) e=mariadb;; esac
+  printf '%s' "$e"
+}
+db_drop_cmd() {
+  local e="$1" n="$2" u="$3"
+  [[ "$n" =~ ^[A-Za-z0-9_]+$ ]] || n="toutwaf"; [[ "$u" =~ ^[A-Za-z0-9_]+$ ]] || u="toutwaf"
+  if [ "$e" = mariadb ]; then printf "mariadb -e \"DROP DATABASE %s; DROP USER '%s'@'localhost';\"" "$n" "$u"
+  else printf "sudo -u postgres psql -c 'DROP DATABASE %s;' -c 'DROP ROLE %s;'" "$n" "$u"; fi
+}
+db_dsn_names() {
+  local f l n u; f="$(p "$CONF_DIR/db.dsn")"; n="$DB_NAME"; u="$DB_USER"
+  if [ -r "$f" ]; then
+    l="$(head -n1 "$f" 2>/dev/null || true)"
+    u="$(printf '%s' "$l" | sed -n 's#^[a-z]*://\([^:@/]*\)[:@].*#\1#p')"; n="$(printf '%s' "$l" | sed -n 's#^[a-z]*://[^@]*@[^/]*/\([^?]*\).*#\1#p')"
+    [ -n "$u" ] || u="$DB_USER"; [ -n "$n" ] || n="$DB_NAME"
+  fi
+  printf '%s %s' "$n" "$u"
 }
 
 db_mem_mb() {
@@ -11694,7 +12023,7 @@ db_cluster_init() {
   return 0
 }
 
-db_service() { printf 'postgresql'; }
+db_service() { if [ "$DB_ENGINE" = mariadb ]; then dbm_service; else printf 'postgresql'; fi; }
 
 db_start_server() {
   if [ "$HAS_SYSTEMD" = 1 ]; then
@@ -11789,7 +12118,9 @@ db_write_secret() {
   DB_SECRET_WRITTEN=1
 }
 
-db_setup_local() {
+db_setup_local() { if [ "$DB_ENGINE" = mariadb ]; then dbm_setup_local; else db_setup_local_pg; fi; }
+
+db_setup_local_pg() {
   local f pw exists_role exists_db
   f="$(db_secret_file)"
   db_install_server
@@ -11807,7 +12138,7 @@ db_setup_local() {
     return 0
   fi
   if [ -n "$exists_role" ] || [ -n "$exists_db" ]; then
-    db_die "$(t db_exists "$DB_USER" "$DB_NAME")"
+    db_die "$(t db_exists "$DB_USER" "$DB_NAME")"$'\n'"$(t db_exists_fix "$(db_drop_cmd "$DB_ENGINE" "$DB_NAME" "$DB_USER")")"
   fi
   pw="$(db_random_password)"
   if ! printf "CREATE ROLE \"%s\" LOGIN PASSWORD '%s' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;\n" "$DB_USER" "$pw" | db_psql >/dev/null; then db_die "$(t db_create_failed)"; fi
@@ -11835,11 +12166,12 @@ db_setup_existing() {
     DB_RESULT="kept"; return 0
   fi
   if [ -n "$DB_ADMIN_DSN_FILE" ] || [ -n "${TOUTWAF_DB_ADMIN_DSN:-}" ]; then
-    local pwargs=()
+    local pwargs=() tlsm="$DB_TLS_MODE"
     [ -z "$DB_PASSWORD_FILE" ] || pwargs=(--app-password-file "$DB_PASSWORD_FILE")
+    if [ "$DB_ENGINE" = mariadb ]; then case "$tlsm" in prefer|allow) tlsm=preferred;; esac; fi
     local args=(db provision --database "$DB_NAME" --user "$DB_USER" --dsn-out -)
     [ -z "$DB_HOST" ] || args+=(--app-host "$DB_HOST"); [ -z "$DB_PORT" ] || args+=(--app-port "$DB_PORT")
-    [ -z "$DB_TLS_MODE" ] || args+=(--tls-mode "$DB_TLS_MODE"); [ -z "$DB_CA" ] || args+=(--ca-file "$DB_CA")
+    [ -z "$tlsm" ] || args+=(--tls-mode "$tlsm"); [ -z "$DB_CA" ] || args+=(--ca-file "$DB_CA")
     local out rc
     if [ -n "$DB_ADMIN_DSN_FILE" ]; then
       out="$("$cp" "${args[@]}" "${pwargs[@]}" --admin-dsn-file "$DB_ADMIN_DSN_FILE" 2>>"$LOG")" && rc=0 || rc=$?
@@ -11853,7 +12185,11 @@ db_setup_existing() {
   else
     if [ -z "$DB_DSN$DB_DSN_FILE" ]; then
       if [ -n "$DB_HOST" ] && [ -n "$DB_PASSWORD_FILE" ]; then
-        db_write_secret "$(db_make_dsn "$DB_HOST" "${DB_PORT:-5432}" "$DB_USER" "$(tr -d '\r\n' <"$DB_PASSWORD_FILE")" "$DB_NAME" "${DB_TLS_MODE:-prefer}" "$DB_CA")"
+        if [ "$DB_ENGINE" = mariadb ]; then
+          db_write_secret "$(dbm_make_dsn "$DB_HOST" "${DB_PORT:-3306}" "$DB_USER" "$(tr -d '\r\n' <"$DB_PASSWORD_FILE")" "$DB_NAME" "${DB_TLS_MODE:-preferred}")"
+        else
+          db_write_secret "$(db_make_dsn "$DB_HOST" "${DB_PORT:-5432}" "$DB_USER" "$(tr -d '\r\n' <"$DB_PASSWORD_FILE")" "$DB_NAME" "${DB_TLS_MODE:-prefer}" "$DB_CA")"
+        fi
       elif [ ! -s "$f" ]; then db_die "$(t db_need_conn)"; fi
     fi
     DB_RESULT="schema"
@@ -11886,15 +12222,24 @@ db_apply_schema() {
 db_backup_units() {
   [ "$DB_BACKUP_TIMER" = 1 ] && [ "$HAS_SYSTEMD" = 1 ] || return 0
   local sd; sd="$(p /etc/systemd/system)"; mkdir -p "$sd"
-  local pk; pk="$(db_packages client 2>/dev/null || true)"
-  if ! have pg_dump && ! ls /usr/lib/postgresql/*/bin/pg_dump >/dev/null 2>&1 && [ -n "$pk" ]; then
-    local pm; pm="$(db_pkg_manager)"; local -a pka; IFS=' ' read -ra pka <<<"$pk"
-    [ -z "$pm" ] || pkg_install "$pm" "${pka[@]}" >>"$LOG" 2>&1 || warn "$(t db_no_pgdump)"
+  local pk dumper dsvc
+  if [ "$DB_ENGINE" = mariadb ]; then
+    dumper="mariadb-dump"; dsvc="$(dbm_service)"
+    if ! have mariadb-dump && ! have mysqldump; then
+      pk="$(dbm_packages client 2>/dev/null || true)"; local pmm; pmm="$(db_pkg_manager)"
+      if [ -n "$pk" ] && [ -n "$pmm" ]; then local -a pkm; IFS=' ' read -ra pkm <<<"$pk"; pkg_install "$pmm" "${pkm[@]}" >>"$LOG" 2>&1 || warn "$(t db_m_no_dump)"; fi
+    fi
+  else
+    dumper="pg_dump"; dsvc="postgresql"; pk="$(db_packages client 2>/dev/null || true)"
+    if ! have pg_dump && ! ls /usr/lib/postgresql/*/bin/pg_dump >/dev/null 2>&1 && [ -n "$pk" ]; then
+      local pm; pm="$(db_pkg_manager)"; local -a pka; IFS=' ' read -ra pka <<<"$pk"
+      [ -z "$pm" ] || pkg_install "$pm" "${pka[@]}" >>"$LOG" 2>&1 || warn "$(t db_no_pgdump)"
+    fi
   fi
   cat >"$sd/toutwaf-db-backup.service" <<EOT
 [Unit]
-Description=ToutWAF database backup (pg_dump, verified, rotated)
-After=postgresql.service network-online.target
+Description=ToutWAF database backup ($dumper, verified, rotated)
+After=$dsvc.service network-online.target
 
 [Service]
 Type=oneshot
@@ -11933,12 +12278,18 @@ db_unit_dropin() {
   [ "$HAS_SYSTEMD" = 1 ] || return 0
   [ "$DB_SERVER_LOCAL" = 1 ] || return 0
   local d; d="$(p /etc/systemd/system/toutwaf-cp.service.d)"; mkdir -p "$d"
-  printf '[Unit]\nAfter=postgresql.service\nWants=postgresql.service\n' >"$d/database.conf"
+  local svc; svc="$(db_service)"
+  printf '[Unit]\nAfter=%s.service\nWants=%s.service\n' "$svc" "$svc" >"$d/database.conf"
 }
 
 db_undo() {
-  [ "${DB_UNDO_DB:-0}" = 1 ] && printf 'DROP DATABASE IF EXISTS "%s";\n' "$DB_NAME" | db_psql >/dev/null 2>&1
-  [ "${DB_UNDO_ROLE:-0}" = 1 ] && printf 'DROP ROLE IF EXISTS "%s";\n' "$DB_USER" | db_psql >/dev/null 2>&1
+  if [ "$DB_ENGINE" = mariadb ]; then
+    [ "${DB_UNDO_DB:-0}" = 1 ] && printf 'DROP DATABASE IF EXISTS `%s`;\n' "$DB_NAME" | dbm_sql >/dev/null 2>&1
+    [ "${DB_UNDO_ROLE:-0}" = 1 ] && printf "DROP USER IF EXISTS '%s'@'localhost';\n" "$DB_USER" | dbm_sql >/dev/null 2>&1
+  else
+    [ "${DB_UNDO_DB:-0}" = 1 ] && printf 'DROP DATABASE IF EXISTS "%s";\n' "$DB_NAME" | db_psql >/dev/null 2>&1
+    [ "${DB_UNDO_ROLE:-0}" = 1 ] && printf 'DROP ROLE IF EXISTS "%s";\n' "$DB_USER" | db_psql >/dev/null 2>&1
+  fi
   if [ "${DB_SECRET_WRITTEN:-0}" = 1 ]; then rm -f "$(db_secret_file)"; fi
   return 0
 }
@@ -11948,11 +12299,16 @@ phase_database() {
   local existing; existing="$(db_existing_engine)"
   if [ -n "$existing" ]; then
     DB_ENGINE="$existing"; DB_RESULT="unchanged"
-    if [ "$existing" = postgres ] && [ -s "$(db_secret_file)" ]; then DB_SERVER_LOCAL="$(db_unit_dropin_present && echo 1 || echo 0)"; fi
+    case "$existing" in postgres|mariadb) if [ -s "$(db_secret_file)" ]; then DB_SERVER_LOCAL="$(db_unit_dropin_present && echo 1 || echo 0)"; fi;; esac
     return 0
   fi
-  if [ -z "$DB_ENGINE" ]; then DB_ENGINE=sqlite; DB_RESULT="default"; return 0; fi
+  if [ -z "$DB_ENGINE" ]; then
+    if [ "$HAS_SYSTEMD" != 1 ] || [ "$STAGING" = 1 ]; then DB_ENGINE=sqlite; DB_RESULT="nosystemd"; return 0; fi
+    DB_ENGINE=mariadb
+  fi
   if [ "$DB_ENGINE" = sqlite ]; then DB_RESULT="sqlite"; return 0; fi
+  if [ "$DB_ENGINE" = mariadb ] && [ -z "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; then DB_LOCAL=1; fi
+  if [ "$DB_LOCAL" = 1 ] && { [ "$HAS_SYSTEMD" != 1 ] || [ "$STAGING" = 1 ]; }; then db_die "$(t db_m_nosystemd)"; fi
   if [ "$DB_LOCAL" = 1 ]; then db_setup_local; else db_setup_existing; fi
   db_apply_schema
   db_backup_units
@@ -11963,8 +12319,8 @@ phase_database() {
 db_unit_dropin_present() { [ -f "$(p /etc/systemd/system/toutwaf-cp.service.d/database.conf)" ]; }
 
 db_yaml() {
-  if [ "$DB_ENGINE" = postgres ]; then
-    printf 'database:\n  driver: postgres\n  dsn_file: %s\n' "$CONF_DIR/db.dsn"
+  if [ "$DB_ENGINE" = postgres ] || [ "$DB_ENGINE" = mariadb ]; then
+    printf 'database:\n  driver: %s\n  dsn_file: %s\n' "$DB_ENGINE" "$CONF_DIR/db.dsn"
     [ -z "$DB_TLS_MODE" ] || printf '  tls_mode: %s\n' "$DB_TLS_MODE"
     [ -z "$DB_CA" ] || printf '  ca_file: %s\n' "$DB_CA"
   else
@@ -11975,7 +12331,13 @@ db_yaml() {
 db_summary() {
   case "$DB_ENGINE:$DB_RESULT" in
     *:unchanged|*:"") ;;
-    sqlite:default) say "  $BUL $(t db_hint)";;
+    sqlite:nosystemd) say "  $BUL $(t db_sum_nosystemd)";;
+    mariadb:*)
+      say "  $BUL $(t db_sum_engine "MariaDB")"
+      if [ "$DB_SERVER_LOCAL" = 1 ]; then say "  $BUL $(t db_sum_maria_local "$DB_NAME" "$DB_USER")"; else say "  $BUL $(t db_sum_remote_m "$DB_NAME" "$DB_USER")"; fi
+      [ -z "${DB_SCHEMA_LINE:-}" ] || say "  $BUL $(t db_sum_schema "$DB_SCHEMA_LINE")"
+      say "  $BUL $(t db_sum_secret "$CONF_DIR/db.dsn")"
+      if [ "${DB_BACKUP_SCHEDULED:-0}" = 1 ]; then say "  $BUL $(t db_sum_backup_m)"; else say "  $BUL $(t db_sum_nobackup_m)"; fi;;
     postgres:*)
       say "  $BUL $(t db_sum_engine "PostgreSQL")"
       if [ "$DB_SERVER_LOCAL" = 1 ]; then say "  $BUL $(t db_sum_local "$DB_NAME" "$DB_USER")"; else say "  $BUL $(t db_sum_remote "$DB_NAME" "$DB_USER")"; fi
@@ -11990,17 +12352,18 @@ db_ask() {
   local c sub ok an ap enc
   DB_ASKED=1
   say ""; say "  $(paint "$B" "$(t db_choose)")"
-  say "    1) $(t db_opt_pg)"
-  say "    2) $(t db_opt_sqlite)"
+  say "    1) $(t db_opt_maria)"
+  say "    2) $(t db_opt_pg)"
+  say "    3) $(t db_opt_sqlite)"
   ask c "$(t choice)" 1
-  if [ "$c" = 2 ]; then DB_ENGINE=sqlite; say "  $D$(t db_sqlite_note)$R"; return 0; fi
-  DB_ENGINE=postgres
-  say "    1) $(t db_opt_pg_local)"
-  say "    2) $(t db_opt_pg_remote)"
+  if [ "$c" = 3 ]; then DB_ENGINE=sqlite; say "  $D$(t db_sqlite_note)$R"; return 0; fi
+  if [ "$c" = 2 ]; then DB_ENGINE=postgres; else DB_ENGINE=mariadb; fi
+  if [ "$DB_ENGINE" = mariadb ]; then say "    1) $(t db_opt_maria_local)"; say "    2) $(t db_opt_maria_remote)"
+  else say "    1) $(t db_opt_pg_local)"; say "    2) $(t db_opt_pg_remote)"; fi
   ask sub "$(t choice)" 1
   if [ "$sub" != 2 ]; then DB_LOCAL=1; return 0; fi
-  ask DB_HOST "$(t db_q_host)" "${DB_HOST:-127.0.0.1}"
-  ask DB_PORT "$(t db_q_port)" "${DB_PORT:-5432}"
+  if [ "$DB_ENGINE" = mariadb ]; then ask DB_HOST "$(t db_q_host_m)" "${DB_HOST:-127.0.0.1}"; else ask DB_HOST "$(t db_q_host)" "${DB_HOST:-127.0.0.1}"; fi
+  if [ "$DB_ENGINE" = mariadb ]; then ask DB_PORT "$(t db_q_port)" "${DB_PORT:-3306}"; else ask DB_PORT "$(t db_q_port)" "${DB_PORT:-5432}"; fi
   ask DB_NAME "$(t db_q_name)" "$DB_NAME"
   ask DB_USER "$(t db_q_user)" "$DB_USER"
   ask DB_TLS_MODE "$(t db_q_tls)" "${DB_TLS_MODE:-prefer}"
@@ -12010,7 +12373,12 @@ db_ask() {
     ask ap "$(t db_q_adminpw)" "" secret
     enc="$(printf '%s' "$ap" | od -An -tx1 | tr -d ' \n' | sed 's/\(..\)/%\1/g')"
     DB_ADMIN_DSN_FILE="$TMP/db-admin.dsn"
-    ( umask 077; printf 'postgres://%s:%s@%s:%s/postgres?sslmode=%s%s\n' "$an" "$enc" "$DB_HOST" "$DB_PORT" "$DB_TLS_MODE" "${DB_CA:+&sslrootcert=$DB_CA}" >"$DB_ADMIN_DSN_FILE" )
+    if [ "$DB_ENGINE" = mariadb ]; then
+      local mt="$DB_TLS_MODE"; case "$mt" in prefer|allow) mt=preferred;; esac
+      ( umask 077; printf 'mariadb://%s:%s@%s:%s/mysql?tls=%s\n' "$an" "$enc" "$DB_HOST" "$DB_PORT" "$mt" >"$DB_ADMIN_DSN_FILE" )
+    else
+      ( umask 077; printf 'postgres://%s:%s@%s:%s/postgres?sslmode=%s%s\n' "$an" "$enc" "$DB_HOST" "$DB_PORT" "$DB_TLS_MODE" "${DB_CA:+&sslrootcert=$DB_CA}" >"$DB_ADMIN_DSN_FILE" )
+    fi
     ap=""; enc=""
   fi
   ask ap "$(t db_q_pw)" "" secret
@@ -12021,14 +12389,430 @@ db_ask() {
 
 cmd_db_prepare() {
   DB_LOCAL=1
+  [ -n "$DB_ENGINE" ] || DB_ENGINE=postgres
   detect_installed
   [ "$INST_CP" = 1 ] || die "$(t not_installed)"
   compat_gate
   db_setup_local
   db_apply_schema
+  if [ "$DB_ENGINE" != mariadb ]; then db_backup_units; db_unit_dropin; fi
+  printf 'TW_DB_PREPARE=ok\nDSN_FILE=%s\nRESULT=%s\nENGINE=%s\n' "$(db_secret_file)" "$DB_RESULT" "$DB_ENGINE"
+}
+
+DBM_BIN_GLOBS="${TOUTWAF_TEST_MARIADB_BINS:-/usr/sbin/mariadbd /usr/libexec/mariadbd /usr/sbin/mysqld /usr/libexec/mysqld}"
+DBM_SOCKETS="${TOUTWAF_TEST_MARIADB_SOCKETS:-/run/mysqld/mysqld.sock /var/run/mysqld/mysqld.sock /var/lib/mysql/mysql.sock /run/mariadb/mariadb.sock}"
+
+dbm_packages() {
+  case "${FAMILY:-${FAMILY_GUESS:-}}:$1" in
+    debian:server) echo "mariadb-server";;
+    debian:client) echo "mariadb-client";;
+    rhel:server) echo "mariadb-server";;
+    rhel:client) echo "mariadb";;
+    amazon:server) echo "mariadb1011-server";;
+    amazon:client) echo "mariadb1011";;
+    suse:server) echo "mariadb";;
+    suse:client) echo "mariadb-client";;
+    arch:*) echo "mariadb";;
+    *) return 1;;
+  esac
+}
+
+dbm_server_bin() {
+  local IFS=' ' b
+  for b in mariadbd mysqld; do if have "$b"; then command -v "$b"; return 0; fi; done
+  for b in $DBM_BIN_GLOBS; do if [ -x "$b" ]; then printf '%s' "$b"; return 0; fi; done
+  return 1
+}
+dbm_server_installed() { dbm_server_bin >/dev/null 2>&1; }
+dbm_server_version() { local b; b="$(dbm_server_bin)" || return 0; "$b" --version 2>/dev/null | sed -n 's/.*[Vv]er \([^ ]*\).*/\1/p' | head -n1 || true; }
+dbm_is_mariadb() { local b; b="$(dbm_server_bin)" || return 1; "$b" --version 2>/dev/null | grep -qi mariadb; }
+dbm_ver_ok() {
+  local v="${1#5.5.5-}" a b
+  a="${v%%.*}"; b="${v#*.}"; b="${b%%[!0-9]*}"
+  case "$a" in ""|*[!0-9]*) return 1;; esac
+  case "$b" in ""|*[!0-9]*) return 1;; esac
+  [ "$a" -gt 10 ] || { [ "$a" -eq 10 ] && [ "$b" -ge 11 ]; }
+}
+dbm_client() { local c; for c in mariadb mysql; do if have "$c"; then printf '%s' "$c"; return 0; fi; done; return 1; }
+dbm_sql() { local c; c="$(dbm_client)" || return 1; "$c" -NB "$@"; }
+dbm_service() {
+  local u; for u in mariadb mysqld mysql; do if systemctl cat "$u.service" >/dev/null 2>&1; then printf '%s' "$u"; return 0; fi; done
+  printf 'mariadb'
+}
+dbm_wait_up() {
+  local i=0
+  while [ "$i" -lt "${TOUTWAF_DB_WAIT:-60}" ]; do
+    if printf 'SELECT 1;\n' | dbm_sql >/dev/null 2>&1; then return 0; fi
+    sleep 1; i=$((i + 1))
+  done
+  return 1
+}
+
+dbm_candidate_version() {
+  local v=""
+  case "$1" in
+    apt) v="$(apt-cache policy mariadb-server 2>/dev/null | sed -n 's/^ *Candidate: *//p' | head -n1)"; v="${v#[0-9]:}"; [ "$v" != "(none)" ] || v="";;
+    dnf|yum) v="$("$1" -q repoquery --qf '%{version}' mariadb-server 2>/dev/null | sort -V | tail -n1)" || v="";;
+  esac
+  printf '%s' "$v"
+}
+
+dbm_install_server() {
+  if dbm_server_installed; then
+    dbm_is_mariadb || db_die "$(t db_m_not_maria)"
+    db_log "MariaDB is already installed ($(dbm_server_version))"
+  else
+    local fam="${FAMILY:-${FAMILY_GUESS:-}}" pm pk cand
+    pk="$(dbm_packages server)" || db_die "$(t db_m_no_pkg)"
+    pm="$(db_pkg_manager)"; [ -n "$pm" ] || db_die "$(t db_m_no_pkg)"
+    if [ "$pm" = dnf ] && [ "$fam" = rhel ] && dnf -q module list mariadb 2>/dev/null | grep -q '10\.11'; then run dnf -y module enable mariadb:10.11 || true; fi
+    cand="$(dbm_candidate_version "$pm")"
+    if [ -n "$cand" ] && ! dbm_ver_ok "$cand"; then db_die "$(t db_m_too_old "$cand")"; fi
+    db_log "installing $pk with $pm"
+    local -a pka; IFS=' ' read -ra pka <<<"$pk"
+    pkg_install "$pm" "${pka[@]}" || db_die "$(t db_m_install_failed)"
+    DB_UNDO_PKG=1
+    dbm_server_installed || db_die "$(t db_m_install_failed)"
+    dbm_is_mariadb || db_die "$(t db_m_not_maria)"
+  fi
+  local v; v="$(dbm_server_version)"
+  if [ -n "$v" ] && ! dbm_ver_ok "$v"; then db_die "$(t db_m_too_old "$v")"; fi
+  if ! dbm_client >/dev/null 2>&1; then
+    local ck pmc; ck="$(dbm_packages client 2>/dev/null || true)"; pmc="$(db_pkg_manager)"
+    if [ -n "$ck" ] && [ -n "$pmc" ]; then local -a cka; IFS=' ' read -ra cka <<<"$ck"; pkg_install "$pmc" "${cka[@]}" >>"$LOG" 2>&1 || true; fi
+  fi
+  dbm_client >/dev/null 2>&1 || db_die "$(t db_m_install_failed)"
+  return 0
+}
+
+dbm_init_datadir() {
+  [ "${FAMILY:-${FAMILY_GUESS:-}}" = arch ] || return 0
+  local dd="${TOUTWAF_TEST_MARIADB_DATADIR:-/var/lib/mysql}"
+  [ ! -d "$dd/mysql" ] || return 0
+  db_log "initialising the data directory"
+  mariadb-install-db --user=mysql --basedir=/usr --datadir="$dd" >>"$LOG" 2>&1 || db_die "$(t db_m_start_failed "$(dbm_service)")"
+}
+
+dbm_start_server() {
+  local svc; svc="$(dbm_service)"
+  dbm_init_datadir
+  if [ "$HAS_SYSTEMD" = 1 ]; then
+    systemctl enable "$svc" >>"$LOG" 2>&1 || true
+    systemctl start "$svc" >>"$LOG" 2>&1 || db_die "$(t db_m_start_failed "$svc")"
+  fi
+  dbm_wait_up || db_die "$(t db_m_start_failed "$svc")"
+}
+
+dbm_socket() {
+  local IFS=' ' s c
+  s="$(printf 'SELECT @@socket;\n' | dbm_sql 2>/dev/null | head -n1 || true)"
+  if [ -n "$s" ] && [ "$s" != NULL ]; then printf '%s' "$s"; return 0; fi
+  for c in $DBM_SOCKETS; do if [ -S "$c" ]; then printf '%s' "$c"; return 0; fi; done
+  return 1
+}
+
+dbm_conf_dir() {
+  local IFS=' ' d
+  for d in /etc/mysql/mariadb.conf.d /etc/my.cnf.d /etc/mysql/conf.d; do if [ -d "$(p "$d")" ]; then printf '%s' "$d"; return 0; fi; done
+  return 1
+}
+
+dbm_tuning() {
+  local mem bp lf; mem="$(db_mem_mb)"; [ -n "$mem" ] || mem=2048
+  bp=$((mem * 25 / 100)); [ "$bp" -ge 128 ] || bp=128; [ "$bp" -le 4096 ] || bp=4096
+  lf=128; [ "$mem" -lt 8192 ] || lf=512
+  cat <<EOT
+# written by the ToutWAF installer; edit freely, it is not overwritten (delete the file to have it generated again)
+[mariadbd]
+bind-address = 127.0.0.1
+skip-name-resolve
+character-set-server = utf8mb4
+max_connections = 100
+max_allowed_packet = 64M
+innodb_buffer_pool_size = ${bp}M
+innodb_log_file_size = ${lf}M
+local-infile = 0
+EOT
+}
+
+dbm_is_empty_server() {
+  local n
+  n="$(printf "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name NOT IN ('mysql','information_schema','performance_schema','sys','test','%s');\n" "$DB_NAME" | dbm_sql 2>/dev/null | head -n1 || true)"
+  [ "$n" = 0 ]
+}
+
+dbm_configure_server() {
+  local d f
+  d="$(dbm_conf_dir)" || { db_log "no configuration directory for the server was found: it keeps its defaults"; return 0; }
+  f="$(p "$d/99-toutwaf.cnf")"
+  [ ! -f "$f" ] || return 0
+  if [ "${DB_UNDO_PKG:-0}" != 1 ] && ! dbm_is_empty_server; then db_log "MariaDB was already here with data in it: its settings are not changed"; return 0; fi
+  dbm_tuning >"$f"; chmod 0644 "$f"
+  printf "DROP USER IF EXISTS ''@'localhost';\nDROP USER IF EXISTS ''@'%%';\nDROP DATABASE IF EXISTS test;\nFLUSH PRIVILEGES;\n" | dbm_sql >>"$LOG" 2>&1 || true
+  if [ "$HAS_SYSTEMD" = 1 ]; then
+    systemctl restart "$(dbm_service)" >>"$LOG" 2>&1 || db_die "$(t db_m_start_failed "$(dbm_service)")"
+    dbm_wait_up || db_die "$(t db_m_start_failed "$(dbm_service)")"
+  fi
+  return 0
+}
+
+dbm_setup_local() {
+  local f sock cp rc dsn exists_user exists_db
+  f="$(db_secret_file)"; cp="$(cp_exe)"
+  dbm_install_server
+  dbm_start_server
+  dbm_configure_server
+  sock="$(dbm_socket)" || db_die "$(t db_m_start_failed "$(dbm_service)")"
+  exists_user="$(printf "SELECT 1 FROM mysql.user WHERE User='%s' AND Host='localhost';\n" "$DB_USER" | dbm_sql | head -n1 || true)"
+  exists_db="$(printf "SELECT 1 FROM information_schema.schemata WHERE schema_name='%s';\n" "$DB_NAME" | dbm_sql | head -n1 || true)"
+  if [ -s "$f" ] && [ -n "$exists_user" ] && [ -n "$exists_db" ]; then
+    db_log "the user and the database already exist and the connection file is in place: nothing to create"
+    DB_RESULT="kept"; DB_SERVER_LOCAL=1
+    return 0
+  fi
+  if [ -s "$f" ] && [ -n "$exists_user" ] && [ -z "$exists_db" ]; then
+    db_log "the database $DB_NAME is missing: creating it again for the existing user"
+    printf 'CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;\n' "$DB_NAME" | dbm_sql >>"$LOG" 2>&1 || db_die "$(t db_create_failed)"
+    DB_RESULT="kept"; DB_SERVER_LOCAL=1
+    return 0
+  fi
+  if [ -n "$exists_user" ] || [ -n "$exists_db" ]; then
+    db_die "$(t db_exists "$DB_USER" "$DB_NAME")"$'\n'"$(t db_exists_fix "$(db_drop_cmd "$DB_ENGINE" "$DB_NAME" "$DB_USER")")"
+  fi
+  [ -x "$cp" ] || db_die "$(t db_m_no_cp)"
+  dsn="$(printf 'mariadb://root@/mysql?socket=%s\n' "$sock" | "$cp" db provision --admin-dsn-stdin --database "$DB_NAME" --user "$DB_USER" --user-host localhost --app-host "$sock" --dsn-out - 2>>"$LOG")" && rc=0 || rc=$?
+  if [ "$rc" = 3 ]; then db_print_grants; db_die "$(t db_rights)"; fi
+  { [ "$rc" = 0 ] && [ -n "$dsn" ]; } || db_die "$(t db_create_failed)"
+  DB_UNDO_DB=1; DB_UNDO_ROLE=1
+  db_write_secret "$dsn"
+  dsn=""
+  DB_RESULT="created"
+  DB_SERVER_LOCAL=1
+  return 0
+}
+
+dbm_make_dsn() {
+  local host="$1" port="$2" user="$3" pw="$4" name="$5" tls="$6" enc
+  enc="$(printf '%s' "$pw" | od -An -tx1 | tr -d ' \n' | sed 's/\(..\)/%\1/g')"
+  case "$tls" in prefer|allow) tls=preferred;; esac
+  case "$host" in
+    /*) printf 'mariadb://%s:%s@/%s?socket=%s%s' "$user" "$enc" "$name" "$host" "${tls:+&tls=$tls}";;
+    *) printf 'mariadb://%s:%s@%s:%s/%s%s' "$user" "$enc" "$host" "${port:-3306}" "$name" "${tls:+?tls=$tls}";;
+  esac
+}
+
+DBM_STOPPED=0
+db_mig_say() { local IFS=' '; say "  $BUL $*"; log "db-migrate: $*"; }
+db_mig_as_svc() { if [ "$(id -u)" = 0 ] && [ "$STAGING" = 0 ]; then runuser -u "$SVC_USER" -- "$@"; else "$@"; fi; }
+db_mig_cp() { db_mig_as_svc "$(cp_exe)" "$@"; }
+db_mig_conf() { printf '%s' "$(p "$CONF_DIR/toutwaf-cp.yaml")"; }
+db_mig_free_mb() { local m; m="$(df -Pm "$1" 2>/dev/null | awk 'NR==2 {print $4}' || true)"; case "$m" in ""|*[!0-9]*) m="";; esac; printf '%s' "$m"; }
+db_mig_dev() { df -P "$1" 2>/dev/null | awk 'NR==2 {print $1}' || true; }
+db_mig_sqlite_path() {
+  local f d; f="$(db_mig_conf)"
+  d="$(awk '/^database:/ {s=1; next} s && /^[^ #]/ {s=0} s && /^[[:space:]]+dsn:/ {sub(/^[[:space:]]+dsn:[[:space:]]*/, ""); gsub(/["'"'"']/, ""); print; exit}' "$f" 2>/dev/null || true)"
+  [ -n "$d" ] || d="$DATA_DIR/toutwaf.db"
+  printf '%s' "$d"
+}
+db_mig_is_sqlite_console() {
+  [ "${INST_CP:-0}" = 1 ] || return 1
+  local e; e="$(db_existing_engine)"
+  { [ -z "$e" ] || [ "$e" = sqlite ]; } && [ -f "$(p "$(db_mig_sqlite_path)")" ]
+}
+db_mig_state() {
+  sed -n "s/^  \"$1\": \"\\([^\"]*\\)\".*/\\1/p" "$(p "$DATA_DIR/db-upgrade/state.json")" 2>/dev/null | head -n1 || true
+}
+db_mig_fail() {
+  local IFS=' '
+  warn "$(t db_mig_failed "$*")"
+  return 1
+}
+db_mig_on_exit() { if [ "$DBM_STOPPED" = 1 ]; then log "db-migrate: starting the console again"; systemctl start toutwaf-cp >>"$LOG" 2>&1 || true; fi; }
+
+db_mig_eligible() {
+  local out blockers
+  out="$(db_mig_cp db upgrade status --json --engine mariadb --config "$(db_mig_conf)" 2>>"$LOG")" || { DBM_WHY="the diagnosis could not be made"; return 2; }
+  log "db-migrate: diagnosis: $(printf '%s' "$out" | tr -s ' \t\n' ' ' | cut -c1-900)"
+  case "$out" in *'"eligible": true'*) return 0;; esac
+  blockers="$(printf '%s\n' "$out" | sed -n '/"blockers": \[/,/\]/p' | grep -o '"code": "[^"]*"' | sed 's/"code": "//; s/"$//' | tr '\n' ' ')"
+  DBM_WHY="${blockers% }"
+  return 1
+}
+
+db_mig_disk_ok() {
+  local db="$1" sz_mb wal_mb need free mydir need2 free2
+  sz_mb=$(( $(db_size_bytes "$(p "$db")") / 1048576 )); wal_mb=$(( $(db_size_bytes "$(p "$db-wal")") / 1048576 ))
+  need=$(( 2 * (sz_mb + wal_mb) * 11 / 10 + 64 ))
+  mydir="$(printf 'SELECT @@datadir;\n' | dbm_sql 2>/dev/null | head -n1 || true)"
+  [ -n "$mydir" ] && [ -d "$mydir" ] || { mydir="$(p /var/lib/mysql)"; [ -d "$mydir" ] || mydir="$(p /var/lib)"; }
+  need2=$(( 2 * sz_mb + 512 ))
+  if [ "$(db_mig_dev "$DATA_DIR")" = "$(db_mig_dev "$mydir")" ]; then need=$(( need + need2 )); need2=0; fi
+  free="$(db_mig_free_mb "$DATA_DIR")"
+  if [ -n "$free" ] && [ "$free" -lt "$need" ]; then DBM_WHY="$(t db_mig_disk "$DATA_DIR" "$free" "$need")"; return 1; fi
+  if [ "$need2" -gt 0 ]; then
+    free2="$(db_mig_free_mb "$mydir")"
+    if [ -n "$free2" ] && [ "$free2" -lt "$need2" ]; then DBM_WHY="$(t db_mig_disk "$mydir" "$free2" "$need2")"; return 1; fi
+  fi
+  return 0
+}
+
+db_mig_reset_leftover() {
+  local ph rs; ph="$(db_mig_state phase)"; rs="$(db_mig_state reason)"
+  [ "$ph" = rolled_back ] || return 0
+  case "$rs" in copy|verify|schema|backup|cancelled|interrupted|state_incomplete|switch|"") ;; *) return 0;; esac
+  local n; n="$(printf "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='%s';\n" "$DB_NAME" | dbm_sql 2>/dev/null | head -n1 || true)"
+  [ "$n" = 1 ] || return 0
+  db_mig_say "an earlier attempt stopped during the copy ($rs): its half copy in the MariaDB database $DB_NAME is emptied (the SQLite file is the source and was not touched)"
+  printf 'DROP DATABASE `%s`;\nCREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;\n' "$DB_NAME" "$DB_NAME" | dbm_sql >>"$LOG" 2>&1 || return 1
+  return 0
+}
+
+db_mig_archive() {
+  local ctl out; ctl="$(p "$BIN_DIR/toutwafctl")"
+  [ -x "$ctl" ] || { db_mig_say "no encrypted archive of the console was made (toutwafctl is not installed); the verified copy of the SQLite file is"; return 0; }
+  if out="$(TOUTWAF_CONFIG="$(db_mig_conf)" "$ctl" --url "https://127.0.0.1:$CP_PORT" --insecure backup create --note "before the move to MariaDB" 2>&1)"; then
+    db_mig_say "encrypted archive of the console: $(printf '%s' "$out" | tail -n1)"
+  else
+    log "db-migrate: archive: $out"
+    db_mig_say "the encrypted archive of the console could not be made ($(printf '%s' "$out" | tail -n1 | cut -c1-120)); the verified copy of the SQLite file is made next and the file itself is never modified"
+  fi
+  return 0
+}
+
+db_mig_wait_ready() {
+  local i=0 max="${TOUTWAF_DB_MIG_READY_WAIT:-300}" code
+  while [ "$i" -lt "$max" ]; do
+    code="$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 5 "https://127.0.0.1:${CP_PORT:-9443}/readyz" 2>/dev/null || true)"
+    if [ "$code" = 200 ]; then return 0; fi
+    sleep 2; i=$((i + 2))
+  done
+  return 1
+}
+
+db_migrate_core() {
+  local cp conf db rc dsnfile
+  cp="$(cp_exe)"; conf="$(db_mig_conf)"; db="$(db_mig_sqlite_path)"
+  [ -x "$cp" ] || { db_mig_fail "toutwaf-cp is not installed"; return 1; }
+  if ! db_mig_cp db upgrade help 2>&1 | grep -q -- '--engine'; then db_mig_fail "the installed control plane predates the move to MariaDB: update it first"; return 1; fi
+  DBM_WHY=""
+  if ! db_mig_eligible; then
+    db_mig_say "$(t db_mig_blocked "$DBM_WHY")"
+    return 2
+  fi
+  DB_ENGINE=mariadb; DB_LOCAL=1
+  if ! db_mig_disk_ok "$db"; then db_mig_fail "$DBM_WHY"; return 1; fi
+  db_mig_say "$(t db_mig_start)"
+  db_setup_local
+  db_mig_reset_leftover || { db_mig_fail "the half copy of an earlier attempt could not be emptied"; return 1; }
+  db_apply_schema
+  if [ -f "$(p "$db")" ]; then
+    db_mig_cp db-snapshot --db "$db" --checkpoint-only --passive >>"$LOG" 2>&1 || log "db-migrate: the write-ahead log could not be merged while running (the installed control plane predates it)"
+  fi
+  if svc_active toutwaf-cp; then db_mig_archive; fi
+  db_mig_say "verified copy of the SQLite database and rehearsal of the whole copy (the console keeps running)"
+  if ! db_mig_cp db upgrade run --engine mariadb --local --dry-run --config "$conf" >>"$LOG" 2>&1; then
+    db_mig_fail "the preparation failed: $(db_mig_state reason) $(db_mig_state detail | cut -c1-160) (see $LOG and: toutwafctl db upgrade status)"
+    return 1
+  fi
+  db_mig_say "stopping the console for the copy (the data planes keep serving with their last policy)"
+  if svc_active toutwaf-cp; then
+    systemctl stop toutwaf-cp >>"$LOG" 2>&1 || { db_mig_fail "the console could not be stopped"; return 1; }
+    DBM_STOPPED=1
+  fi
+  db_mig_cp db-snapshot --db "$db" --checkpoint-only >>"$LOG" 2>&1 || log "db-migrate: the rest of the write-ahead log could not be merged (the copy reads it as it is)"
+  if ! db_mig_cp db upgrade cutover --yes --no-service --config "$conf" >>"$LOG" 2>&1; then
+    case "$(db_mig_state phase)" in
+      running|scheduled|switched) db_mig_cp db upgrade rollback --reason interrupted --detail "the copy program ended without a verdict" --config "$conf" >>"$LOG" 2>&1 || true;;
+    esac
+    db_mig_fail "the copy did not go through: $(db_mig_state reason) $(db_mig_state detail | cut -c1-160); the configuration is untouched"
+    return 1
+  fi
+  dsnfile="$(sed -n 's/^[[:space:]]*dsn_file:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' "$(p "$DATA_DIR/db-upgrade/database.override.yaml")" | head -n1)"
+  [ -n "$dsnfile" ] || dsnfile="$(db_secret_file)"
+  db_mig_say "second, independent verification: rows and checksums of every table, SQLite against MariaDB"
+  if ! db_mig_cp db verify --from "sqlite:$db" --to-dsn-file "$dsnfile" --data "$DATA_DIR" >>"$LOG" 2>&1; then
+    db_mig_cp db upgrade rollback --reason verify --detail "the second verification found a difference" --config "$conf" >>"$LOG" 2>&1 || true
+    db_mig_fail "the verification found a difference between SQLite and MariaDB; the configuration was put back on SQLite (details: $LOG)"
+    return 1
+  fi
+  db_mig_say "starting the console on MariaDB (it checks its health and goes back to SQLite by itself if it fails)"
+  systemctl start toutwaf-cp >>"$LOG" 2>&1 || log "db-migrate: systemctl start failed"
+  DBM_STOPPED=0
+  rc=0; db_mig_cp db upgrade wait --timeout "${TOUTWAF_DB_MIG_VERDICT_WAIT:-6m}" --config "$conf" >>"$LOG" 2>&1 || rc=$?
+  case "$rc" in
+    0) ;;
+    1) db_mig_wait_ready || true
+       db_mig_fail "the console failed its health check on MariaDB and went back to SQLite by itself: $(db_mig_state reason) $(db_mig_state detail | cut -c1-160)"
+       return 1;;
+    *) db_mig_fail "no verdict yet from the health check of the console (look at: toutwafctl db upgrade status); nothing was deleted"
+       return 1;;
+  esac
+  if ! db_mig_wait_ready; then
+    db_mig_fail "the console is on MariaDB but /readyz does not answer yet (look at: systemctl status toutwaf-cp, toutwafctl db upgrade status); nothing was deleted"
+    return 1
+  fi
   db_backup_units
   db_unit_dropin
-  printf 'TW_DB_PREPARE=ok\nDSN_FILE=%s\nRESULT=%s\n' "$(db_secret_file)" "$DB_RESULT"
+  db_mig_say "$(t db_mig_done "$(db_mig_state kept_as)")"
+  return 0
+}
+
+db_mig_resume_interrupted() {
+  case "$(db_mig_state phase)" in running|scheduled|switched) ;; *) return 1;; esac
+  svc_active toutwaf-cp && return 1
+  db_mig_say "an earlier move to MariaDB was interrupted ($(db_mig_state phase)) and the console is stopped: starting it, it finishes or undoes the move by itself"
+  systemctl start toutwaf-cp >>"$LOG" 2>&1 || log "db-migrate: systemctl start failed"
+  local rc=0; db_mig_cp db upgrade wait --timeout "${TOUTWAF_DB_MIG_VERDICT_WAIT:-6m}" --config "$(db_mig_conf)" >>"$LOG" 2>&1 || rc=$?
+  db_mig_wait_ready || { db_mig_say "the console does not answer yet (look at: systemctl status toutwaf-cp, toutwafctl db upgrade status)"; return 0; }
+  db_mig_say "the console is running again ($(db_mig_state phase)); details: toutwafctl db upgrade status"
+  return 0
+}
+
+db_mig_guarded() {
+  local rc=0
+  set +e
+  (
+    set -e; trap - ERR
+    trap db_mig_on_exit EXIT
+    die() { local IFS=' '; warn "$(t db_mig_failed "$*")"; exit 1; }
+    db_migrate_core
+  )
+  rc=$?
+  set -e
+  return "$rc"
+}
+
+db_migrate_after_update() {
+  [ "$DRY_RUN" = 0 ] && [ "$STAGING" = 0 ] && want_cp || return 0
+  [ "${INST_CP:-0}" = 1 ] || return 0
+  if [ "$HAS_SYSTEMD" = 1 ] && [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" != 1 ]; then load_existing_ports; db_mig_resume_interrupted && return 0; fi
+  db_mig_is_sqlite_console || return 0
+  case "${DB_ENGINE:-}" in
+    sqlite) db_mig_say "$(t db_mig_keep_sqlite)"; return 0;;
+    postgres) return 0;;
+  esac
+  if [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" = 1 ] || [ "${TOUTWAF_UPDATE_NO_DB_MOVE:-0}" = 1 ]; then db_mig_say "$(t db_mig_handled)"; return 0; fi
+  if [ "$HAS_SYSTEMD" != 1 ]; then db_mig_say "$(t db_mig_nosystemd)"; return 0; fi
+  load_existing_ports
+  db_mig_guarded || true
+  return 0
+}
+
+cmd_db_migrate() {
+  detect_installed
+  [ "$INST_CP" = 1 ] || die "$(t not_installed)"
+  [ "$DB_ENGINE" != sqlite ] && [ "$DB_ENGINE" != postgres ] || die "--db-migrate moves the console to MariaDB: it cannot be combined with --db $DB_ENGINE"
+  [ "$HAS_SYSTEMD" = 1 ] || die "$(t db_mig_nosystemd)"
+  [ "$(id -u)" = 0 ] || die "--db-migrate needs root (it installs and starts MariaDB, and stops and starts the console)"
+  load_existing_ports
+  db_mig_resume_interrupted && return 0
+  local e; e="$(db_existing_engine)"
+  if ! db_mig_is_sqlite_console; then
+    say "  $BUL $(t db_mig_already "${e:-SQLite}")"
+    return 0
+  fi
+  local rc=0; db_mig_guarded || rc=$?
+  return "$rc"
 }
 
 CHANGED=0; OLD_DP=""; UPDATE_NOOP=0; PANEL_RAN=0
@@ -12562,6 +13346,7 @@ case "$ACTION" in
   extras) persist_log; rc=0; cmd_extras || rc=$?; exit "$rc";;
   uninstall) persist_log; cmd_uninstall; exit 0;;
   dbprepare) persist_log; rc=0; cmd_db_prepare || rc=$?; exit "$rc";;
+  dbmigrate) persist_log; rc=0; cmd_db_migrate || rc=$?; exit "$rc";;
 esac
 compat_gate
 persist_log
@@ -12597,6 +13382,7 @@ sysupdate_run
 if want_cp && [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ]; then detect_public_ip; fi
 AF_FLOW=1; autofix_preflight
 do_install_flow
+if [ "$ACTION" = update ]; then db_migrate_after_update; fi
 if [ "$ACTION" = install ] || [ "$ACTION" = update ]; then node_agent_step; fi
 autofix_report_success
 if [ "$RESTORE" = 1 ]; then restore_fresh; fi

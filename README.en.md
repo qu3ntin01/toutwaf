@@ -8,7 +8,7 @@ Firewall · WAF · WAAP · API protection · anti-bot · anti-DDoS · multi-node
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.7.15** · build `dd20ac708b7a` · channel **stable** · 2026-12-10
+**Version 0.8.0** · build `ac50702cc8fc` · channel **stable** · 2026-12-13
 
 </div>
 
@@ -241,22 +241,23 @@ Targets not built for this release:
 
 ## Versions and downloads
 
-**Version 0.7.15**
+**Version 0.8.0**
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 82.9 MiB | `f392e3ee6027b0e46104e97f83273aaf23deddcb97de4a6f4f2c8845139f7831` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 82.7 MiB | `a2fd2986511023d6a1ef39512399e3816dda6f9f854b79487c37ab5f7b565f72` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.3 MiB | `434c18b372f1a8b7a7ac6074eef0d2739f41cd5028fd14e6d504db36fe02e071` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 82.8 MiB | `a848d438de48887b55c764201f96ee5f36efcd75ae910a4447816a2d8c57cbae` |
-| `toutwaf-extras.tar.gz` | any | any | 22.5 MiB | `42c26ecf3011f130a323f460519a2be3d40beb0baca62e8f23e0c77043d8002a` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 83.2 MiB | `202c627082db1a1d27f3d957f3c8d7de5b0c321e61b27c6d8c40877afbd20672` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 83.0 MiB | `4cf793068c0e02cde6727af0ca530004082e70b5e5d83fdbb8bd8e1a67c211fc` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.6 MiB | `177e95efdb0cc448993792c7d6b8c149c297f981d01ed7b861a704d192d79d16` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 83.1 MiB | `ae6dff709fd2e926b038c3bd47817890a2b331d3c712e2bd8fd4ad3f7e980bc3` |
+| `toutwaf-extras.tar.gz` | any | any | 22.7 MiB | `c941fdec22b11302047302e9dab78190fb9cfd3345c272bb482ed85dcf76a8c9` |
 
 The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.7.15` | 2026-12-10T18:21:24Z | **current** | `releases/0.7.15/` |
+| `0.8.0` | 2026-12-13T02:36:55Z | **current** | `releases/0.8.0/` |
+| `0.7.15` | 2026-12-10T18:21:24Z | available | `releases/0.7.15/` |
 | `0.7.14` | 2026-12-10T05:07:12Z | available | `releases/0.7.14/` |
 | `0.7.13` | 2026-12-09T18:43:59Z | available | `releases/0.7.13/` |
 | `0.7.12` | 2026-12-09T13:48:20Z | available | `releases/0.7.12/` |
@@ -301,7 +302,7 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md).
 Every release directory has a `SHA256SUMS` file; `channel.json` repeats the hashes of the current release. The installer checks them automatically. To verify by hand:
 
 ```sh
-cd releases/0.7.15 && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.8.0 && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Verify a release
@@ -309,7 +310,7 @@ cd releases/0.7.15 && sha256sum -c SHA256SUMS --ignore-missing
 From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `c60cbb7d62ea7c7e`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=`. To verify by hand (OpenSSL 3 or later):
 
 ```sh
-V=0.7.15; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
+V=0.8.0; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
@@ -320,13 +321,13 @@ sha256sum -c SHA256SUMS --ignore-missing
 A release signed with another key, or modified after signing, fails with "Signature Verification Failure". To trust another key (private mirror), set `TOUTWAF_RELEASE_PUBKEY` or create `<home>/conf/release.pub` before installing.
 
 <!-- installer-fingerprints -->
-**SHA-256 fingerprints of the installers of release 0.7.15**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
+**SHA-256 fingerprints of the installers of release 0.8.0**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
 
 | File | SHA-256 |
 |---|---|
-| install.sh | `164b68648dee863921ec4eaafe344805108fc32851963ba920977053a50bbdab` |
-| install.ps1 | `4d2497aebf1a3a67f9826364708c080c6527d2cdffd3c7e9ce567d194190f4ab` |
-| install-freebsd.sh | `0c3bc0c57cccdc07b1677d55fcb05daaea401d334a80c55c2de1ec6de17cce1a` |
+| install.sh | `52ba229085b1c30735999a6ec8b62430ea34d3f0cfe20e087ddad5495f58bcc7` |
+| install.ps1 | `6e17ad0064184b82fc2224c0b857672e30aa6ae4cf5b1e704ff546d749d2214f` |
+| install-freebsd.sh | `41d12a3047f720a73f914dab43119b0725766b2be92da98fd1aa3a783962195e` |
 
 ```sh
 curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh
