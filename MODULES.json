@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "id": "ansible",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-ansible-0.1.0.tar.gz",
+      "sha256": "e6951f1b57921099679b857af1b3147d1b46d9e7517585082b8cdedfc7042ec6",
+      "size": 19228
+    },
+    {
+      "id": "ci",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-ci-0.1.0.tar.gz",
+      "sha256": "dfc92f423ceeac1fcfaf5659b15b09000e103c88c35a5f040810c28cea379021",
+      "size": 17218
+    },
+    {
+      "id": "docker",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-docker-0.1.0.tar.gz",
+      "sha256": "88410dbf880d04d3e4b7fb4a9fb7ec1700c7008fd830317d200654c5e804970a",
+      "size": 8700
+    },
+    {
+      "id": "fail2ban",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-fail2ban-0.1.0.tar.gz",
+      "sha256": "a855cc3d2bab76e5467d1bdb8a5bb0074d63fa753bd054af911b9be85a006e39",
+      "size": 14191
+    },
+    {
+      "id": "helm",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-helm-0.1.0.tar.gz",
+      "sha256": "2e3a3328e9e438bc1199bfa142a3d1ad4f115295680a89ffade2a97be156ea9d",
+      "size": 12037
+    },
+    {
+      "id": "homeassistant",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-homeassistant-0.1.0.zip",
+      "sha256": "ef050ec91db262e49a4b2e827c172634d3962caea6949e4c5b080f071759bd2d",
+      "size": 29871
+    },
+    {
+      "id": "joomla",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-joomla-0.1.0.zip",
+      "sha256": "849297a5490ce99c201320e41db155bdaa970fcfeec3a735f4ab0a6e1b3c5630",
+      "size": 58145
+    },
+    {
+      "id": "n8n-node",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-n8n-node-0.1.0.tar.gz",
+      "sha256": "9e232d7a48a15db3aa9200c5b80219f3d14301f1f02683fb4a72e1b071d38a3d",
+      "size": 14445
+    },
+    {
+      "id": "nginx",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-nginx-0.1.0.tar.gz",
+      "sha256": "60f16ab8bcdeddc56777130d7565ac7bc8f04d22649667abb9e29c423c281b92",
+      "size": 10862
+    },
+    {
+      "id": "origine",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-origine-0.1.0.tar.gz",
+      "sha256": "090fbb283f4c3180ca3a92ec3c0b36c07306f876f218f8eacaaf6061958afa44",
+      "size": 14363
+    },
+    {
+      "id": "php-sdk",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-php-sdk-0.1.0.zip",
+      "sha256": "dda53722bc0623d3faad8684b0fc365d741feaf35a71da088fc38b60eae3b875",
+      "size": 23971
+    },
+    {
+      "id": "prestashop",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-prestashop-0.1.0.zip",
+      "sha256": "f0a514125627aa6e9a8b5ef2a918cb9e937ba08e91048ff6a20b0afcccd9a7a9",
+      "size": 52949
+    },
+    {
+      "id": "prometheus-grafana",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-prometheus-grafana-0.1.0.zip",
+      "sha256": "89e61d944c192579246f2bfeba0fef3a668f715da8109da5b44f8009bc1dfe11",
+      "size": 20185
+    },
+    {
+      "id": "proxies",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-proxies-0.1.0.tar.gz",
+      "sha256": "87ab77ff01e230b5bed1e5fe5d19c45128d91d44b8da42ae2bc09bcb8ddcb578",
+      "size": 13750
+    },
+    {
+      "id": "sdk-js",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-sdk-js-0.1.0.tar.gz",
+      "sha256": "dc4f2652b723aad3cd7ccafb3939dfc388b7ef62f52ba98d0d4384e2105903c6",
+      "size": 14778
+    },
+    {
+      "id": "sdk-python",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-sdk-python-0.1.0.tar.gz",
+      "sha256": "d1d738aaa9bbe3c537c4ce4725b01fb6f57532202aee9df85b67cb8d01116c96",
+      "size": 19328
+    },
+    {
+      "id": "siem",
+      "version": "0.1.0",
+      "badge": "experimental",
+      "file": "toutwaf-siem-0.1.0.tar.gz",
+      "sha256": "808c31a73c557ae91763ddefb93f8de7404349c02625034dc01e3fb35295ea93",
+      "size": 17282
+    },
+    {
+      "id": "terraform",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-terraform-0.1.0.tar.gz",
+      "sha256": "cab8ffefcf1af1b9a4bb94419702cf14d45bb4469509dce0da1afa99dc4dd0a4",
+      "size": 9573
+    },
+    {
+      "id": "whmcs",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-whmcs-0.1.0.zip",
+      "sha256": "0c9fe48e1b5ab2fe162a767cb507cfd2683fd80acc49abefdeeb829d817b5b06",
+      "size": 51418
+    },
+    {
+      "id": "wordpress",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-wordpress-0.1.0.zip",
+      "sha256": "e3413f7b645ae407c7453c1fdf7e9e749ef2966ce9d08e1ca1868d9896e4e2b4",
+      "size": 61105
+    },
+    {
+      "id": "zabbix",
+      "version": "0.1.0",
+      "badge": "experimental",
+      "file": "toutwaf-zabbix-0.1.0.tar.gz",
+      "sha256": "510b3328d1882d4b92207157fef910fccf6bb8b78f2fb298e7699d2a5b936224",
+      "size": 13337
+    }
+  ]
+}
