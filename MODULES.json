@@ -2,6 +2,14 @@
   "schema": 1,
   "modules": [
     {
+      "id": "aapanel",
+      "version": "0.1.0",
+      "badge": "experimental",
+      "file": "toutwaf-aapanel-0.1.0.tar.gz",
+      "sha256": "194254846204774fdfe04d074b40edac479e221090bdd1be1a560c4c3306a417",
+      "size": 29072
+    },
+    {
       "id": "ansible",
       "version": "0.1.0",
       "badge": "partial",
@@ -18,12 +26,44 @@
       "size": 17218
     },
     {
+      "id": "cloudpanel",
+      "version": "0.1.0",
+      "badge": "experimental",
+      "file": "toutwaf-cloudpanel-0.1.0.tar.gz",
+      "sha256": "139665f8ef9aa918f25faeec1ff3fbb456a088a1605f09a263886ddbd6f45865",
+      "size": 28907
+    },
+    {
+      "id": "cpanel",
+      "version": "0.1.0",
+      "badge": "experimental",
+      "file": "toutwaf-cpanel-0.1.0.tar.gz",
+      "sha256": "73c2fabf3cd7f241eb9720d1fe52d0fd38fda86753bb40e951ce246a4ad6db4a",
+      "size": 31366
+    },
+    {
+      "id": "directadmin",
+      "version": "0.1.0",
+      "badge": "experimental",
+      "file": "toutwaf-directadmin-0.1.0.tar.gz",
+      "sha256": "3df445e9ff858ef439dfa34ea44e418d8b599e8e069f5e9c40d80f1c52ebb970",
+      "size": 30756
+    },
+    {
       "id": "docker",
       "version": "0.1.0",
       "badge": "partial",
       "file": "toutwaf-docker-0.1.0.tar.gz",
       "sha256": "88410dbf880d04d3e4b7fb4a9fb7ec1700c7008fd830317d200654c5e804970a",
       "size": 8700
+    },
+    {
+      "id": "drupal",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-drupal-0.1.0.zip",
+      "sha256": "400fa5178065246d2836656cdafa32c8c403a78391170b3ab870111ca1b05dfa",
+      "size": 56510
     },
     {
       "id": "fail2ban",
@@ -34,12 +74,28 @@
       "size": 14191
     },
     {
+      "id": "froxlor",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-froxlor-0.1.0.tar.gz",
+      "sha256": "ef864847dc33daed9f1ba8bbd076c9fff08dd2eda30ec10502ea0b19a2e98d80",
+      "size": 33258
+    },
+    {
       "id": "helm",
       "version": "0.1.0",
       "badge": "partial",
       "file": "toutwaf-helm-0.1.0.tar.gz",
       "sha256": "2e3a3328e9e438bc1199bfa142a3d1ad4f115295680a89ffade2a97be156ea9d",
       "size": 12037
+    },
+    {
+      "id": "hestiacp",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-hestiacp-0.1.0.tar.gz",
+      "sha256": "c228e8c6d963f0d7c1e718521882418a74ff8eb6c8a7fb5836baee42aa18bf16",
+      "size": 32470
     },
     {
       "id": "homeassistant",
@@ -50,12 +106,28 @@
       "size": 29871
     },
     {
+      "id": "ispconfig",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-ispconfig-0.1.0.tar.gz",
+      "sha256": "63303f09d96949ca6d9ca1a28fa920b6eb5eff409e208eabcd6907efbdffd022",
+      "size": 33948
+    },
+    {
       "id": "joomla",
       "version": "0.1.0",
       "badge": "tested",
       "file": "toutwaf-joomla-0.1.0.zip",
       "sha256": "849297a5490ce99c201320e41db155bdaa970fcfeec3a735f4ab0a6e1b3c5630",
       "size": 58145
+    },
+    {
+      "id": "mediawiki",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-mediawiki-0.1.0.zip",
+      "sha256": "4ea4295dc110b47c1fd11e2e08e98fa164e307fb79f88309494b86b5a31adc22",
+      "size": 52985
     },
     {
       "id": "n8n-node",
@@ -66,12 +138,28 @@
       "size": 14445
     },
     {
+      "id": "nextcloud",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-nextcloud-0.1.0.zip",
+      "sha256": "486694e4bae6e43312bf42871729974e4aa295dd374a78bf1fe88c0d6bfdd80f",
+      "size": 63121
+    },
+    {
       "id": "nginx",
       "version": "0.1.0",
       "badge": "tested",
       "file": "toutwaf-nginx-0.1.0.tar.gz",
       "sha256": "60f16ab8bcdeddc56777130d7565ac7bc8f04d22649667abb9e29c423c281b92",
       "size": 10862
+    },
+    {
+      "id": "opnsense",
+      "version": "0.1.0",
+      "badge": "experimental",
+      "file": "toutwaf-opnsense-0.1.0.tar.gz",
+      "sha256": "7ddbab01b6ae8a220425cc7ce91f1952ef024c17c4f59c403711e195b6ff2beb",
+      "size": 47607
     },
     {
       "id": "origine",
@@ -82,12 +170,36 @@
       "size": 14363
     },
     {
+      "id": "panel-core",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-panel-core-0.1.0.tar.gz",
+      "sha256": "ff17841b24ec7c2fb4c0d42bcd61ee5c477670dfeb98d8c722e4a492dd81b86f",
+      "size": 31266
+    },
+    {
+      "id": "pfsense",
+      "version": "0.1.0",
+      "badge": "experimental",
+      "file": "toutwaf-pfsense-0.1.0.tar.gz",
+      "sha256": "dbf1871c8fe75bf01c44d53a0710131f4a393ecb3668d0f5e7481480df0b5b32",
+      "size": 46219
+    },
+    {
       "id": "php-sdk",
       "version": "0.1.0",
       "badge": "tested",
       "file": "toutwaf-php-sdk-0.1.0.zip",
       "sha256": "dda53722bc0623d3faad8684b0fc365d741feaf35a71da088fc38b60eae3b875",
       "size": 23971
+    },
+    {
+      "id": "phpbb",
+      "version": "0.1.0",
+      "badge": "tested",
+      "file": "toutwaf-phpbb-0.1.0.zip",
+      "sha256": "1285807c9c89cc85ac78664fe8f54fd68a71b0aa77bc294a64fdb82115616332",
+      "size": 46955
     },
     {
       "id": "prestashop",
@@ -144,6 +256,14 @@
       "file": "toutwaf-terraform-0.1.0.tar.gz",
       "sha256": "cab8ffefcf1af1b9a4bb94419702cf14d45bb4469509dce0da1afa99dc4dd0a4",
       "size": 9573
+    },
+    {
+      "id": "virtualmin",
+      "version": "0.1.0",
+      "badge": "partial",
+      "file": "toutwaf-virtualmin-0.1.0.tar.gz",
+      "sha256": "ae0f2b733709ce275f5285a865b8d06dd8e4f672a3deee981c06663c0e9d882b",
+      "size": 32207
     },
     {
       "id": "whmcs",
