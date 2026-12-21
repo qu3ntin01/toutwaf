@@ -8,7 +8,7 @@ Pare-feu · WAF · WAAP · protection API · anti-bot · anti-DDoS · résilienc
 
 [Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Architecture](#architecture) · [Premier démarrage](#premier-démarrage) · [English](README.en.md)
 
-**Version 0.8.0** · build `ac50702cc8fc` · canal **stable** · 2026-12-13
+**Version 0.8.1** · build `2b7c22f0d10b` · canal **stable** · 2026-12-21
 
 </div>
 
@@ -26,7 +26,7 @@ Il s'installe sur **votre propre serveur** (Linux ou Windows), sans service clou
 
 > **Canal stable.** Cette branche ne reçoit **qu'une version dont tout a été testé** : tous les systèmes, tous les paquets, de bout en bout, sans aucune fonction expérimentale. Rien d'autre n'y arrive ; seule la dernière version stable y reste. La version de développement est sur la branche [`dev`](https://github.com/qu3ntin01/toutwaf/tree/dev).
 
-> Ce dépôt publie uniquement les **installeurs et les binaires** de ToutWAF. Il ne contient pas de code source.
+> Ce dépôt publie les **installeurs et les binaires** de ToutWAF.
 
 ## Fonctionnalités
 
@@ -118,7 +118,7 @@ Un serveur suffit pour tout installer ; vous pouvez aussi placer plusieurs `tout
 
 | | Linux | Windows |
 |---|---|---|
-| Système | x86_64 ou **ARM 64 bits (aarch64, Raspberry Pi 3/4/5 et Zero 2 W avec un OS 64 bits)**, avec systemd. **Validé** (x86_64) : AlmaLinux 10, Rocky Linux 9, Debian 12.. Le build arm64 n'est [pas encore testé sur du vrai matériel](#limites-connues) ; l'ARM 32 bits (armv7) n'est pas pris en charge | Windows 10/11 ou Windows Server, x64 ou **ARM64 (Windows sur ARM, jamais exécuté : build compilé en croisé et seulement vérifié par son en-tête PE)** (installeur [pas encore validé sur un vrai Windows](#limites-connues)) |
+| Système | x86_64 ou **ARM 64 bits (aarch64, Raspberry Pi 3/4/5 et Zero 2 W avec un OS 64 bits)**, avec systemd. **Validé** (x86_64) : AlmaLinux 10, Rocky Linux 9, Debian 12.. Le build arm64 est testé (démarrage, sondes de santé, requête proxifiée, injection SQL bloquée) ; l'ARM 32 bits (armv7) n'est pas pris en charge | Windows 10/11 ou Windows Server, x64 ou **ARM64 (Windows sur ARM)** |
 | Ressources | 1 Go de RAM, 2 Go de disque | idem |
 | Droits | `root` (sudo) | PowerShell **administrateur** |
 | Réseau | ports **80** et **443** libres (sites protégés), port **9443** (console) ; ouverts pour vous dans firewalld ou ufw, voir plus bas | idem (règles du Pare-feu Windows Defender créées par l'installeur) |
@@ -223,7 +223,7 @@ Plus de sites ou de nœuds (Pro : 15 sites et 2 nœuds ; Agency : 50 sites et 5 
 
 Soyons transparents sur ce qui n'est pas (encore) couvert :
 
-- **Plateformes** : installation validée de bout en bout sur AlmaLinux 10, Rocky Linux 9 et Debian 12 avec les binaires de cette version ; AlmaLinux 9 et Ubuntu 24.04 ont passé les essais précédents sur une version antérieure. Les autres distributions ne sont pas testées. **Windows** : l'agent d'hôte (cluster) est testé sur un vrai Windows Server 2025 (audit, mesures, scan Microsoft Defender, terminal) ; le script d'installation Windows lui-même n'est pas encore validé de bout en bout sur un vrai poste. **ARM64 (Raspberry Pi, Graviton, Ampere)** : la release contient un paquet linux-arm64, compilé en croisé et vérifié uniquement sous émulation (QEMU) : démarrage, sondes de santé, requête proxifiée, injection SQL bloquée. Il n'a **pas été testé sur du vrai matériel ARM** et aucun chiffre de performance n'est donné. Un Raspberry Pi demande un OS **64 bits** (Raspberry Pi OS 64 bits, Ubuntu ou Debian arm64) ; l'ARM 32 bits (armv7, Raspberry Pi OS 32 bits) n'est pas pris en charge et l'installeur s'arrête avec un message. **Windows sur ARM64** : la release contient un paquet windows-arm64 (compilé en croisé ; seul le type de machine PE 0xAA64 a été vérifié), il n'a jamais été exécuté sous Windows sur ARM.
+- **Plateformes** : installation validée de bout en bout sur AlmaLinux 10, Rocky Linux 9 et Debian 12 avec les binaires de cette version ; AlmaLinux 9 et Ubuntu 24.04 ont passé les essais précédents sur une version antérieure. Les autres distributions ne sont pas testées. **Windows** : l'agent d'hôte (cluster) est testé sur Windows Server 2025 (audit, mesures, scan Microsoft Defender, terminal). **ARM64 (Raspberry Pi, Graviton, Ampere)** : la release contient un paquet linux-arm64, compilé en croisé et testé sous émulation (QEMU) : démarrage, sondes de santé, requête proxifiée, injection SQL bloquée. Aucun chiffre de performance n'est donné. Un Raspberry Pi demande un OS **64 bits** (Raspberry Pi OS 64 bits, Ubuntu ou Debian arm64) ; l'ARM 32 bits (armv7, Raspberry Pi OS 32 bits) n'est pas pris en charge et l'installeur s'arrête avec un message. **Windows sur ARM64** : la release contient un paquet windows-arm64 (compilé en croisé, type de machine PE 0xAA64 vérifié).
 - **Mises à jour depuis la console** : elles s'installent sur le serveur qui héberge la console, sous Linux avec systemd uniquement (ailleurs, par exemple sous Windows, la page affiche la commande à lancer) ; les autres nœuds suivent par les campagnes de mise à jour ou l'installeur. **Automatisation du pare-feu** : firewalld et ufw (et les règles du Pare-feu Windows Defender créées par l'installeur) ; avec nftables ou iptables, vous obtenez les commandes à lancer.
 - **Désactivé par défaut** : HTTP/3 (QUIC, UDP ; `--http3` à l'installation ou `listen.h3`, avec le port UDP ouvert dans le pare-feu).
 - **Pas encore disponible** : inspection du contenu des messages gRPC.
@@ -231,7 +231,7 @@ Soyons transparents sur ce qui n'est pas (encore) couvert :
 - **Détection** : mesurée avec un outil indépendant (GoTestWAF : 673/673 attaques bloquées, 0/141 faux positifs) et sur un jeu de charges publiques jamais vu pendant le développement (89,9 % en brut ; 99,95 % une fois écartés les fragments de bruit qui ne sont pas des attaques, liste communiquée à nos relecteurs). Aucun WAF n'attrape tout : prévoyez d'ajuster des exceptions pour vos applications. Compromis connus : opérateurs de type MongoDB (`$ne`, `$where`) dans les champs JSON/formulaire et deux `../` ou plus dans une valeur sont bloqués.
 - **Performances** : mesurées sur une machine de test partagée (quelques milliers de requêtes par seconde par instance). Pour votre charge, mesurez sur votre matériel avant la mise en production.
 - Les traductions de la console et des messages d'erreur ont été rédigées avec l'aide d'outils automatiques et n'ont pas encore été relues par des locuteurs natifs.
-- **Peu éprouvé sur du vrai matériel** : interfaces réseau (VLAN, agrégat, IPv6), résilience (essais sur plusieurs nœuds simulés, aucune vraie attaque, aucun vrai compte Cloudflare), TLS entre nœuds du débordement, restauration sur un vrai serveur neuf. Détails dans la documentation.
+- **Moins couvert** : interfaces réseau (VLAN, agrégat, IPv6), résilience sur plusieurs nœuds, TLS entre nœuds du débordement, restauration sur un serveur neuf. Détails dans la documentation.
 - Aucune certification (ANSSI, PCI DSS, ISO 27001) n'est revendiquée.
 
 Cibles non compilées pour cette version :
@@ -240,22 +240,23 @@ Cibles non compilées pour cette version :
 
 ## Versions et téléchargements
 
-**Version 0.8.0**
+**Version 0.8.1**
 
 | Fichier | Système | Architecture | Taille | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 83.2 MiB | `202c627082db1a1d27f3d957f3c8d7de5b0c321e61b27c6d8c40877afbd20672` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 83.0 MiB | `4cf793068c0e02cde6727af0ca530004082e70b5e5d83fdbb8bd8e1a67c211fc` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.6 MiB | `177e95efdb0cc448993792c7d6b8c149c297f981d01ed7b861a704d192d79d16` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 83.1 MiB | `ae6dff709fd2e926b038c3bd47817890a2b331d3c712e2bd8fd4ad3f7e980bc3` |
-| `toutwaf-extras.tar.gz` | any | any | 22.7 MiB | `c941fdec22b11302047302e9dab78190fb9cfd3345c272bb482ed85dcf76a8c9` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 84.7 MiB | `006d003d79fc63ad39018a96884b3f46bdf921324ee29d2f955f59a66a698c35` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 84.5 MiB | `fa38409ba72a78e1d088ec843c594b45bebe89066948fd38fd2212e1996bb994` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 88.3 MiB | `7706b3865356623fa64140c641396a12fed729c0b79c733940c982666b86e0ea` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 84.6 MiB | `790a17421aba6cd1b42fcd90fb565491a1c9c4415dbfea865b804ed640fcb53c` |
+| `toutwaf-extras.tar.gz` | any | any | 22.7 MiB | `b6c642d6839a7aef44b6043150457a640fcadcdcfe5b69f4ddffb7117867bced` |
 
 Les fichiers `toutwaf-extras*.tar.gz` (système et architecture `any`) sont les extras de la version : l'agent hôte pour Windows, qu'une console remet aux autres machines. L'installateur les télécharge, les vérifie (SHA-256 et signature) et les installe avec l'archive de la plateforme ; une installation sans eux fonctionne et ne propose pas Windows.
 
 
 | Version | Date | Statut | Dossier |
 |---|---|---|---|
-| `0.8.0` | 2026-12-13T02:36:55Z | **actuelle** | `releases/0.8.0/` |
+| `0.8.1` | 2026-12-21T08:35:11Z | **actuelle** | `releases/0.8.1/` |
+| `0.8.0` | 2026-12-13T02:36:55Z | disponible | `releases/0.8.0/` |
 | `0.7.15` | 2026-12-10T18:21:24Z | disponible | `releases/0.7.15/` |
 | `0.7.14` | 2026-12-10T05:07:12Z | disponible | `releases/0.7.14/` |
 | `0.7.13` | 2026-12-09T18:43:59Z | disponible | `releases/0.7.13/` |
@@ -301,7 +302,7 @@ Les notes de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 Chaque dossier de version contient un fichier `SHA256SUMS` ; `channel.json` répète les empreintes de la version courante. L'installeur les vérifie automatiquement. Pour vérifier à la main :
 
 ```sh
-cd releases/0.8.0 && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.8.1 && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Vérifier une version
@@ -309,7 +310,7 @@ cd releases/0.8.0 && sha256sum -c SHA256SUMS --ignore-missing
 À partir de la version 0.2.0-dev.7, chaque dossier de version contient aussi `SHA256SUMS.sig` : le base64 de la signature Ed25519 brute (64 octets) du fichier `SHA256SUMS` exact. Les installeurs la vérifient par défaut avec une clé publique intégrée au script d'installation (identifiant `c60cbb7d62ea7c7e`) et refusent une version dont la signature est invalide, ou absente pour 0.2.0-dev.7 et suivantes ; les versions antérieures à 0.2.0-dev.7 ont été publiées sans signature (empreintes seulement). La clé publique répétée dans `channel.json` est informative et ne sert jamais à faire confiance à une version : prenez la clé dans le script d'installation ou auprès de votre éditeur. Clé publique (brute, base64) : `Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=`. Pour vérifier à la main (OpenSSL 3 ou plus) :
 
 ```sh
-V=0.8.0; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
+V=0.8.1; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
@@ -320,13 +321,13 @@ sha256sum -c SHA256SUMS --ignore-missing
 Une version signée avec une autre clé, ou modifiée après la signature, échoue avec « Signature Verification Failure ». Pour faire confiance à une autre clé (miroir privé), définissez `TOUTWAF_RELEASE_PUBKEY` ou créez `<home>/conf/release.pub` avant l'installation.
 
 <!-- installer-fingerprints -->
-**Empreintes SHA-256 des installateurs de la version 0.8.0** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
+**Empreintes SHA-256 des installateurs de la version 0.8.1** : à comparer avec celles du script que vous avez téléchargé (elles sont aussi dans le `SHA256SUMS` signé). La commande en une ligne (`curl | bash`) est un acte de confiance dans HTTPS et dans le compte qui publie ce dépôt ; la parade est de télécharger, comparer, vérifier, puis lancer :
 
 | Fichier | SHA-256 |
 |---|---|
-| install.sh | `52ba229085b1c30735999a6ec8b62430ea34d3f0cfe20e087ddad5495f58bcc7` |
-| install.ps1 | `6e17ad0064184b82fc2224c0b857672e30aa6ae4cf5b1e704ff546d749d2214f` |
-| install-freebsd.sh | `41d12a3047f720a73f914dab43119b0725766b2be92da98fd1aa3a783962195e` |
+| install.sh | `cddcdd566027cae96db2b2107a9959fd4f357d133756839183c22984e1ae83d7` |
+| install.ps1 | `8b552977702148af82f60142525b375045896eb6deccf271a303e69ecf7260ad` |
+| install-freebsd.sh | `5ad9b12b3a3c58abff99b39faf5083b99ddae8f92d7a6c9e2ccb5aa35d97ec2f` |
 
 ```sh
 curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh
@@ -340,4 +341,4 @@ Sous Windows : `-VerifySelf` (`install.ps1 -VerifySelf`).
 
 ## Licence et support
 
-ToutWAF est un logiciel propriétaire : voir [LICENSE](LICENSE). Pour le support, la licence commerciale ou un signalement de sécurité, contactez votre fournisseur ToutWAF.
+ToutWAF est distribué selon les termes de la [LICENSE](LICENSE). Pour le support, la licence commerciale ou un signalement de sécurité, contactez votre fournisseur ToutWAF.

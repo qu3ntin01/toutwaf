@@ -27,6 +27,8 @@ en|m_abi_unmirrored|ABI %s is not mirrored (14 and 15, amd64 and aarch64): FreeB
 en|m_mirror_off|ToutWAF package repository disabled: FreeBSD upstream only
 en|m_mirror_down|The ToutWAF package repository does not answer (%s): the FreeBSD upstream repository is used instead
 en|m_mirror_ok|Package source: ToutWAF repository (signed, key fingerprint embedded), FreeBSD upstream as fallback
+en|m_oversize|Joining %s from the ToutWAF repository (%s parts, each checked)
+en|m_oversize_skip|The large packages of the ToutWAF repository could not be used (%s): they come from the FreeBSD upstream repository
 en|m_pkgs|Packages: %s
 en|m_pkg_fail|pkg install failed (see above): run again with --no-mirror to use FreeBSD upstream only
 en|m_pkg_bootstrap|Installing the pkg tool (bootstrap from the FreeBSD repository)
@@ -69,6 +71,28 @@ en|m_bad_feature|Unknown feature: %s
 en|m_bad_value|Invalid value for %s: %s
 en|m_av_off|The antivirus is not installed: it is not offered on FreeBSD
 en|m_done|Done
+en|m_dg_dry_remove|stop and disable toutwaf_helpers toutwaf_dp toutwaf_cp, remove the rc.d scripts, the pf anchors, the programs and the helpers
+en|m_dg_dry_probe|would probe %s/meta.conf (timeout %ss) and enable the ToutWAF repository when it answers
+en|m_dg_dry_repo|write %s/repos/toutwaf.conf (url %s, signature_type fingerprints, priority 10) and the embedded fingerprint %s
+en|m_dg_dry_bootstrap|pkg bootstrap when /usr/local/sbin/pkg is missing
+en|m_dg_pkg_upd|the packages could not be updated (see above); the programs are updated all the same
+en|m_dg_dry_user|pw groupadd/useradd %s (no login shell, home %s), create %s/{bin,conf,data,logs} and the state directories of the helpers
+en|m_dg_tarball_nosig|--tarball: the archive is not checked against a signature; use it only for a file you verified yourself
+en|m_dg_dry_download|would read channel.json, download toutwaf-freebsd-%s.tar.gz and verify SHA256SUMS and its signature
+en|m_dg_rel_missing|%s missing from the release
+en|m_dg_install_fail|cannot install %s
+en|m_dg_dry_bins|install toutwaf-dp toutwaf-cp toutwafctl into %s (previous ones kept as *.prev), agent-dist into %s/agent-dist
+en|m_dg_dry_helpers|install the root helpers and toutwaf-helperd into %s, the rc.d scripts into /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf
+en|m_dg_keep_installer|toutwaf-install could not be kept: download install-freebsd.sh again to update
+en|m_dg_dry_portacl|kldload mac_portacl; sysctl.conf block toutwaf-portacl with security.mac.portacl.rules for the data plane
+en|m_dg_portacl_fail|mac_portacl could not be loaded: the data plane needs the ports below 1024 (see docs/design/freebsd.md)
+en|m_dg_dry_pf|add the anchors of ToutWAF to /etc/pf.conf (checked with pfctl -n first, the previous file kept)
+en|m_dg_dry_services|sysrc <service>_enable=YES and service <service> restart for: %s
+en|m_dg_svc_fail|service %s did not start: see %s
+en|m_dg_agent_refused|the ToutWAF agent is not installed on this node (--no-agent): it cannot take the DNS role until you run the installer with --update --agent
+en|m_dg_agent_present|the ToutWAF agent is already installed on this machine: left as it is
+en|m_dg_agent_enrolled|ToutWAF agent installed and enrolled as '%s': it opens no port and has no role; the console gives it one (DNS > Servers)
+en|m_dg_agent_notinstalled|the ToutWAF agent was not installed on this node: %s. The node works as before; run the installer with --update to try again
 fr|m_title|Installateur ToutWAF pour FreeBSD
 fr|m_not_freebsd|Cet installateur est pour FreeBSD (uname indique %s)
 fr|m_root|Exécutez en root (ou utilisez --dry-run)
@@ -78,6 +102,8 @@ fr|m_abi_unmirrored|L'ABI %s n'est pas en miroir (14 et 15, amd64 et aarch64) : 
 fr|m_mirror_off|Dépôt de paquets ToutWAF désactivé : dépôt FreeBSD amont seulement
 fr|m_mirror_down|Le dépôt de paquets ToutWAF ne répond pas (%s) : le dépôt FreeBSD amont est utilisé à la place
 fr|m_mirror_ok|Source des paquets : dépôt ToutWAF (signé, empreinte de clé intégrée), dépôt FreeBSD amont en repli
+fr|m_oversize|Assemblage de %s depuis le dépôt ToutWAF (%s parties, chacune vérifiée)
+fr|m_oversize_skip|Les gros paquets du dépôt ToutWAF n'ont pas pu être utilisés (%s) : ils viennent du dépôt FreeBSD amont
 fr|m_pkgs|Paquets : %s
 fr|m_pkg_fail|pkg install a échoué (voir plus haut) : relancez avec --no-mirror pour n'utiliser que le dépôt FreeBSD amont
 fr|m_pkg_bootstrap|Installation de l'outil pkg (amorçage depuis le dépôt FreeBSD)
@@ -120,6 +146,28 @@ fr|m_bad_feature|Fonction inconnue : %s
 fr|m_bad_value|Valeur invalide pour %s : %s
 fr|m_av_off|L'antivirus n'est pas installé : il n'est pas proposé sous FreeBSD
 fr|m_done|Terminé
+fr|m_dg_dry_remove|arrêter et désactiver toutwaf_helpers toutwaf_dp toutwaf_cp, supprimer les scripts rc.d, les ancres pf, les programmes et les assistants
+fr|m_dg_dry_probe|sonderait %s/meta.conf (délai %ss) et activerait le dépôt ToutWAF s'il répond
+fr|m_dg_dry_repo|écrire %s/repos/toutwaf.conf (url %s, signature_type fingerprints, priority 10) et l'empreinte intégrée %s
+fr|m_dg_dry_bootstrap|pkg bootstrap si /usr/local/sbin/pkg est absent
+fr|m_dg_pkg_upd|les paquets n'ont pas pu être mis à jour (voir ci-dessus) ; les programmes sont mis à jour quand même
+fr|m_dg_dry_user|pw groupadd/useradd %s (sans shell de connexion, dossier personnel %s), créer %s/{bin,conf,data,logs} et les répertoires d'état des assistants
+fr|m_dg_tarball_nosig|--tarball : l'archive n'est pas vérifiée par une signature ; utilisez-le seulement pour un fichier que vous avez vérifié vous-même
+fr|m_dg_dry_download|lirait channel.json, téléchargerait toutwaf-freebsd-%s.tar.gz et vérifierait SHA256SUMS et sa signature
+fr|m_dg_rel_missing|%s absent de la version
+fr|m_dg_install_fail|impossible d'installer %s
+fr|m_dg_dry_bins|installer toutwaf-dp toutwaf-cp toutwafctl dans %s (les précédents gardés en *.prev), agent-dist dans %s/agent-dist
+fr|m_dg_dry_helpers|installer les assistants root et toutwaf-helperd dans %s, les scripts rc.d dans /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf
+fr|m_dg_keep_installer|toutwaf-install n'a pas pu être conservé : retéléchargez install-freebsd.sh pour mettre à jour
+fr|m_dg_dry_portacl|kldload mac_portacl ; bloc toutwaf-portacl de sysctl.conf avec security.mac.portacl.rules pour le plan de données
+fr|m_dg_portacl_fail|mac_portacl n'a pas pu être chargé : le plan de données a besoin des ports inférieurs à 1024 (voir docs/design/freebsd.md)
+fr|m_dg_dry_pf|ajouter les ancres de ToutWAF à /etc/pf.conf (vérifié d'abord avec pfctl -n, l'ancien fichier conservé)
+fr|m_dg_dry_services|sysrc <service>_enable=YES et service <service> restart pour : %s
+fr|m_dg_svc_fail|le service %s n'a pas démarré : voir %s
+fr|m_dg_agent_refused|l'agent ToutWAF n'est pas installé sur ce nœud (--no-agent) : il ne peut pas prendre le rôle DNS tant que vous n'exécutez pas l'installateur avec --update --agent
+fr|m_dg_agent_present|l'agent ToutWAF est déjà installé sur cette machine : laissé tel quel
+fr|m_dg_agent_enrolled|agent ToutWAF installé et inscrit sous '%s' : il n'ouvre aucun port et n'a aucun rôle ; la console lui en donne un (DNS > Serveurs)
+fr|m_dg_agent_notinstalled|l'agent ToutWAF n'a pas été installé sur ce nœud : %s. Le nœud fonctionne comme avant ; exécutez l'installateur avec --update pour réessayer
 es|m_title|Instalador de ToutWAF para FreeBSD
 es|m_not_freebsd|Este instalador es para FreeBSD (uname dice %s)
 es|m_root|Ejecute como root (o use --dry-run)
@@ -129,6 +177,8 @@ es|m_abi_unmirrored|La ABI %s no está en el espejo (14 y 15, amd64 y aarch64): 
 es|m_mirror_off|Repositorio de paquetes de ToutWAF desactivado: solo el de FreeBSD
 es|m_mirror_down|El repositorio de paquetes de ToutWAF no responde (%s): se usa el de FreeBSD
 es|m_mirror_ok|Origen de paquetes: repositorio de ToutWAF (firmado, huella de clave integrada) y el de FreeBSD como respaldo
+es|m_oversize|Uniendo %s desde el repositorio de ToutWAF (%s partes, cada una verificada)
+es|m_oversize_skip|No se pudieron usar los paquetes grandes del repositorio de ToutWAF (%s): se toman del repositorio de FreeBSD
 es|m_pkgs|Paquetes: %s
 es|m_pkg_fail|pkg install falló (vea arriba): vuelva a ejecutar con --no-mirror para usar solo FreeBSD
 es|m_pkg_bootstrap|Instalando la herramienta pkg (arranque desde el repositorio de FreeBSD)
@@ -171,6 +221,28 @@ es|m_bad_feature|Función desconocida: %s
 es|m_bad_value|Valor no válido para %s: %s
 es|m_av_off|El antivirus no se instala: no se ofrece en FreeBSD
 es|m_done|Hecho
+es|m_dg_dry_remove|detener y desactivar toutwaf_helpers toutwaf_dp toutwaf_cp, eliminar los scripts rc.d, los anclajes pf, los programas y los asistentes
+es|m_dg_dry_probe|sondearía %s/meta.conf (tiempo de espera %ss) y activaría el repositorio de ToutWAF si responde
+es|m_dg_dry_repo|escribir %s/repos/toutwaf.conf (url %s, signature_type fingerprints, priority 10) y la huella integrada %s
+es|m_dg_dry_bootstrap|pkg bootstrap si falta /usr/local/sbin/pkg
+es|m_dg_pkg_upd|no se han podido actualizar los paquetes (véase arriba); los programas se actualizan de todos modos
+es|m_dg_dry_user|pw groupadd/useradd %s (sin shell de inicio, directorio personal %s), crear %s/{bin,conf,data,logs} y los directorios de estado de los asistentes
+es|m_dg_tarball_nosig|--tarball: el archivo no se comprueba con una firma; úselo solo con un archivo que haya verificado usted mismo
+es|m_dg_dry_download|leería channel.json, descargaría toutwaf-freebsd-%s.tar.gz y verificaría SHA256SUMS y su firma
+es|m_dg_rel_missing|%s no está en la versión
+es|m_dg_install_fail|no se puede instalar %s
+es|m_dg_dry_bins|instalar toutwaf-dp toutwaf-cp toutwafctl en %s (los anteriores se guardan como *.prev), agent-dist en %s/agent-dist
+es|m_dg_dry_helpers|instalar los asistentes de root y toutwaf-helperd en %s, los scripts rc.d en /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf
+es|m_dg_keep_installer|no se ha podido conservar toutwaf-install: vuelva a descargar install-freebsd.sh para actualizar
+es|m_dg_dry_portacl|kldload mac_portacl; bloque toutwaf-portacl de sysctl.conf con security.mac.portacl.rules para el plano de datos
+es|m_dg_portacl_fail|no se ha podido cargar mac_portacl: el plano de datos necesita los puertos inferiores a 1024 (véase docs/design/freebsd.md)
+es|m_dg_dry_pf|añadir los anclajes de ToutWAF a /etc/pf.conf (comprobado antes con pfctl -n, se conserva el archivo anterior)
+es|m_dg_dry_services|sysrc <service>_enable=YES y service <service> restart para: %s
+es|m_dg_svc_fail|el servicio %s no ha arrancado: véase %s
+es|m_dg_agent_refused|el agente ToutWAF no está instalado en este nodo (--no-agent): no puede asumir el rol DNS hasta que ejecute el instalador con --update --agent
+es|m_dg_agent_present|el agente ToutWAF ya está instalado en esta máquina: se deja tal cual
+es|m_dg_agent_enrolled|agente ToutWAF instalado e inscrito como '%s': no abre ningún puerto ni tiene rol; la consola le asigna uno (DNS > Servidores)
+es|m_dg_agent_notinstalled|no se ha instalado el agente ToutWAF en este nodo: %s. El nodo funciona como antes; ejecute el instalador con --update para volver a intentarlo
 de|m_title|ToutWAF-Installer für FreeBSD
 de|m_not_freebsd|Dieser Installer ist für FreeBSD (uname meldet %s)
 de|m_root|Als root ausführen (oder --dry-run verwenden)
@@ -180,6 +252,8 @@ de|m_abi_unmirrored|Die ABI %s wird nicht gespiegelt (14 und 15, amd64 und aarch
 de|m_mirror_off|ToutWAF-Paketquelle deaktiviert: nur FreeBSD-Upstream
 de|m_mirror_down|Die ToutWAF-Paketquelle antwortet nicht (%s): stattdessen wird das FreeBSD-Upstream-Repository verwendet
 de|m_mirror_ok|Paketquelle: ToutWAF-Repository (signiert, Schlüssel-Fingerabdruck eingebettet), FreeBSD-Upstream als Rückfall
+de|m_oversize|%s wird aus der ToutWAF-Paketquelle zusammengesetzt (%s Teile, jeder geprüft)
+de|m_oversize_skip|Die großen Pakete der ToutWAF-Paketquelle konnten nicht verwendet werden (%s): sie kommen aus dem FreeBSD-Upstream-Repository
 de|m_pkgs|Pakete: %s
 de|m_pkg_fail|pkg install ist fehlgeschlagen (siehe oben): mit --no-mirror erneut starten, um nur FreeBSD-Upstream zu verwenden
 de|m_pkg_bootstrap|pkg wird installiert (Bootstrap aus dem FreeBSD-Repository)
@@ -222,6 +296,28 @@ de|m_bad_feature|Unbekannte Funktion: %s
 de|m_bad_value|Ungültiger Wert für %s: %s
 de|m_av_off|Das Antivirenprogramm wird nicht installiert: unter FreeBSD nicht angeboten
 de|m_done|Fertig
+de|m_dg_dry_remove|toutwaf_helpers toutwaf_dp toutwaf_cp stoppen und deaktivieren, die rc.d-Skripte, die pf-Anker, die Programme und die Hilfsprogramme entfernen
+de|m_dg_dry_probe|würde %s/meta.conf abfragen (Zeitlimit %ss) und das ToutWAF-Repository aktivieren, wenn es antwortet
+de|m_dg_dry_repo|%s/repos/toutwaf.conf schreiben (url %s, signature_type fingerprints, priority 10) und den eingebetteten Fingerabdruck %s
+de|m_dg_dry_bootstrap|pkg bootstrap, wenn /usr/local/sbin/pkg fehlt
+de|m_dg_pkg_upd|die Pakete konnten nicht aktualisiert werden (siehe oben); die Programme werden trotzdem aktualisiert
+de|m_dg_dry_user|pw groupadd/useradd %s (keine Login-Shell, Home %s), %s/{bin,conf,data,logs} und die Statusverzeichnisse der Hilfsprogramme anlegen
+de|m_dg_tarball_nosig|--tarball: das Archiv wird nicht gegen eine Signatur geprüft; nur für eine selbst geprüfte Datei verwenden
+de|m_dg_dry_download|würde channel.json lesen, toutwaf-freebsd-%s.tar.gz herunterladen und SHA256SUMS samt Signatur prüfen
+de|m_dg_rel_missing|%s fehlt in der Version
+de|m_dg_install_fail|%s kann nicht installiert werden
+de|m_dg_dry_bins|toutwaf-dp toutwaf-cp toutwafctl nach %s installieren (die vorherigen als *.prev behalten), agent-dist nach %s/agent-dist
+de|m_dg_dry_helpers|die root-Hilfsprogramme und toutwaf-helperd nach %s installieren, die rc.d-Skripte nach /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf
+de|m_dg_keep_installer|toutwaf-install konnte nicht behalten werden: install-freebsd.sh zum Aktualisieren erneut herunterladen
+de|m_dg_dry_portacl|kldload mac_portacl; sysctl.conf-Block toutwaf-portacl mit security.mac.portacl.rules für die Datenebene
+de|m_dg_portacl_fail|mac_portacl konnte nicht geladen werden: die Datenebene braucht die Ports unter 1024 (siehe docs/design/freebsd.md)
+de|m_dg_dry_pf|die Anker von ToutWAF zu /etc/pf.conf hinzufügen (zuerst mit pfctl -n geprüft, die vorherige Datei bleibt erhalten)
+de|m_dg_dry_services|sysrc <service>_enable=YES und service <service> restart für: %s
+de|m_dg_svc_fail|Dienst %s wurde nicht gestartet: siehe %s
+de|m_dg_agent_refused|der ToutWAF-Agent ist auf diesem Knoten nicht installiert (--no-agent): er kann die DNS-Rolle erst übernehmen, wenn Sie das Installationsprogramm mit --update --agent ausführen
+de|m_dg_agent_present|der ToutWAF-Agent ist auf dieser Maschine bereits installiert: bleibt unverändert
+de|m_dg_agent_enrolled|ToutWAF-Agent installiert und als '%s' angemeldet: er öffnet keinen Port und hat keine Rolle; die Konsole gibt ihm eine (DNS > Server)
+de|m_dg_agent_notinstalled|der ToutWAF-Agent wurde auf diesem Knoten nicht installiert: %s. Der Knoten funktioniert wie bisher; führen Sie das Installationsprogramm mit --update aus, um es erneut zu versuchen
 it|m_title|Installer di ToutWAF per FreeBSD
 it|m_not_freebsd|Questo installer è per FreeBSD (uname indica %s)
 it|m_root|Eseguire come root (oppure usare --dry-run)
@@ -231,6 +327,8 @@ it|m_abi_unmirrored|L'ABI %s non è nel mirror (14 e 15, amd64 e aarch64): solo 
 it|m_mirror_off|Repository di pacchetti ToutWAF disattivato: solo quello di FreeBSD
 it|m_mirror_down|Il repository di pacchetti ToutWAF non risponde (%s): si usa quello di FreeBSD
 it|m_mirror_ok|Origine dei pacchetti: repository ToutWAF (firmato, impronta della chiave incorporata), FreeBSD come ripiego
+it|m_oversize|Assemblaggio di %s dal repository ToutWAF (%s parti, ognuna verificata)
+it|m_oversize_skip|Non è stato possibile usare i pacchetti grandi del repository ToutWAF (%s): vengono presi dal repository FreeBSD
 it|m_pkgs|Pacchetti: %s
 it|m_pkg_fail|pkg install non è riuscito (vedi sopra): rilanciare con --no-mirror per usare solo FreeBSD
 it|m_pkg_bootstrap|Installazione dello strumento pkg (bootstrap dal repository FreeBSD)
@@ -273,6 +371,28 @@ it|m_bad_feature|Funzione sconosciuta: %s
 it|m_bad_value|Valore non valido per %s: %s
 it|m_av_off|L'antivirus non viene installato: non è offerto su FreeBSD
 it|m_done|Fatto
+it|m_dg_dry_remove|arrestare e disattivare toutwaf_helpers toutwaf_dp toutwaf_cp, rimuovere gli script rc.d, gli anchor pf, i programmi e gli assistenti
+it|m_dg_dry_probe|interrogherebbe %s/meta.conf (timeout %ss) e attiverebbe il repository ToutWAF se risponde
+it|m_dg_dry_repo|scrivere %s/repos/toutwaf.conf (url %s, signature_type fingerprints, priority 10) e l'impronta integrata %s
+it|m_dg_dry_bootstrap|pkg bootstrap se /usr/local/sbin/pkg manca
+it|m_dg_pkg_upd|impossibile aggiornare i pacchetti (vedere sopra); i programmi vengono aggiornati comunque
+it|m_dg_dry_user|pw groupadd/useradd %s (nessuna shell di login, home %s), creare %s/{bin,conf,data,logs} e le directory di stato degli assistenti
+it|m_dg_tarball_nosig|--tarball: l'archivio non viene verificato con una firma; usarlo solo per un file verificato di persona
+it|m_dg_dry_download|leggerebbe channel.json, scaricherebbe toutwaf-freebsd-%s.tar.gz e verificherebbe SHA256SUMS e la sua firma
+it|m_dg_rel_missing|%s mancante nel rilascio
+it|m_dg_install_fail|impossibile installare %s
+it|m_dg_dry_bins|installare toutwaf-dp toutwaf-cp toutwafctl in %s (i precedenti conservati come *.prev), agent-dist in %s/agent-dist
+it|m_dg_dry_helpers|installare gli assistenti root e toutwaf-helperd in %s, gli script rc.d in /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf
+it|m_dg_keep_installer|impossibile conservare toutwaf-install: scaricare di nuovo install-freebsd.sh per aggiornare
+it|m_dg_dry_portacl|kldload mac_portacl; blocco toutwaf-portacl di sysctl.conf con security.mac.portacl.rules per il piano dati
+it|m_dg_portacl_fail|impossibile caricare mac_portacl: il piano dati ha bisogno delle porte sotto 1024 (vedere docs/design/freebsd.md)
+it|m_dg_dry_pf|aggiungere gli anchor di ToutWAF a /etc/pf.conf (verificato prima con pfctl -n, il file precedente conservato)
+it|m_dg_dry_services|sysrc <service>_enable=YES e service <service> restart per: %s
+it|m_dg_svc_fail|il servizio %s non si è avviato: vedere %s
+it|m_dg_agent_refused|l'agente ToutWAF non è installato su questo nodo (--no-agent): non può assumere il ruolo DNS finché non si esegue il programma di installazione con --update --agent
+it|m_dg_agent_present|l'agente ToutWAF è già installato su questa macchina: lasciato com'è
+it|m_dg_agent_enrolled|agente ToutWAF installato e registrato come '%s': non apre alcuna porta e non ha alcun ruolo; la console gliene assegna uno (DNS > Server)
+it|m_dg_agent_notinstalled|l'agente ToutWAF non è stato installato su questo nodo: %s. Il nodo funziona come prima; eseguire il programma di installazione con --update per riprovare
 pt|m_title|Instalador do ToutWAF para FreeBSD
 pt|m_not_freebsd|Este instalador é para FreeBSD (o uname indica %s)
 pt|m_root|Execute como root (ou use --dry-run)
@@ -282,6 +402,8 @@ pt|m_abi_unmirrored|A ABI %s não está no espelho (14 e 15, amd64 e aarch64): a
 pt|m_mirror_off|Repositório de pacotes do ToutWAF desativado: apenas o do FreeBSD
 pt|m_mirror_down|O repositório de pacotes do ToutWAF não responde (%s): usa-se o do FreeBSD
 pt|m_mirror_ok|Origem dos pacotes: repositório do ToutWAF (assinado, impressão digital da chave incorporada), FreeBSD como alternativa
+pt|m_oversize|A juntar %s a partir do repositório do ToutWAF (%s partes, cada uma verificada)
+pt|m_oversize_skip|Não foi possível usar os pacotes grandes do repositório do ToutWAF (%s): vêm do repositório do FreeBSD
 pt|m_pkgs|Pacotes: %s
 pt|m_pkg_fail|pkg install falhou (veja acima): execute de novo com --no-mirror para usar só o FreeBSD
 pt|m_pkg_bootstrap|Instalando a ferramenta pkg (bootstrap a partir do repositório do FreeBSD)
@@ -324,6 +446,28 @@ pt|m_bad_feature|Funcionalidade desconhecida: %s
 pt|m_bad_value|Valor inválido para %s: %s
 pt|m_av_off|O antivírus não é instalado: não é oferecido no FreeBSD
 pt|m_done|Concluído
+pt|m_dg_dry_remove|parar e desativar toutwaf_helpers toutwaf_dp toutwaf_cp, remover os scripts rc.d, as âncoras pf, os programas e os assistentes
+pt|m_dg_dry_probe|sondaria %s/meta.conf (tempo limite %ss) e ativaria o repositório ToutWAF se responder
+pt|m_dg_dry_repo|escrever %s/repos/toutwaf.conf (url %s, signature_type fingerprints, priority 10) e a impressão digital integrada %s
+pt|m_dg_dry_bootstrap|pkg bootstrap se /usr/local/sbin/pkg estiver em falta
+pt|m_dg_pkg_upd|não foi possível atualizar os pacotes (ver acima); os programas são atualizados mesmo assim
+pt|m_dg_dry_user|pw groupadd/useradd %s (sem shell de início de sessão, pasta pessoal %s), criar %s/{bin,conf,data,logs} e os diretórios de estado dos assistentes
+pt|m_dg_tarball_nosig|--tarball: o arquivo não é verificado com uma assinatura; use-o apenas para um ficheiro que verificou por si
+pt|m_dg_dry_download|leria channel.json, transferiria toutwaf-freebsd-%s.tar.gz e verificaria o SHA256SUMS e a sua assinatura
+pt|m_dg_rel_missing|%s em falta na versão
+pt|m_dg_install_fail|não é possível instalar %s
+pt|m_dg_dry_bins|instalar toutwaf-dp toutwaf-cp toutwafctl em %s (os anteriores guardados como *.prev), agent-dist em %s/agent-dist
+pt|m_dg_dry_helpers|instalar os assistentes de root e o toutwaf-helperd em %s, os scripts rc.d em /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf
+pt|m_dg_keep_installer|não foi possível guardar o toutwaf-install: transfira de novo o install-freebsd.sh para atualizar
+pt|m_dg_dry_portacl|kldload mac_portacl; bloco toutwaf-portacl do sysctl.conf com security.mac.portacl.rules para o plano de dados
+pt|m_dg_portacl_fail|não foi possível carregar o mac_portacl: o plano de dados precisa das portas abaixo de 1024 (ver docs/design/freebsd.md)
+pt|m_dg_dry_pf|adicionar as âncoras do ToutWAF a /etc/pf.conf (verificado primeiro com pfctl -n, o ficheiro anterior mantido)
+pt|m_dg_dry_services|sysrc <service>_enable=YES e service <service> restart para: %s
+pt|m_dg_svc_fail|o serviço %s não arrancou: ver %s
+pt|m_dg_agent_refused|o agente ToutWAF não está instalado neste nó (--no-agent): não pode assumir a função DNS até executar o instalador com --update --agent
+pt|m_dg_agent_present|o agente ToutWAF já está instalado nesta máquina: deixado como está
+pt|m_dg_agent_enrolled|agente ToutWAF instalado e inscrito como '%s': não abre nenhuma porta e não tem função; a consola atribui-lhe uma (DNS > Servidores)
+pt|m_dg_agent_notinstalled|o agente ToutWAF não foi instalado neste nó: %s. O nó funciona como antes; execute o instalador com --update para tentar de novo
 nl|m_title|ToutWAF-installatieprogramma voor FreeBSD
 nl|m_not_freebsd|Dit installatieprogramma is voor FreeBSD (uname meldt %s)
 nl|m_root|Voer uit als root (of gebruik --dry-run)
@@ -333,6 +477,8 @@ nl|m_abi_unmirrored|ABI %s wordt niet gespiegeld (14 en 15, amd64 en aarch64): a
 nl|m_mirror_off|ToutWAF-pakketrepository uitgeschakeld: alleen FreeBSD-upstream
 nl|m_mirror_down|De ToutWAF-pakketrepository antwoordt niet (%s): de FreeBSD-upstreamrepository wordt gebruikt
 nl|m_mirror_ok|Pakketbron: ToutWAF-repository (ondertekend, sleutelvingerafdruk ingebouwd), FreeBSD-upstream als terugval
+nl|m_oversize|%s wordt samengevoegd uit de ToutWAF-repository (%s delen, elk gecontroleerd)
+nl|m_oversize_skip|De grote pakketten van de ToutWAF-repository konden niet worden gebruikt (%s): ze komen uit de FreeBSD-upstreamrepository
 nl|m_pkgs|Pakketten: %s
 nl|m_pkg_fail|pkg install is mislukt (zie boven): start opnieuw met --no-mirror om alleen FreeBSD-upstream te gebruiken
 nl|m_pkg_bootstrap|pkg wordt geïnstalleerd (bootstrap vanuit de FreeBSD-repository)
@@ -375,6 +521,28 @@ nl|m_bad_feature|Onbekende functie: %s
 nl|m_bad_value|Ongeldige waarde voor %s: %s
 nl|m_av_off|De antivirus wordt niet geïnstalleerd: niet aangeboden op FreeBSD
 nl|m_done|Klaar
+nl|m_dg_dry_remove|toutwaf_helpers toutwaf_dp toutwaf_cp stoppen en uitschakelen, de rc.d-scripts, de pf-ankers, de programma's en de hulpprogramma's verwijderen
+nl|m_dg_dry_probe|zou %s/meta.conf bevragen (time-out %ss) en de ToutWAF-repository inschakelen als die antwoordt
+nl|m_dg_dry_repo|%s/repos/toutwaf.conf schrijven (url %s, signature_type fingerprints, priority 10) en de ingebouwde vingerafdruk %s
+nl|m_dg_dry_bootstrap|pkg bootstrap als /usr/local/sbin/pkg ontbreekt
+nl|m_dg_pkg_upd|de pakketten konden niet worden bijgewerkt (zie hierboven); de programma's worden toch bijgewerkt
+nl|m_dg_dry_user|pw groupadd/useradd %s (geen login-shell, thuismap %s), %s/{bin,conf,data,logs} en de statusmappen van de hulpprogramma's aanmaken
+nl|m_dg_tarball_nosig|--tarball: het archief wordt niet tegen een handtekening gecontroleerd; gebruik het alleen voor een bestand dat u zelf hebt gecontroleerd
+nl|m_dg_dry_download|zou channel.json lezen, toutwaf-freebsd-%s.tar.gz downloaden en SHA256SUMS en de handtekening ervan controleren
+nl|m_dg_rel_missing|%s ontbreekt in de release
+nl|m_dg_install_fail|%s kan niet worden geïnstalleerd
+nl|m_dg_dry_bins|toutwaf-dp toutwaf-cp toutwafctl installeren in %s (de vorige bewaard als *.prev), agent-dist in %s/agent-dist
+nl|m_dg_dry_helpers|de root-hulpprogramma's en toutwaf-helperd installeren in %s, de rc.d-scripts in /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf
+nl|m_dg_keep_installer|toutwaf-install kon niet worden bewaard: download install-freebsd.sh opnieuw om bij te werken
+nl|m_dg_dry_portacl|kldload mac_portacl; sysctl.conf-blok toutwaf-portacl met security.mac.portacl.rules voor het data plane
+nl|m_dg_portacl_fail|mac_portacl kon niet worden geladen: het data plane heeft de poorten onder 1024 nodig (zie docs/design/freebsd.md)
+nl|m_dg_dry_pf|de ankers van ToutWAF toevoegen aan /etc/pf.conf (eerst gecontroleerd met pfctl -n, het vorige bestand bewaard)
+nl|m_dg_dry_services|sysrc <service>_enable=YES en service <service> restart voor: %s
+nl|m_dg_svc_fail|dienst %s is niet gestart: zie %s
+nl|m_dg_agent_refused|de ToutWAF-agent is niet op deze node geïnstalleerd (--no-agent): hij kan de DNS-rol pas opnemen als u het installatieprogramma uitvoert met --update --agent
+nl|m_dg_agent_present|de ToutWAF-agent is al op deze machine geïnstalleerd: blijft zoals hij is
+nl|m_dg_agent_enrolled|ToutWAF-agent geïnstalleerd en aangemeld als '%s': hij opent geen poort en heeft geen rol; de console geeft hem er een (DNS > Servers)
+nl|m_dg_agent_notinstalled|de ToutWAF-agent is niet op deze node geïnstalleerd: %s. De node werkt zoals voorheen; voer het installatieprogramma uit met --update om het opnieuw te proberen
 ru|m_title|Установщик ToutWAF для FreeBSD
 ru|m_not_freebsd|Этот установщик предназначен для FreeBSD (uname сообщает %s)
 ru|m_root|Запустите от root (или используйте --dry-run)
@@ -384,6 +552,8 @@ ru|m_abi_unmirrored|ABI %s нет в зеркале (14 и 15, amd64 и aarch64)
 ru|m_mirror_off|Репозиторий пакетов ToutWAF отключён: только репозиторий FreeBSD
 ru|m_mirror_down|Репозиторий пакетов ToutWAF не отвечает (%s): используется репозиторий FreeBSD
 ru|m_mirror_ok|Источник пакетов: репозиторий ToutWAF (с подписью, отпечаток ключа встроен), запасной — репозиторий FreeBSD
+ru|m_oversize|Сборка %s из репозитория ToutWAF (%s частей, каждая проверена)
+ru|m_oversize_skip|Не удалось использовать большие пакеты репозитория ToutWAF (%s): они берутся из репозитория FreeBSD
 ru|m_pkgs|Пакеты: %s
 ru|m_pkg_fail|pkg install завершилась с ошибкой (см. выше): повторите с --no-mirror, чтобы использовать только репозиторий FreeBSD
 ru|m_pkg_bootstrap|Установка pkg (начальная загрузка из репозитория FreeBSD)
@@ -426,6 +596,28 @@ ru|m_bad_feature|Неизвестная возможность: %s
 ru|m_bad_value|Недопустимое значение для %s: %s
 ru|m_av_off|Антивирус не устанавливается: для FreeBSD он не предлагается
 ru|m_done|Готово
+ru|m_dg_dry_remove|остановить и отключить toutwaf_helpers toutwaf_dp toutwaf_cp, удалить скрипты rc.d, якоря pf, программы и вспомогательные программы
+ru|m_dg_dry_probe|проверил бы %s/meta.conf (тайм-аут %ss) и включил бы репозиторий ToutWAF, если он отвечает
+ru|m_dg_dry_repo|записать %s/repos/toutwaf.conf (url %s, signature_type fingerprints, priority 10) и встроенный отпечаток %s
+ru|m_dg_dry_bootstrap|pkg bootstrap, если /usr/local/sbin/pkg отсутствует
+ru|m_dg_pkg_upd|не удалось обновить пакеты (см. выше); программы всё равно обновляются
+ru|m_dg_dry_user|pw groupadd/useradd %s (без оболочки входа, домашний каталог %s), создать %s/{bin,conf,data,logs} и каталоги состояния вспомогательных программ
+ru|m_dg_tarball_nosig|--tarball: архив не проверяется по подписи; используйте только для файла, который вы проверили сами
+ru|m_dg_dry_download|прочитал бы channel.json, загрузил бы toutwaf-freebsd-%s.tar.gz и проверил бы SHA256SUMS и его подпись
+ru|m_dg_rel_missing|%s отсутствует в выпуске
+ru|m_dg_install_fail|не удаётся установить %s
+ru|m_dg_dry_bins|установить toutwaf-dp toutwaf-cp toutwafctl в %s (предыдущие сохраняются как *.prev), agent-dist в %s/agent-dist
+ru|m_dg_dry_helpers|установить вспомогательные программы root и toutwaf-helperd в %s, скрипты rc.d в /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf
+ru|m_dg_keep_installer|не удалось сохранить toutwaf-install: для обновления загрузите install-freebsd.sh заново
+ru|m_dg_dry_portacl|kldload mac_portacl; блок toutwaf-portacl в sysctl.conf с security.mac.portacl.rules для плоскости данных
+ru|m_dg_portacl_fail|не удалось загрузить mac_portacl: плоскости данных нужны порты ниже 1024 (см. docs/design/freebsd.md)
+ru|m_dg_dry_pf|добавить якоря ToutWAF в /etc/pf.conf (сначала проверка через pfctl -n, прежний файл сохраняется)
+ru|m_dg_dry_services|sysrc <service>_enable=YES и service <service> restart для: %s
+ru|m_dg_svc_fail|служба %s не запустилась: см. %s
+ru|m_dg_agent_refused|агент ToutWAF не установлен на этом узле (--no-agent): он не сможет взять роль DNS, пока вы не запустите установщик с --update --agent
+ru|m_dg_agent_present|агент ToutWAF уже установлен на этой машине: оставлен как есть
+ru|m_dg_agent_enrolled|агент ToutWAF установлен и зарегистрирован как '%s': он не открывает портов и не имеет роли; роль назначит консоль (DNS > Серверы)
+ru|m_dg_agent_notinstalled|агент ToutWAF не установлен на этом узле: %s. Узел работает как прежде; запустите установщик с --update, чтобы повторить попытку
 zh|m_title|ToutWAF FreeBSD 安装程序
 zh|m_not_freebsd|此安装程序仅适用于 FreeBSD（uname 返回 %s）
 zh|m_root|请以 root 身份运行（或使用 --dry-run）
@@ -435,6 +627,8 @@ zh|m_abi_unmirrored|镜像不含 ABI %s（14 与 15，amd64 与 aarch64）：仅
 zh|m_mirror_off|已禁用 ToutWAF 软件包仓库：仅使用 FreeBSD 官方仓库
 zh|m_mirror_down|ToutWAF 软件包仓库无响应（%s）：改用 FreeBSD 官方仓库
 zh|m_mirror_ok|软件包来源：ToutWAF 仓库（已签名，内置密钥指纹），FreeBSD 官方仓库作为备用
+zh|m_oversize|正在从 ToutWAF 仓库合并 %s（%s 个分块，均已校验）
+zh|m_oversize_skip|无法使用 ToutWAF 仓库中的大型软件包（%s）：改从 FreeBSD 官方仓库获取
 zh|m_pkgs|软件包：%s
 zh|m_pkg_fail|pkg install 失败（见上文）：请加 --no-mirror 重试，仅使用 FreeBSD 官方仓库
 zh|m_pkg_bootstrap|正在安装 pkg 工具（从 FreeBSD 仓库引导）
@@ -477,6 +671,28 @@ zh|m_bad_feature|未知功能：%s
 zh|m_bad_value|%s 的值无效：%s
 zh|m_av_off|未安装杀毒软件：FreeBSD 不提供
 zh|m_done|完成
+zh|m_dg_dry_remove|停止并禁用 toutwaf_helpers toutwaf_dp toutwaf_cp，删除 rc.d 脚本、pf 锚点、程序和辅助程序
+zh|m_dg_dry_probe|将探测 %s/meta.conf（超时 %ss），若有响应则启用 ToutWAF 仓库
+zh|m_dg_dry_repo|写入 %s/repos/toutwaf.conf（url %s，signature_type fingerprints，priority 10）和内置指纹 %s
+zh|m_dg_dry_bootstrap|若缺少 /usr/local/sbin/pkg 则执行 pkg bootstrap
+zh|m_dg_pkg_upd|无法更新软件包（见上文）；程序仍会更新
+zh|m_dg_dry_user|pw groupadd/useradd %s（无登录 shell，主目录 %s），创建 %s/{bin,conf,data,logs} 及辅助程序的状态目录
+zh|m_dg_tarball_nosig|--tarball：不会用签名校验归档；仅用于您自行验证过的文件
+zh|m_dg_dry_download|将读取 channel.json，下载 toutwaf-freebsd-%s.tar.gz，并验证 SHA256SUMS 及其签名
+zh|m_dg_rel_missing|版本中缺少 %s
+zh|m_dg_install_fail|无法安装 %s
+zh|m_dg_dry_bins|将 toutwaf-dp toutwaf-cp toutwafctl 安装到 %s（旧版本保留为 *.prev），agent-dist 安装到 %s/agent-dist
+zh|m_dg_dry_helpers|将 root 辅助程序和 toutwaf-helperd 安装到 %s，rc.d 脚本安装到 /usr/local/etc/rc.d，以及 newsyslog.conf.d/toutwaf.conf
+zh|m_dg_keep_installer|无法保留 toutwaf-install：如需更新请重新下载 install-freebsd.sh
+zh|m_dg_dry_portacl|kldload mac_portacl；在 sysctl.conf 中为数据平面写入 toutwaf-portacl 段及 security.mac.portacl.rules
+zh|m_dg_portacl_fail|无法加载 mac_portacl：数据平面需要 1024 以下的端口（见 docs/design/freebsd.md）
+zh|m_dg_dry_pf|将 ToutWAF 的锚点添加到 /etc/pf.conf（先用 pfctl -n 检查，保留原文件）
+zh|m_dg_dry_services|对以下服务执行 sysrc <service>_enable=YES 和 service <service> restart：%s
+zh|m_dg_svc_fail|服务 %s 未能启动：见 %s
+zh|m_dg_agent_refused|此节点未安装 ToutWAF 代理（--no-agent）：在使用 --update --agent 运行安装程序之前无法承担 DNS 角色
+zh|m_dg_agent_present|此机器已安装 ToutWAF 代理：保持不变
+zh|m_dg_agent_enrolled|ToutWAF 代理已安装并以 '%s' 注册：它不开放任何端口，也没有角色；由控制台分配（DNS > 服务器）
+zh|m_dg_agent_notinstalled|此节点未安装 ToutWAF 代理：%s。节点照常工作；可使用 --update 运行安装程序重试
 ar|m_title|مثبّت ToutWAF لنظام FreeBSD
 ar|m_not_freebsd|هذا المثبّت لنظام FreeBSD فقط (uname يعيد %s)
 ar|m_root|شغّل السكربت بصلاحيات root (أو استخدم --dry-run)
@@ -486,6 +702,8 @@ ar|m_abi_unmirrored|ABI %s غير موجودة في المرآة (14 و15، amd6
 ar|m_mirror_off|مستودع حزم ToutWAF معطّل: مستودع FreeBSD فقط
 ar|m_mirror_down|مستودع حزم ToutWAF لا يستجيب (%s): يُستخدم مستودع FreeBSD بدلا منه
 ar|m_mirror_ok|مصدر الحزم: مستودع ToutWAF (موقّع وبصمة المفتاح مضمّنة) ومستودع FreeBSD احتياطا
+ar|m_oversize|جارٍ تجميع %s من مستودع ToutWAF (%s أجزاء، كل جزء تم التحقق منه)
+ar|m_oversize_skip|تعذّر استخدام الحزم الكبيرة من مستودع ToutWAF (%s): ستُجلب من مستودع FreeBSD الرسمي
 ar|m_pkgs|الحزم: %s
 ar|m_pkg_fail|فشل pkg install (انظر أعلاه): أعد التشغيل مع --no-mirror لاستخدام مستودع FreeBSD فقط
 ar|m_pkg_bootstrap|جارٍ تثبيت أداة pkg (تهيئة من مستودع FreeBSD)
@@ -528,6 +746,28 @@ ar|m_bad_feature|ميزة غير معروفة: %s
 ar|m_bad_value|قيمة غير صالحة لـ %s: %s
 ar|m_av_off|لا يُثبّت مضاد الفيروسات: غير متاح على FreeBSD
 ar|m_done|تم
+ar|m_dg_dry_remove|إيقاف toutwaf_helpers وtoutwaf_dp وtoutwaf_cp وتعطيلها، وإزالة سكربتات rc.d ومراسي pf والبرامج والمساعدات
+ar|m_dg_dry_probe|سيُستطلع %s/meta.conf (المهلة %ss) ويُفعَّل مستودع ToutWAF إذا استجاب
+ar|m_dg_dry_repo|كتابة %s/repos/toutwaf.conf (url %s، signature_type fingerprints، priority 10) والبصمة المدمجة %s
+ar|m_dg_dry_bootstrap|pkg bootstrap عند غياب /usr/local/sbin/pkg
+ar|m_dg_pkg_upd|تعذّر تحديث الحزم (انظر أعلاه)؛ تُحدَّث البرامج رغم ذلك
+ar|m_dg_dry_user|pw groupadd/useradd %s (بلا صدفة دخول، والمجلد الرئيسي %s)، وإنشاء %s/{bin,conf,data,logs} ومجلدات حالة المساعدات
+ar|m_dg_tarball_nosig|--tarball: لا يُتحقق من الأرشيف بتوقيع؛ استخدمه فقط لملف تحققت منه بنفسك
+ar|m_dg_dry_download|سيُقرأ channel.json ويُنزَّل toutwaf-freebsd-%s.tar.gz ويُتحقق من SHA256SUMS وتوقيعه
+ar|m_dg_rel_missing|%s مفقود من الإصدار
+ar|m_dg_install_fail|يتعذّر تثبيت %s
+ar|m_dg_dry_bins|تثبيت toutwaf-dp وtoutwaf-cp وtoutwafctl في %s (تُحفظ السابقة باسم *.prev)، وagent-dist في %s/agent-dist
+ar|m_dg_dry_helpers|تثبيت مساعدات root وtoutwaf-helperd في %s، وسكربتات rc.d في /usr/local/etc/rc.d، وnewsyslog.conf.d/toutwaf.conf
+ar|m_dg_keep_installer|تعذّر الاحتفاظ بـ toutwaf-install: نزّل install-freebsd.sh مجددًا للتحديث
+ar|m_dg_dry_portacl|kldload mac_portacl؛ كتلة toutwaf-portacl في sysctl.conf مع security.mac.portacl.rules لطبقة البيانات
+ar|m_dg_portacl_fail|تعذّر تحميل mac_portacl: تحتاج طبقة البيانات إلى المنافذ دون 1024 (انظر docs/design/freebsd.md)
+ar|m_dg_dry_pf|إضافة مراسي ToutWAF إلى /etc/pf.conf (يُتحقق أولًا باستخدام pfctl -n، ويُحتفظ بالملف السابق)
+ar|m_dg_dry_services|sysrc <service>_enable=YES وservice <service> restart لـ: %s
+ar|m_dg_svc_fail|لم تبدأ الخدمة %s: انظر %s
+ar|m_dg_agent_refused|وكيل ToutWAF غير مثبّت على هذه العقدة (--no-agent): لا يمكنه تولّي دور DNS حتى تشغّل برنامج التثبيت مع --update --agent
+ar|m_dg_agent_present|وكيل ToutWAF مثبّت مسبقًا على هذا الجهاز: تُرك كما هو
+ar|m_dg_agent_enrolled|تم تثبيت وكيل ToutWAF وتسجيله باسم '%s': لا يفتح أي منفذ وليس له دور؛ تمنحه لوحة التحكم دورًا (DNS > الخوادم)
+ar|m_dg_agent_notinstalled|لم يُثبَّت وكيل ToutWAF على هذه العقدة: %s. تعمل العقدة كما في السابق؛ شغّل برنامج التثبيت مع --update لإعادة المحاولة
 TW_CATALOG
 }
 CATALOG="$(read_catalog)"
@@ -1016,11 +1256,27 @@ case "${1:-request}" in
   *) echo "usage: toutwaf-upgrade request|apply|recover" >&2; exit 2;;
 esac
 EOF_H5
+  cat >"$d/toutwaf-patch" <<'EOF_H7'
+#!/bin/sh
+# toutwaf-patch-proto: 1
+set -u
+DATA_DIR='@DATA_DIR@'; BIN_DIR='@BIN_DIR@'
+CONF_DIR="${BIN_DIR%/bin}/conf"; STATE_DIR="${TOUTWAF_PATCH_STATE:-/var/db/toutwaf-patch}"
+[ "$(id -u)" -eq 0 ] || { echo "toutwaf-patch must run as root" >&2; exit 1; }
+CTL="$BIN_DIR/toutwafctl"
+[ -x "$CTL" ] || { echo "toutwaf-patch: $CTL is missing" >&2; exit 1; }
+case "${1:-}" in
+  run) exec "$CTL" patch-host run --data-dir "$DATA_DIR" --bin-dir "$BIN_DIR" --conf-dir "$CONF_DIR" --state-dir "$STATE_DIR";;
+  status) exec "$CTL" patch-host status --data-dir "$DATA_DIR";;
+  *) echo "usage: toutwaf-patch run|status" >&2; exit 2;;
+esac
+EOF_H7
   cat >"$d/toutwaf-helperd" <<'EOF_H6'
 #!/bin/sh
 set -u
 DATA_DIR="${DATA_DIR:-@DATA_DIR@}"; BIN_DIR="${BIN_DIR:-@BIN_DIR@}"
-INTERVAL="${TOUTWAF_HELPERD_INTERVAL:-1}"
+INTERVAL="${TOUTWAF_HELPERD_INTERVAL:-1}"; IFNET_MARK="${TOUTWAF_HELPERD_IFNET:-/var/run/toutwaf-ifnet}"
+PATCH_FIRST="${TOUTWAF_HELPERD_PATCH_FIRST:-60}"; PATCH_EVERY="${TOUTWAF_HELPERD_PATCH_EVERY:-300}"
 log() { printf '%s toutwaf-helperd: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
 
 helper_for() {
@@ -1053,9 +1309,12 @@ addr_sig() {
   if [ -n "${TOUTWAF_HELPERD_ADDRSIG:-}" ]; then sh -c "$TOUTWAF_HELPERD_ADDRSIG" 2>/dev/null; return; fi
   ifconfig -a 2>/dev/null | awk '/^[a-z0-9_.]+:/ { sub(/:.*/, ""); print; next } /^[ \t]+inet6? / { print $1, $2 }' | cksum
 }
-LAST_SIG=""; TICK=0; RELOAD_FAILS=0
+LAST_SIG=""; TICK=0; RELOAD_FAILS=0; BURST=0
 watch_addresses() {
-  TICK=$((TICK + 1)); [ "$TICK" -ge 5 ] || return 0; TICK=0
+  if [ -e "$IFNET_MARK" ]; then rm -f "$IFNET_MARK"; BURST=3; fi
+  TICK=$((TICK + 1))
+  if [ "$BURST" -gt 0 ]; then BURST=$((BURST - 1)); elif [ "$TICK" -lt 5 ]; then return 0; fi
+  TICK=0
   [ -f "$DATA_DIR/firewall/toutwaf-fw.nft" ] && [ -x "$BIN_DIR/toutwaf-fw" ] || return 0
   sig="$(addr_sig)"
   if [ -z "$LAST_SIG" ]; then LAST_SIG="$sig"; return 0; fi
@@ -1068,16 +1327,30 @@ watch_addresses() {
   fi
 }
 
+NEXT_PATCH=0; PATCH_PID=""
+watch_patch() {
+  [ -x "$BIN_DIR/toutwaf-patch" ] || return 0
+  now="$(date +%s)"
+  if [ "$NEXT_PATCH" = 0 ]; then NEXT_PATCH=$((now + PATCH_FIRST)); fi
+  [ "$now" -ge "$NEXT_PATCH" ] || return 0
+  if [ -n "$PATCH_PID" ] && kill -0 "$PATCH_PID" 2>/dev/null; then return 0; fi
+  NEXT_PATCH=$((now + PATCH_EVERY))
+  "$BIN_DIR/toutwaf-patch" run </dev/null &
+  PATCH_PID=$!
+}
+
 boot_steps
+rm -f "$IFNET_MARK"
 LAST_SIG="$(addr_sig)"
 if [ -n "${TOUTWAF_HELPERD_ONCE:-}" ]; then pass; exit 0; fi
 log "watching $DATA_DIR"
 while :; do
   if pass; then sleep "$INTERVAL"; else sleep 5; fi
   watch_addresses
+  watch_patch
 done
 EOF_H6
-  for f in toutwaf-fw toutwaf-vpn toutwaf-jobs toutwaf-time toutwaf-upgrade toutwaf-helperd; do
+  for f in toutwaf-fw toutwaf-vpn toutwaf-jobs toutwaf-time toutwaf-upgrade toutwaf-patch toutwaf-helperd; do
     sed -e "s|@DATA_DIR@|$DATA_DIR|g" -e "s|@BIN_DIR@|$BIN_DIR|g" "$d/$f" >"$d/$f.tmp" && mv -f "$d/$f.tmp" "$d/$f"
     chmod 0755 "$d/$f"
   done
@@ -1099,7 +1372,7 @@ while [ $# -gt 0 ]; do
     --public-host) need_value "$@"; shift; PUBLIC_HOST="$1";;
     --cp-port) need_value "$@"; shift; CP_PORT="$1";; --http-port) need_value "$@"; shift; HTTP_PORT="$1";; --https-port) need_value "$@"; shift; HTTPS_PORT="$1";;
     --emit-rc) need_value "$@"; shift; EMIT="$1";; --emit-helpers) need_value "$@"; shift; EMIT_HELPERS="$1";;
-    -h|--help) printf '%s\n' '# ToutWAF installer for FreeBSD 14 and 15 (amd64; no archive is published for arm64: its data plane is not built).' '#' '#   fetch -o - https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install-freebsd.sh | sh        (or: sh install-freebsd.sh [options])' '#' '# What it does, in this order (each step is repeated safely: running it again is an update of what changed):' '#   1. packages: the ToutWAF package repository first (signed with its own key, whose fingerprint is embedded below and never fetched from the' '#      same place), the FreeBSD upstream repository as fallback, short timeouts. The list follows the --features you ask for.' '#   2. the user `toutwaf`, the home /var/toutwaf (bin conf data logs), the state directories of the root helpers.' '#   3. the release: channel.json, the archive toutwaf-freebsd-<arch>.tar.gz, SHA256SUMS and its Ed25519 signature (checked against the embedded' '#      public key, refused when missing or wrong), the SHA-256 of the archive; the programs are installed atomically, the previous ones kept as *.prev.' '#   4. the root helpers (toutwaf-fw, -vpn, -jobs, -time, -upgrade) and toutwaf_helpers, the one root daemon that replaces the systemd path units;' '#      the rc.d scripts; log rotation (newsyslog); mac_portacl(4) so that the unprivileged data plane can listen on 80 and 443.' '#   5. pf: the anchors of ToutWAF in /etc/pf.conf (translation anchors before the filter rules, filter anchors last), checked with pfctl -n first.' '#   6. configuration (never overwritten: new defaults go to *.dist), the console account (toutwaf-cp bootstrap), the link of the local data plane.' '#   7. services enabled in rc.conf and started; the console address, the one-time setup link and the administrator password are printed once.' '# --update downloads the latest release the same way, keeps the configuration, restarts the services, checks their health and puts the previous' '# programs back when it fails. --uninstall removes the programs, the services and the pf anchors (configuration and data stay unless --purge).' '# The antivirus is not offered on FreeBSD.' '#' '# Options:  --dry-run  --yes  --features LIST  --no-mirror  --repo-url URL  --packages-only  --no-packages  --no-start  --no-portacl  --no-pf' '#           --update  --uninstall [--purge]  --channel stable|dev  --version X.Y.Z[.W]  --tarball FILE  --base-url URL  --lang CODE  --home DIR' '#           --component all|cp|dp  --cp-url URL --enroll-token T --cp-ca FILE   (a data plane that joins an existing control plane)' '#           --no-agent   a data plane that joins a control plane also gets the ToutWAF agent of its machine, enrolled by itself (it serves the DNS' '#                        role when the console gives it to the node; no port, no role by itself); --no-agent refuses it (also TOUTWAF_NO_AGENT=1;' '#                        remembered in <conf>/no-agent for the updates), --agent takes the refusal back' '#           --public-host H  --cp-port N  --http-port N  --https-port N  --emit-rc DIR  --emit-helpers DIR' '# Environment (tests): TOUTWAF_FBSD_ROOT (prefix of every written path), TOUTWAF_FBSD_TIMEOUT, TOUTWAF_RELEASE_PUBKEY (raw key, base64, or a file),' '#           TOUTWAF_FBSD_REPO (package repository base), TOUTWAF_SRC_PRIMARY (release source)' 'set -eu' '' 'DEFAULT_REPO_BASE="https://repo.qu3ntin.com/include/toutwaf/freebsd/-/raw/main"'; exit 0;;
+    -h|--help) printf '%s\n' '# ToutWAF installer for FreeBSD 14 and 15 (amd64; no archive is published for arm64: its data plane is not built).' '#' '#   fetch -o - https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install-freebsd.sh | sh        (or: sh install-freebsd.sh [options])' '#' '# What it does, in this order (each step is repeated safely: running it again is an update of what changed):' '#   1. packages: the ToutWAF package repository first (signed with its own key, whose fingerprint is embedded below and never fetched from the' '#      same place), the FreeBSD upstream repository as fallback, short timeouts. The list follows the --features you ask for.' '#   2. the user `toutwaf`, the home /var/toutwaf (bin conf data logs), the state directories of the root helpers.' '#   3. the release: channel.json, the archive toutwaf-freebsd-<arch>.tar.gz, SHA256SUMS and its Ed25519 signature (checked against the embedded' '#      public key, refused when missing or wrong), the SHA-256 of the archive; the programs are installed atomically, the previous ones kept as *.prev.' '#   4. the root helpers (toutwaf-fw, -vpn, -jobs, -time, -upgrade, -patch) and toutwaf_helpers, the one root daemon that replaces the systemd' '#      path units and timers; the rc.d scripts; log rotation (newsyslog); a devd(8) rule that wakes the daemon when an interface changes;' '#      mac_portacl(4) so that the unprivileged data plane can listen on 80 and 443.' '#   5. pf: the anchors of ToutWAF in /etc/pf.conf (translation anchors before the filter rules, filter anchors last), checked with pfctl -n first.' '#   6. configuration (never overwritten: new defaults go to *.dist), the console account (toutwaf-cp bootstrap), the link of the local data plane.' '#   7. services enabled in rc.conf and started; the console address, the one-time setup link and the administrator password are printed once.' '# --update downloads the latest release the same way, keeps the configuration, restarts the services, checks their health and puts the previous' '# programs back when it fails. --uninstall removes the programs, the services and the pf anchors (configuration and data stay unless --purge).' '# The antivirus is not offered on FreeBSD.' '#' '# Options:  --dry-run  --yes  --features LIST  --no-mirror  --repo-url URL  --packages-only  --no-packages  --no-start  --no-portacl  --no-pf' '#           --update  --uninstall [--purge]  --channel stable|dev  --version X.Y.Z[.W]  --tarball FILE  --base-url URL  --lang CODE  --home DIR' '#           --component all|cp|dp  --cp-url URL --enroll-token T --cp-ca FILE   (a data plane that joins an existing control plane)' '#           --no-agent   a data plane that joins a control plane also gets the ToutWAF agent of its machine, enrolled by itself (it serves the DNS' '#                        role when the console gives it to the node; no port, no role by itself); --no-agent refuses it (also TOUTWAF_NO_AGENT=1;' '#                        remembered in <conf>/no-agent for the updates), --agent takes the refusal back' '#           --public-host H  --cp-port N  --http-port N  --https-port N  --emit-rc DIR  --emit-helpers DIR' '# Environment (tests): TOUTWAF_FBSD_ROOT (prefix of every written path), TOUTWAF_FBSD_TIMEOUT, TOUTWAF_RELEASE_PUBKEY (raw key, base64, or a file),' '#           TOUTWAF_FBSD_REPO (package repository base), TOUTWAF_SRC_PRIMARY (release source)' 'set -eu' ''; exit 0;;
     *) detect_lang; die "$(t m_unknown_opt "$1")";;
   esac; shift
 done
@@ -1163,7 +1436,7 @@ pf_remove_blocks() {
   awk '/^# BEGIN toutwaf( |$)/{skip=1} /^# BEGIN toutwaf-filter( |$)/{skip=1} !skip{print} /^# END toutwaf(-filter)?( |$)/{skip=0}' "$1" >"$1.toutwaf.tmp" && mv -f "$1.toutwaf.tmp" "$1"
 }
 do_uninstall() {
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: stop and disable toutwaf_helpers toutwaf_dp toutwaf_cp, remove the rc.d scripts, the pf anchors, the programs and the helpers"; return 0; fi
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_remove)"; return 0; fi
   for s in toutwaf_helpers toutwaf_dp toutwaf_cp; do service "$s" onestop >/dev/null 2>&1 || true; sysrc -x "${s}_enable" >/dev/null 2>&1 || true; done
   if [ -z "$ROOT" ] && [ -f "$CONF_DIR/agent-by-installer" ] && [ -x /usr/local/sbin/toutwaf-agent ]; then
     if [ "$PURGE" = 1 ]; then /usr/local/sbin/toutwaf-agent uninstall --purge >/dev/null 2>&1 || true; else /usr/local/sbin/toutwaf-agent uninstall >/dev/null 2>&1 || true; fi
@@ -1173,10 +1446,14 @@ do_uninstall() {
   pf_remove_blocks "$(p /etc/pf.conf)"
   if [ -z "$ROOT" ] && pfctl -s info 2>/dev/null | grep -q 'Status: Enabled'; then pfctl -f /etc/pf.conf >/dev/null 2>&1 || true; fi
   for f in toutwaf_dp toutwaf_cp toutwaf_helpers; do rm -f "$(p "/usr/local/etc/rc.d/$f")"; done
-  for b in toutwafctl toutwaf-cp toutwaf-dp toutwaf-upgrade toutwaf-fw toutwaf-vpn toutwaf-jobs toutwaf-time toutwaf-install toutwaf-helperd; do
+  for b in toutwafctl toutwaf-cp toutwaf-dp toutwaf-upgrade toutwaf-fw toutwaf-vpn toutwaf-jobs toutwaf-time toutwaf-patch toutwaf-install toutwaf-helperd; do
     rm -f "$(p "$BIN_DIR/$b")" "$(p "$BIN_DIR/$b.prev")" "$(p "/usr/local/bin/$b")"
   done
   rm -f "$(p /usr/local/etc/newsyslog.conf.d/toutwaf.conf)"
+  if [ -f "$(p /usr/local/etc/devd/toutwaf.conf)" ]; then
+    rm -f "$(p /usr/local/etc/devd/toutwaf.conf)" "$(p /var/run/toutwaf-ifnet)"
+    if [ -z "$ROOT" ]; then service devd restart >/dev/null 2>&1 || true; fi
+  fi
   if [ -f "$(p /etc/sysctl.conf)" ] && grep -q '^# BEGIN toutwaf-portacl' "$(p /etc/sysctl.conf)"; then
     awk '/^# BEGIN toutwaf-portacl/{skip=1} !skip{print} /^# END toutwaf-portacl/{skip=0}' "$(p /etc/sysctl.conf)" >"$(p /etc/sysctl.conf).toutwaf.tmp" && mv -f "$(p /etc/sysctl.conf).toutwaf.tmp" "$(p /etc/sysctl.conf)"
     if [ -z "$ROOT" ]; then sysctl security.mac.portacl.rules= net.inet.ip.portrange.reservedhigh=1023 >/dev/null 2>&1 || true; fi
@@ -1186,7 +1463,7 @@ do_uninstall() {
   left=""
   for c in "$(p /usr/local/etc/wireguard)"/*.conf; do [ -f "$c" ] && left="$left $(basename "$c" .conf)"; done
   [ -z "$left" ] || say "$(t m_left_tunnels "${left# }")"
-  rm -rf "$(p /var/lib/toutwaf-fw)" "$(p /var/lib/toutwaf-vpn)" "$(p /var/db/toutwaf-vpn)" "$(p /var/run/toutwaf)"
+  rm -rf "$(p /var/lib/toutwaf-fw)" "$(p /var/lib/toutwaf-vpn)" "$(p /var/db/toutwaf-vpn)" "$(p /var/db/toutwaf-patch)" "$(p /var/run/toutwaf)"
   if [ "$PURGE" = 1 ]; then
     rm -rf "$(p "$HOME_DIR")"
     if pw usershow "$SVC_USER" >/dev/null 2>&1; then pw userdel "$SVC_USER" >/dev/null 2>&1 || true; fi
@@ -1205,25 +1482,71 @@ setup_pkg_sources() {
   case "$MAJOR:$ARCH" in 14:amd64|15:amd64|14:aarch64|15:aarch64) ;; *) say "$(t m_abi_unmirrored "$ABI")"; MIRROR=0;; esac
   if [ "$MIRROR" = 0 ]; then say "$(t m_mirror_off)"; return 0; fi
   reach=0
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: would probe $URL/meta.conf (timeout ${TIMEOUT}s) and enable the ToutWAF repository when it answers"; reach=1
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_probe "$URL" "${TIMEOUT}")"; reach=1
   elif fetch -q -T "$TIMEOUT" -o /dev/null "$URL/meta.conf" 2>/dev/null; then reach=1
   else say "$(t m_mirror_down "$URL")"; fi
   [ "$reach" = 1 ] || return 0
   act mkdir -p "$PKGETC/repos" "$PKGETC/fingerprints/toutwaf/trusted"
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: write $PKGETC/repos/toutwaf.conf (url $URL, signature_type fingerprints, priority 10) and the embedded fingerprint $REPO_FPR"
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_repo "$PKGETC" "$URL" "$REPO_FPR")"
   else
     printf 'toutwaf: {\n  url: "%s",\n  mirror_type: "none",\n  signature_type: "fingerprints",\n  fingerprints: "/usr/local/etc/pkg/fingerprints/toutwaf",\n  priority: 10,\n  enabled: yes\n}\n' "$URL" >"$PKGETC/repos/toutwaf.conf"
     printf 'function: "sha256"\nfingerprint: "%s"\n' "$REPO_FPR" >"$PKGETC/fingerprints/toutwaf/trusted/toutwaf"
   fi
   say "$(t m_mirror_ok)"
 }
+BIG_DIR="$(p /var/cache/toutwaf-pkg)/$MAJOR/$ARCH"
+oversize_packages() {
+  [ "$MIRROR" = 1 ] && [ "${reach:-0}" = 1 ] || return 0
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: read $URL/oversize.txt (signed), join the parts the features need in $BIG_DIR, enable it as the repository toutwaf_big"; return 0; fi
+  _o="$TMP/oversize"; rm -rf "$_o"; mkdir -p "$_o"
+  fetch -q -T "$TIMEOUT" -o "$_o/list" "$URL/oversize.txt" 2>/dev/null || return 0
+  _why=""
+  if ! fetch -q -T "$TIMEOUT" -o "$_o/list.sig" "$URL/oversize.txt.sig" 2>/dev/null || ! fetch -q -T "$TIMEOUT" -o "$_o/key.pub" "${REPO_BASE%/}/keys/toutwaf-pkg.pub" 2>/dev/null; then _why="download"
+  elif [ "$(sha256 -q "$_o/key.pub")" != "$REPO_FPR" ]; then _why="key"
+  elif ! sha256 -q "$_o/list" | tr -d '\n' | openssl dgst -sha256 -verify "$_o/key.pub" -signature "$_o/list.sig" >/dev/null 2>&1; then _why="signature"
+  elif [ "$(sed -n 1p "$_o/list")" != "# toutwaf-oversize 1" ]; then _why="format"; fi
+  if [ -n "$_why" ]; then warn "$(t m_oversize_skip "$_why")"; return 0; fi
+  _any=0
+  while read -r _k _path _size _sha _n _feats _name; do
+    [ "$_k" = pkg ] || continue
+    case "$_path" in *..*|/*|*[!A-Za-z0-9._+~/-]*|'') continue;; esac
+    case "$_n$_size" in *[!0-9]*|'') continue;; esac
+    _need=0
+    for _f in $(printf '%s' "$_feats" | tr ',' ' '); do case ",$FEATURES," in *",$_f,"*) _need=1;; esac; done
+    [ "$_need" = 1 ] || continue
+    if pkg info -e "${_name%-*}" >/dev/null 2>&1; then continue; fi
+    _dest="$BIG_DIR/$_path"
+    if [ -f "$_dest" ] && [ "$(sha256 -q "$_dest")" = "$_sha" ]; then _any=1; continue; fi
+    say "$(t m_oversize "$_name" "$_n")"
+    mkdir -p "$(dirname "$_dest")"; : >"$_dest.part"; _i=0; _okp=1
+    while [ "$_i" -lt "$_n" ]; do
+      _pn="$_path.part$(printf '%02d' "$_i")"
+      _psha="$(awk -v n="$_pn" '$1 == "part" && $2 == n {print $4}' "$_o/list")"
+      if [ -n "$_psha" ] && fetch -q -T 300 -o "$_o/p" "$URL/$_pn" 2>/dev/null && [ "$(sha256 -q "$_o/p")" = "$_psha" ]; then cat "$_o/p" >>"$_dest.part"
+      else _okp=0; break; fi
+      rm -f "$_o/p"; _i=$((_i + 1))
+    done
+    if [ "$_okp" = 1 ] && [ "$(sha256 -q "$_dest.part")" = "$_sha" ] && [ "$(wc -c <"$_dest.part" | tr -d ' ')" = "$_size" ]; then mv -f "$_dest.part" "$_dest"; _any=1
+    else rm -f "$_dest.part" "$_o/p"; warn "$(t m_oversize_skip "$_name")"; fi
+  done <"$_o/list"
+  [ "$_any" = 1 ] || return 0
+  if ! fetch -q -T "$TIMEOUT" -o "$BIG_DIR/meta.conf" "$URL/big/meta.conf" 2>/dev/null || ! fetch -q -T 120 -o "$BIG_DIR/packagesite.pkg" "$URL/big/packagesite.pkg" 2>/dev/null; then
+    warn "$(t m_oversize_skip "big/packagesite.pkg")"; return 0
+  fi
+  printf 'toutwaf_big: {\n  url: "file://%s",\n  mirror_type: "none",\n  signature_type: "fingerprints",\n  fingerprints: "/usr/local/etc/pkg/fingerprints/toutwaf",\n  priority: 10,\n  enabled: yes\n}\n' "${BIG_DIR#"$ROOT"}" >"$PKGETC/repos/toutwaf_big.conf"
+}
+oversize_cleanup() {
+  [ "$DRY" = 1 ] && return 0
+  rm -f "$PKGETC/repos/toutwaf_big.conf"; rm -rf "$(p /var/cache/toutwaf-pkg)"
+}
 install_packages() {
   setup_pkg_sources
+  oversize_packages
   LIST=""
   for f in $(printf '%s' "$FEATURES" | tr ',' ' '); do LIST="$LIST $(pkgs_for "$f")"; done
   LIST="$(printf '%s\n' $LIST | sort -u | tr '\n' ' ')"
   say "$(t m_pkgs "$LIST")"
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: pkg bootstrap when /usr/local/sbin/pkg is missing"
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_bootstrap)"
   elif ! pkg -N >/dev/null 2>&1; then
     say "$(t m_pkg_bootstrap)"
     env ASSUME_ALWAYS_YES=yes pkg bootstrap -f || die "$(t m_pkg_bootstrap_fail)"
@@ -1231,12 +1554,13 @@ install_packages() {
   act pkg update -f
   if [ "$DRY" = 1 ]; then say "DRY-RUN: pkg install -y $LIST"
   else
-    pkg install -y $LIST || die "$(t m_pkg_fail)"
+    pkg install -y $LIST || { oversize_cleanup; die "$(t m_pkg_fail)"; }
+    oversize_cleanup
   fi
 }
 if [ "$NOPKG" = 0 ]; then
   if [ "$ACTION" = update ]; then
-    ( install_packages ) || warn "the packages could not be updated (see above); the programs are updated all the same"
+    ( install_packages ) || warn "$(t m_dg_pkg_upd)"
   else
     install_packages
   fi
@@ -1244,7 +1568,7 @@ fi
 [ "$PKGONLY" = 1 ] && { say "$(t m_done)"; exit 0; }
 
 setup_user_dirs() {
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: pw groupadd/useradd $SVC_USER (no login shell, home $HOME_DIR), create $HOME_DIR/{bin,conf,data,logs} and the state directories of the helpers"; return 0; fi
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_user "$SVC_USER" "$HOME_DIR" "$HOME_DIR")"; return 0; fi
   pw groupshow "$SVC_USER" >/dev/null 2>&1 || pw groupadd "$SVC_USER"
   pw usershow "$SVC_USER" >/dev/null 2>&1 || pw useradd "$SVC_USER" -g "$SVC_USER" -d "$HOME_DIR" -s /usr/sbin/nologin -c "ToutWAF"
   mkdir -p "$(p "$BIN_DIR")" "$(p "$CONF_DIR")" "$(p "$DATA_DIR")" "$(p "$LOG_DIR")" "$(p /var/run/toutwaf)"
@@ -1475,9 +1799,9 @@ obtain_release() {
   if [ -n "$TARBALL" ]; then
     [ -f "$TARBALL" ] || die "$(t m_bad_value --tarball "$TARBALL")"
     tb="$TARBALL"; RESOLVED_VERSION="${WANT_VERSION:-local}"
-    warn "--tarball: the archive is not checked against a signature; use it only for a file you verified yourself"
+    warn "$(t m_dg_tarball_nosig)"
   else
-    [ "$DRY" = 0 ] || { say "DRY-RUN: would read channel.json, download toutwaf-freebsd-$ARCHN.tar.gz and verify SHA256SUMS and its signature"; return 0; }
+    [ "$DRY" = 0 ] || { say "DRY-RUN: $(t m_dg_dry_download "$ARCHN")"; return 0; }
     [ "$ARCHN" != arm64 ] || die "$(t m_arm64)"
     fetch_channel
     RESOLVED_VERSION="${WANT_VERSION:-$CH_VERSION}"
@@ -1508,15 +1832,15 @@ obtain_release() {
 same_file() { cmp -s "$1" "$2"; }
 install_binary() {
   _name="$1"; _src="$SRC_DIR/bin/$_name"; _dst="$(p "$BIN_DIR/$_name")"
-  [ -e "$_src" ] || die "$_name missing from the release"
+  [ -e "$_src" ] || die "$(t m_dg_rel_missing "$_name")"
   if [ -x "$_dst" ] && same_file "$_src" "$_dst"; then info "$(t m_uptodate "$_name")"; return 1; fi
   [ ! -x "$_dst" ] || cp -p "$_dst" "$_dst.prev"
-  install -m 0755 "$_src" "$_dst.new" && mv -f "$_dst.new" "$_dst" || die "cannot install $_dst"
+  install -m 0755 "$_src" "$_dst.new" && mv -f "$_dst.new" "$_dst" || die "$(t m_dg_install_fail "$_dst")"
   info "$(t m_installed "$_dst")"
 }
 CHANGED_BINS=0
 install_release() {
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: install toutwaf-dp toutwaf-cp toutwafctl into $BIN_DIR (previous ones kept as *.prev), agent-dist into $DATA_DIR/agent-dist"; return 0; fi
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_bins "$BIN_DIR" "$DATA_DIR")"; return 0; fi
   for b in toutwaf-cp toutwaf-dp; do
     case "$COMPONENT:$b" in cp:toutwaf-dp|dp:toutwaf-cp) continue;; esac
     if install_binary "$b"; then CHANGED_BINS=1; fi
@@ -1548,10 +1872,10 @@ install_release() {
 }
 
 install_helpers() {
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: install the root helpers and toutwaf-helperd into $BIN_DIR, the rc.d scripts into /usr/local/etc/rc.d, newsyslog.conf.d/toutwaf.conf"; return 0; fi
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_helpers "$BIN_DIR")"; return 0; fi
   emit_helpers "$TMP/helpers"
   mkdir -p "$(p /usr/local/bin)"
-  for f in toutwaf-fw toutwaf-vpn toutwaf-jobs toutwaf-time toutwaf-upgrade toutwaf-helperd; do
+  for f in toutwaf-fw toutwaf-vpn toutwaf-jobs toutwaf-time toutwaf-upgrade toutwaf-patch toutwaf-helperd; do
     install -m 0755 "$TMP/helpers/$f" "$(p "$BIN_DIR/$f.new")" && mv -f "$(p "$BIN_DIR/$f.new")" "$(p "$BIN_DIR/$f")"
     ln -sfn "$BIN_DIR/$f" "$(p "/usr/local/bin/$f")"
   done
@@ -1561,7 +1885,7 @@ install_helpers() {
   elif dl "$(release_base)/install-freebsd.sh" "$TMP/self.sh" 2>/dev/null; then
     install -m 0755 "$TMP/self.sh" "$(p "$BIN_DIR/toutwaf-install")"
   else
-    warn "toutwaf-install could not be kept: download install-freebsd.sh again to update"
+    warn "$(t m_dg_keep_installer)"
   fi
   if [ -f "$(p "$BIN_DIR/toutwaf-install")" ]; then ln -sfn "$BIN_DIR/toutwaf-install" "$(p /usr/local/bin/toutwaf-install)"; fi
   mkdir -p "$(p /usr/local/etc/rc.d)" "$(p /usr/local/etc/newsyslog.conf.d)"
@@ -1572,7 +1896,17 @@ $LOG_DIR/toutwaf-cp.log                $SVC_USER:$SVC_USER 640  7     10240 *   
 $LOG_DIR/toutwaf-dp.log                $SVC_USER:$SVC_USER 640  7     10240 *     JC
 /var/log/toutwaf-helpers.log                            640  7     10240 *     JC
 EOF
+  setup_devd
   info "$(t m_helpers)"
+}
+setup_devd() {
+  f="$(p /usr/local/etc/devd/toutwaf.conf)"
+  mkdir -p "$(dirname "$f")"
+  printf '%s\n' '# Written by toutwaf-install: an event of a network interface wakes toutwaf_helpers (the pf rules follow the addresses of the machine).' \
+    'notify 100 {' '	match "system"	"IFNET";' '	action "/usr/bin/touch /var/run/toutwaf-ifnet";' '};' >"$f.new"
+  if cmp -s "$f.new" "$f"; then rm -f "$f.new"; return 0; fi
+  mv -f "$f.new" "$f"
+  if [ -z "$ROOT" ]; then service devd restart >/dev/null 2>&1 || true; fi
 }
 setup_portacl() {
   if [ "$NOPORTACL" = 1 ] || [ "$COMPONENT" = cp ]; then return 0; fi
@@ -1584,13 +1918,13 @@ setup_portacl() {
   done
   if [ "$HTTPS_PORT" -lt 1024 ]; then rules="$rules,uid:$uid:udp:$HTTPS_PORT"; fi
   [ -n "$rules" ] || return 0
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: kldload mac_portacl; sysctl.conf block toutwaf-portacl with security.mac.portacl.rules for the data plane"; return 0; fi
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_portacl)"; return 0; fi
   f="$(p /etc/sysctl.conf)"; touch "$f"
   awk '/^# BEGIN toutwaf-portacl/{skip=1} !skip{print} /^# END toutwaf-portacl/{skip=0}' "$f" >"$f.toutwaf.tmp"
   { cat "$f.toutwaf.tmp"; printf '# BEGIN toutwaf-portacl (written by toutwaf-install: the data plane may listen on its ports without being root)\nnet.inet.ip.portrange.reservedlow=0\nnet.inet.ip.portrange.reservedhigh=0\nsecurity.mac.portacl.port_high=1023\nsecurity.mac.portacl.suser_exempt=1\nsecurity.mac.portacl.rules=%s\n# END toutwaf-portacl\n' "$rules"; } >"$f.toutwaf.new"
   rm -f "$f.toutwaf.tmp"; mv -f "$f.toutwaf.new" "$f"
   sysrc kld_list+=mac_portacl >/dev/null 2>&1 || true
-  kldstat -q -m mac_portacl 2>/dev/null || kldload mac_portacl 2>/dev/null || warn "mac_portacl could not be loaded: the data plane needs the ports below 1024 (see docs/design/freebsd.md)"
+  kldstat -q -m mac_portacl 2>/dev/null || kldload mac_portacl 2>/dev/null || warn "$(t m_dg_portacl_fail)"
   sysctl net.inet.ip.portrange.reservedlow=0 net.inet.ip.portrange.reservedhigh=0 security.mac.portacl.port_high=1023 security.mac.portacl.suser_exempt=1 "security.mac.portacl.rules=$rules" >/dev/null 2>&1 || true
 }
 
@@ -1626,7 +1960,7 @@ pf_merge() {
 setup_pf() {
   [ "$NOPF" = 0 ] || return 0
   conf="$(p /etc/pf.conf)"
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: add the anchors of ToutWAF to /etc/pf.conf (checked with pfctl -n first, the previous file kept)"; return 0; fi
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_pf)"; return 0; fi
   [ -f "$conf" ] || touch "$conf"
   pf_merge "$conf" >"$TMP/pf.conf.new"
   if cmp -s "$conf" "$TMP/pf.conf.new"; then info "$(t m_pf_same /etc/pf.conf)"; else
@@ -1758,11 +2092,11 @@ service_list() {
 }
 start_services() {
   l="$(service_list)"
-  if [ "$DRY" = 1 ]; then say "DRY-RUN: sysrc <service>_enable=YES and service <service> restart for: $l"; return 0; fi
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_services "$l")"; return 0; fi
   for s in $l; do sysrc "${s}_enable=YES" >/dev/null; done
   sysrc "toutwaf_home=$HOME_DIR" >/dev/null 2>&1 || true
   if [ "$NOSTART" = 1 ]; then say "$(t m_nostart)"; return 0; fi
-  for s in $l; do service "$s" restart >/dev/null 2>&1 || service "$s" start || warn "service $s did not start: see $LOG_DIR"; done
+  for s in $l; do service "$s" restart >/dev/null 2>&1 || service "$s" start || warn "$(t m_dg_svc_fail "$s" "$LOG_DIR")"; done
   say "$(t m_started "$l")"
 }
 healthy_once() {
@@ -1847,13 +2181,13 @@ node_agent_step() {
   case "$_u" in https://127.0.0.1*|https://localhost*|"https://[::1]"*) return 0;; https://*) ;; *) return 0;; esac
   if [ "$NO_AGENT" = 1 ]; then : >"$(p "$CONF_DIR/no-agent")" 2>/dev/null || true; fi
   if [ "$WITH_AGENT" = 1 ]; then rm -f "$(p "$CONF_DIR/no-agent")"; fi
-  if [ -e "$(p "$CONF_DIR/no-agent")" ]; then info "the ToutWAF agent is not installed on this node (--no-agent): it cannot take the DNS role until you run the installer with --update --agent"; return 0; fi
-  if [ -x "$(p /usr/local/sbin/toutwaf-agent)" ] && [ -s "$(p /usr/local/etc/toutwaf-agent/agent.json)" ]; then info "the ToutWAF agent is already installed on this machine: left as it is"; return 0; fi
+  if [ -e "$(p "$CONF_DIR/no-agent")" ]; then info "$(t m_dg_agent_refused)"; return 0; fi
+  if [ -x "$(p /usr/local/sbin/toutwaf-agent)" ] && [ -s "$(p /usr/local/etc/toutwaf-agent/agent.json)" ]; then info "$(t m_dg_agent_present)"; return 0; fi
   if [ -n "$ROOT" ] && [ "${TOUTWAF_AGENT_STAGING:-0}" != 1 ]; then return 0; fi
   if _why="$(node_agent_install "$_u")"; then
-    say "ToutWAF agent installed and enrolled as '$_why': it opens no port and has no role; the console gives it one (DNS > Servers)"
+    say "$(t m_dg_agent_enrolled "$_why")"
   else
-    warn "the ToutWAF agent was not installed on this node: ${_why:-unknown reason}. The node works as before; run the installer with --update to try again"
+    warn "$(t m_dg_agent_notinstalled "${_why:-?}")"
   fi
   return 0
 }

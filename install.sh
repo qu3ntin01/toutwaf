@@ -1994,6 +1994,46 @@ nl|cp_r_unknown|Distributie '%s' wordt niet herkend en vermeldt geen bekende fam
 ru|cp_r_unknown|Дистрибутив '%s' не распознан и не указывает известного семейства (ID_LIKE='%s').
 zh|cp_r_unknown|无法识别发行版 '%s'，且未声明已知系列（ID_LIKE='%s'）。
 ar|cp_r_unknown|التوزيعة '%s' غير معروفة ولا تعلن عن عائلة معروفة (ID_LIKE='%s').
+en|cp_r_rolling|%s is a rolling release: rolling distributions are not supported (only the fixed releases listed below and in docs/install/platforms.md are).
+fr|cp_r_rolling|%s est une distribution en continu (rolling) : elle n'est pas prise en charge (seules les versions fixes listées ci-dessous et dans docs/install/platforms.md le sont).
+es|cp_r_rolling|%s es una distribución rolling: no es compatible (solo lo son las versiones fijas indicadas abajo y en docs/install/platforms.md).
+de|cp_r_rolling|%s ist eine Rolling-Release-Distribution: nicht unterstützt (nur die unten und in docs/install/platforms.md aufgeführten festen Versionen werden unterstützt).
+it|cp_r_rolling|%s è una distribuzione rolling: non è supportata (lo sono solo le versioni fisse elencate sotto e in docs/install/platforms.md).
+pt|cp_r_rolling|%s é uma distribuição rolling: não é suportada (só as versões fixas listadas abaixo e em docs/install/platforms.md o são).
+nl|cp_r_rolling|%s is een rolling-release-distributie: niet ondersteund (alleen de vaste versies hieronder en in docs/install/platforms.md worden ondersteund).
+ru|cp_r_rolling|%s — дистрибутив с непрерывными обновлениями (rolling): не поддерживается (поддерживаются только фиксированные версии из списка ниже и из docs/install/platforms.md).
+zh|cp_r_rolling|%s 是滚动发行版：不受支持（仅支持下方及 docs/install/platforms.md 中列出的固定版本）。
+ar|cp_r_rolling|%s توزيعة بتحديث مستمر (rolling): غير مدعومة (الإصدارات الثابتة المدرجة أدناه وفي docs/install/platforms.md فقط مدعومة).
+en|cp_r_derived|%s is a derivative of the %s family but is not itself a supported system: derivatives are not supported (only the systems listed below and in docs/install/platforms.md are).
+fr|cp_r_derived|%s dérive de la famille %s mais n'est pas elle-même un système pris en charge : les dérivées ne sont pas prises en charge (seuls les systèmes listés ci-dessous et dans docs/install/platforms.md le sont).
+es|cp_r_derived|%s deriva de la familia %s pero no es en sí un sistema compatible: las derivadas no son compatibles (solo lo son los sistemas indicados abajo y en docs/install/platforms.md).
+de|cp_r_derived|%s ist ein Abkömmling der Familie %s, aber selbst kein unterstütztes System: Abkömmlinge werden nicht unterstützt (nur die unten und in docs/install/platforms.md aufgeführten Systeme).
+it|cp_r_derived|%s deriva dalla famiglia %s ma non è essa stessa un sistema supportato: le derivate non sono supportate (lo sono solo i sistemi elencati sotto e in docs/install/platforms.md).
+pt|cp_r_derived|%s deriva da família %s mas não é ela própria um sistema suportado: as derivadas não são suportadas (só os sistemas listados abaixo e em docs/install/platforms.md o são).
+nl|cp_r_derived|%s is een afgeleide van de familie %s maar zelf geen ondersteund systeem: afgeleiden worden niet ondersteund (alleen de systemen hieronder en in docs/install/platforms.md).
+ru|cp_r_derived|%s — производный от семейства %s, но сам не является поддерживаемой системой: производные не поддерживаются (поддерживаются только системы из списка ниже и из docs/install/platforms.md).
+zh|cp_r_derived|%s 派生自 %s 系列，但本身不是受支持的系统：不支持衍生发行版（仅支持下方及 docs/install/platforms.md 中列出的系统）。
+ar|cp_r_derived|%s مشتقة من عائلة %s لكنها ليست نظامًا مدعومًا بحد ذاتها: التوزيعات المشتقة غير مدعومة (الأنظمة المدرجة أدناه وفي docs/install/platforms.md فقط مدعومة).
+en|cp_r_untested|%s %s has not been tested: only the tested versions (%s) are supported, see below and docs/install/platforms.md.
+fr|cp_r_untested|%s %s n'a pas été testé : seules les versions testées (%s) sont prises en charge, voir ci-dessous et docs/install/platforms.md.
+es|cp_r_untested|%s %s no se ha probado: solo se admiten las versiones probadas (%s), véase abajo y docs/install/platforms.md.
+de|cp_r_untested|%s %s wurde nicht getestet: unterstützt werden nur die getesteten Versionen (%s), siehe unten und docs/install/platforms.md.
+it|cp_r_untested|%s %s non è stato testato: sono supportate solo le versioni testate (%s), vedere sotto e docs/install/platforms.md.
+pt|cp_r_untested|%s %s não foi testado: só as versões testadas (%s) são suportadas, veja abaixo e docs/install/platforms.md.
+nl|cp_r_untested|%s %s is niet getest: alleen de geteste versies (%s) worden ondersteund, zie hieronder en docs/install/platforms.md.
+ru|cp_r_untested|%s %s не тестировалась: поддерживаются только протестированные версии (%s), см. ниже и docs/install/platforms.md.
+zh|cp_r_untested|%s %s 未经测试：仅支持已测试的版本（%s），见下方及 docs/install/platforms.md。
+ar|cp_r_untested|%s %s لم يُختبر: الإصدارات المختبرة فقط (%s) مدعومة، انظر أدناه وdocs/install/platforms.md.
+en|cp_r_nover|%s reports no version (testing or rolling release): only tested fixed releases are supported, see below and docs/install/platforms.md.
+fr|cp_r_nover|%s ne déclare aucune version (distribution testing ou en continu) : seules les versions fixes testées sont prises en charge, voir ci-dessous et docs/install/platforms.md.
+es|cp_r_nover|%s no declara versión (testing o rolling): solo se admiten las versiones fijas probadas, véase abajo y docs/install/platforms.md.
+de|cp_r_nover|%s meldet keine Version (Testing oder Rolling): unterstützt werden nur getestete feste Versionen, siehe unten und docs/install/platforms.md.
+it|cp_r_nover|%s non dichiara una versione (testing o rolling): sono supportate solo le versioni fisse testate, vedere sotto e docs/install/platforms.md.
+pt|cp_r_nover|%s não declara versão (testing ou rolling): só as versões fixas testadas são suportadas, veja abaixo e docs/install/platforms.md.
+nl|cp_r_nover|%s meldt geen versie (testing of rolling): alleen geteste vaste versies worden ondersteund, zie hieronder en docs/install/platforms.md.
+ru|cp_r_nover|%s не сообщает версию (testing или rolling): поддерживаются только протестированные фиксированные версии, см. ниже и docs/install/platforms.md.
+zh|cp_r_nover|%s 未报告版本（testing 或滚动发行）：仅支持已测试的固定版本，见下方及 docs/install/platforms.md。
+ar|cp_r_nover|%s لا يعلن عن إصدار (testing أو rolling): الإصدارات الثابتة المختبرة فقط مدعومة، انظر أدناه وdocs/install/platforms.md.
 en|cp_r_noosr|/etc/os-release is missing: the distribution cannot be identified.
 fr|cp_r_noosr|/etc/os-release est absent : la distribution ne peut pas être identifiée.
 es|cp_r_noosr|Falta /etc/os-release: no se puede identificar la distribución.
@@ -2144,16 +2184,16 @@ nl|cp_wdetected|Gedetecteerd: %s (build %s), arch %s
 ru|cp_wdetected|Обнаружено: %s (сборка %s), арх. %s
 zh|cp_wdetected|检测到：%s（内部版本 %s），架构 %s
 ar|cp_wdetected|تم الكشف: %s (البنية %s)، المعمارية %s
-en|cp_wlist|Compatible Windows versions (amd64 and arm64; arm64 untested on real hardware):
-fr|cp_wlist|Versions de Windows compatibles (amd64 et arm64 ; arm64 non testé sur du matériel réel) :
-es|cp_wlist|Versiones de Windows compatibles (amd64 y arm64; arm64 sin probar en hardware real):
-de|cp_wlist|Kompatible Windows-Versionen (amd64 und arm64; arm64 nicht auf echter Hardware getestet):
-it|cp_wlist|Versioni di Windows compatibili (amd64 e arm64; arm64 non testato su hardware reale):
-pt|cp_wlist|Versões do Windows compatíveis (amd64 e arm64; arm64 não testado em hardware real):
-nl|cp_wlist|Compatibele Windows-versies (amd64 en arm64; arm64 niet getest op echte hardware):
-ru|cp_wlist|Совместимые версии Windows (amd64 и arm64; arm64 не проверялась на реальном оборудовании):
-zh|cp_wlist|兼容的 Windows 版本（amd64 和 arm64；arm64 未在真实硬件上测试）：
-ar|cp_wlist|إصدارات Windows المتوافقة (amd64 وarm64؛ arm64 لم يُختبر على أجهزة حقيقية):
+en|cp_wlist|Compatible Windows versions (amd64 and arm64):
+fr|cp_wlist|Versions de Windows compatibles (amd64 et arm64) :
+es|cp_wlist|Versiones de Windows compatibles (amd64 y arm64):
+de|cp_wlist|Kompatible Windows-Versionen (amd64 und arm64):
+it|cp_wlist|Versioni di Windows compatibili (amd64 e arm64):
+pt|cp_wlist|Versões do Windows compatíveis (amd64 e arm64):
+nl|cp_wlist|Compatibele Windows-versies (amd64 en arm64):
+ru|cp_wlist|Совместимые версии Windows (amd64 и arm64):
+zh|cp_wlist|兼容的 Windows 版本（amd64 和 arm64）：
+ar|cp_wlist|إصدارات Windows المتوافقة (amd64 وarm64):
 en|cp_r_arm32|32-bit ARM (armv7) is not supported by ToutWAF. Install a 64-bit OS (Raspberry Pi OS 64-bit, Ubuntu or Debian arm64; Raspberry Pi 3, 4, 5 or Zero 2 W), then run the installer again.
 fr|cp_r_arm32|L'ARM 32 bits (armv7) n'est pas pris en charge par ToutWAF. Installez un système 64 bits (Raspberry Pi OS 64 bits, Ubuntu ou Debian arm64 ; Raspberry Pi 3, 4, 5 ou Zero 2 W), puis relancez l'installateur.
 es|cp_r_arm32|ARM de 32 bits (armv7) no es compatible con ToutWAF. Instale un sistema de 64 bits (Raspberry Pi OS 64 bits, Ubuntu o Debian arm64; Raspberry Pi 3, 4, 5 o Zero 2 W) y vuelva a ejecutar el instalador.
@@ -2174,16 +2214,16 @@ nl|cp_r_arm_userland32|De kernel is 64-bits maar het systeem (userland) is 32-bi
 ru|cp_r_arm_userland32|Ядро 64-разрядное, но система (userland) 32-разрядная. ToutWAF нужна 64-разрядная ОС: переустановите с Raspberry Pi OS 64-bit (Raspberry Pi Imager: Raspberry Pi OS (64-bit)) или Ubuntu / Debian arm64.
 zh|cp_r_arm_userland32|内核是 64 位，但系统（用户空间）是 32 位。ToutWAF 需要 64 位系统：请重新安装 64 位 Raspberry Pi OS（Raspberry Pi Imager：Raspberry Pi OS (64-bit)）或 Ubuntu / Debian arm64。
 ar|cp_r_arm_userland32|النواة 64 بت لكن النظام (userland) 32 بت. يحتاج ToutWAF إلى نظام 64 بت: أعد التثبيت باستخدام Raspberry Pi OS 64 بت (Raspberry Pi Imager: Raspberry Pi OS (64-bit)) أو Ubuntu / Debian arm64.
-en|cp_w_pi|Raspberry Pi detected: arm64 is only smoke-tested under emulation, not on real hardware. Put the data and logs on an SSD / USB drive rather than the SD card, and avoid the all-in-one install below 2 GB of RAM (see docs/install/raspberry-pi.md).
-fr|cp_w_pi|Raspberry Pi détecté : l'arm64 n'a été éprouvé que sous émulation, pas sur du matériel réel. Placez données et journaux sur un SSD / disque USB plutôt que sur la carte SD, et évitez l'installation tout-en-un sous 2 Go de RAM (voir docs/install/raspberry-pi.md).
-es|cp_w_pi|Raspberry Pi detectada: arm64 solo se ha probado bajo emulación, no en hardware real. Ponga datos y registros en un SSD / disco USB en lugar de la tarjeta SD y evite la instalación todo en uno con menos de 2 GB de RAM (vea docs/install/raspberry-pi.md).
-de|cp_w_pi|Raspberry Pi erkannt: arm64 wurde nur unter Emulation getestet, nicht auf echter Hardware. Legen Sie Daten und Logs auf eine SSD / ein USB-Laufwerk statt auf die SD-Karte und vermeiden Sie die All-in-one-Installation unter 2 GB RAM (siehe docs/install/raspberry-pi.md).
-it|cp_w_pi|Raspberry Pi rilevato: arm64 è stato provato solo in emulazione, non su hardware reale. Mettere dati e log su un SSD / disco USB invece che sulla scheda SD ed evitare l'installazione tutto-in-uno sotto 2 GB di RAM (vedere docs/install/raspberry-pi.md).
-pt|cp_w_pi|Raspberry Pi detetado: o arm64 só foi testado em emulação, não em hardware real. Coloque dados e registos num SSD / disco USB em vez do cartão SD e evite a instalação tudo-em-um com menos de 2 GB de RAM (ver docs/install/raspberry-pi.md).
-nl|cp_w_pi|Raspberry Pi gedetecteerd: arm64 is alleen onder emulatie getest, niet op echte hardware. Zet data en logs op een SSD / USB-schijf in plaats van op de SD-kaart en vermijd de alles-in-één-installatie onder 2 GB RAM (zie docs/install/raspberry-pi.md).
-ru|cp_w_pi|Обнаружен Raspberry Pi: arm64 проверялась только в эмуляции, не на реальном оборудовании. Храните данные и журналы на SSD / USB-диске, а не на SD-карте, и избегайте установки «всё в одном» при менее чем 2 ГБ ОЗУ (см. docs/install/raspberry-pi.md).
-zh|cp_w_pi|检测到 Raspberry Pi：arm64 仅在仿真下做过冒烟测试，未在真实硬件上测试。请把数据和日志放在 SSD / USB 盘而不是 SD 卡上，内存低于 2 GB 时避免一体化安装（见 docs/install/raspberry-pi.md）。
-ar|cp_w_pi|تم اكتشاف Raspberry Pi: لم تُختبر arm64 إلا تحت المحاكاة وليس على أجهزة حقيقية. ضع البيانات والسجلات على SSD / قرص USB بدلا من بطاقة SD وتجنب التثبيت الشامل بأقل من 2 جيجابايت من الذاكرة (راجع docs/install/raspberry-pi.md).
+en|cp_w_pi|Raspberry Pi detected. Put the data and logs on an SSD / USB drive rather than the SD card, and avoid the all-in-one install below 2 GB of RAM (see docs/install/raspberry-pi.md).
+fr|cp_w_pi|Raspberry Pi détecté. Placez données et journaux sur un SSD / disque USB plutôt que sur la carte SD, et évitez l'installation tout-en-un sous 2 Go de RAM (voir docs/install/raspberry-pi.md).
+es|cp_w_pi|Raspberry Pi detectada. Ponga datos y registros en un SSD / disco USB en lugar de la tarjeta SD y evite la instalación todo en uno con menos de 2 GB de RAM (vea docs/install/raspberry-pi.md).
+de|cp_w_pi|Raspberry Pi erkannt. Legen Sie Daten und Logs auf eine SSD / ein USB-Laufwerk statt auf die SD-Karte und vermeiden Sie die All-in-one-Installation unter 2 GB RAM (siehe docs/install/raspberry-pi.md).
+it|cp_w_pi|Raspberry Pi rilevato. Mettere dati e log su un SSD / disco USB invece che sulla scheda SD ed evitare l'installazione tutto-in-uno sotto 2 GB di RAM (vedere docs/install/raspberry-pi.md).
+pt|cp_w_pi|Raspberry Pi detetado. Coloque dados e registos num SSD / disco USB em vez do cartão SD e evite a instalação tudo-em-um com menos de 2 GB de RAM (ver docs/install/raspberry-pi.md).
+nl|cp_w_pi|Raspberry Pi gedetecteerd. Zet data en logs op een SSD / USB-schijf in plaats van op de SD-kaart en vermijd de alles-in-één-installatie onder 2 GB RAM (zie docs/install/raspberry-pi.md).
+ru|cp_w_pi|Обнаружен Raspberry Pi. Храните данные и журналы на SSD / USB-диске, а не на SD-карте, и избегайте установки «всё в одном» при менее чем 2 ГБ ОЗУ (см. docs/install/raspberry-pi.md).
+zh|cp_w_pi|检测到 Raspberry Pi。请把数据和日志放在 SSD / USB 盘而不是 SD 卡上，内存低于 2 GB 时避免一体化安装（见 docs/install/raspberry-pi.md）。
+ar|cp_w_pi|تم اكتشاف Raspberry Pi. ضع البيانات والسجلات على SSD / قرص USB بدلا من بطاقة SD وتجنب التثبيت الشامل بأقل من 2 جيجابايت من الذاكرة (راجع docs/install/raspberry-pi.md).
 en|pf_title|Checking what this machine needs
 fr|pf_title|Vérification de ce dont cette machine a besoin
 es|pf_title|Comprobando lo que necesita esta máquina
@@ -4244,6 +4284,1616 @@ nl|af_a_slow|%s s langer gewacht
 ru|af_a_slow|ожидание продлено на %s с
 zh|af_a_slow|多等待了 %s 秒
 ar|af_a_slow|تم الانتظار %s ثانية إضافية
+en|dg_arch|unsupported architecture: %s
+fr|dg_arch|architecture non prise en charge : %s
+es|dg_arch|arquitectura no compatible: %s
+de|dg_arch|nicht unterstützte Architektur: %s
+it|dg_arch|architettura non supportata: %s
+pt|dg_arch|arquitetura não suportada: %s
+nl|dg_arch|niet-ondersteunde architectuur: %s
+ru|dg_arch|неподдерживаемая архитектура: %s
+zh|dg_arch|不支持的架构：%s
+ar|dg_arch|بنية غير مدعومة: %s
+en|dg_cidr|%s must be an address or a CIDR such as 203.0.113.0/24 (not 0.0.0.0/0)
+fr|dg_cidr|%s doit être une adresse ou un CIDR comme 203.0.113.0/24 (pas 0.0.0.0/0)
+es|dg_cidr|%s debe ser una dirección o un CIDR como 203.0.113.0/24 (no 0.0.0.0/0)
+de|dg_cidr|%s muss eine Adresse oder ein CIDR wie 203.0.113.0/24 sein (nicht 0.0.0.0/0)
+it|dg_cidr|%s deve essere un indirizzo o un CIDR come 203.0.113.0/24 (non 0.0.0.0/0)
+pt|dg_cidr|%s deve ser um endereço ou um CIDR como 203.0.113.0/24 (não 0.0.0.0/0)
+nl|dg_cidr|%s moet een adres of een CIDR zijn, zoals 203.0.113.0/24 (niet 0.0.0.0/0)
+ru|dg_cidr|%s должен быть адресом или CIDR, например 203.0.113.0/24 (не 0.0.0.0/0)
+zh|dg_cidr|%s 必须是地址或 CIDR，例如 203.0.113.0/24（不能是 0.0.0.0/0）
+ar|dg_cidr|يجب أن يكون %s عنوانًا أو CIDR مثل 203.0.113.0/24 (وليس 0.0.0.0/0)
+en|dg_viarepo_fail|--via-repo: %s; using the direct download instead (GitLab, then GitHub)
+fr|dg_viarepo_fail|--via-repo : %s ; téléchargement direct utilisé à la place (GitLab, puis GitHub)
+es|dg_viarepo_fail|--via-repo: %s; se usa la descarga directa en su lugar (GitLab y luego GitHub)
+de|dg_viarepo_fail|--via-repo: %s; stattdessen wird direkt heruntergeladen (GitLab, dann GitHub)
+it|dg_viarepo_fail|--via-repo: %s; si usa invece il download diretto (GitLab, poi GitHub)
+pt|dg_viarepo_fail|--via-repo: %s; é usada a transferência direta (GitLab, depois GitHub)
+nl|dg_viarepo_fail|--via-repo: %s; in plaats daarvan wordt rechtstreeks gedownload (GitLab, dan GitHub)
+ru|dg_viarepo_fail|--via-repo: %s; вместо этого используется прямая загрузка (GitLab, затем GitHub)
+zh|dg_viarepo_fail|--via-repo：%s；改为直接下载（先 GitLab，再 GitHub）
+ar|dg_viarepo_fail|--via-repo: %s؛ يُستخدم التنزيل المباشر بدلًا من ذلك (GitLab ثم GitHub)
+en|dg_viarepo_dry|(dry-run) --via-repo: would add the ToutWAF package repository (%s), download the package 'toutwaf', verify its release signature, then install it and install from it; any failure falls back to the direct download
+fr|dg_viarepo_dry|(simulation) --via-repo : ajouterait le dépôt de paquets ToutWAF (%s), téléchargerait le paquet 'toutwaf', vérifierait sa signature de version, puis l'installerait et installerait à partir de lui ; tout échec revient au téléchargement direct
+es|dg_viarepo_dry|(simulación) --via-repo: añadiría el repositorio de paquetes de ToutWAF (%s), descargaría el paquete 'toutwaf', verificaría su firma de versión y luego lo instalaría e instalaría desde él; cualquier fallo vuelve a la descarga directa
+de|dg_viarepo_dry|(Probelauf) --via-repo: würde das ToutWAF-Paket-Repository (%s) hinzufügen, das Paket 'toutwaf' herunterladen, seine Release-Signatur prüfen, es dann installieren und daraus installieren; bei jedem Fehler wird direkt heruntergeladen
+it|dg_viarepo_dry|(simulazione) --via-repo: aggiungerebbe il repository dei pacchetti ToutWAF (%s), scaricherebbe il pacchetto 'toutwaf', ne verificherebbe la firma di rilascio, poi lo installerebbe e installerebbe da esso; qualsiasi errore ripiega sul download diretto
+pt|dg_viarepo_dry|(simulação) --via-repo: adicionaria o repositório de pacotes ToutWAF (%s), transferiria o pacote 'toutwaf', verificaria a sua assinatura de versão e depois instalá-lo-ia e instalaria a partir dele; qualquer falha recorre à transferência direta
+nl|dg_viarepo_dry|(proefdraai) --via-repo: zou de ToutWAF-pakketrepository (%s) toevoegen, het pakket 'toutwaf' downloaden, de releasehandtekening controleren en het daarna installeren en ervan installeren; bij elke fout wordt teruggevallen op rechtstreeks downloaden
+ru|dg_viarepo_dry|(пробный запуск) --via-repo: добавил бы репозиторий пакетов ToutWAF (%s), загрузил бы пакет 'toutwaf', проверил бы подпись выпуска, затем установил бы его и установку из него; при любой ошибке — прямая загрузка
+zh|dg_viarepo_dry|（演练）--via-repo：将添加 ToutWAF 软件包仓库（%s），下载软件包 'toutwaf'，验证其发布签名，然后安装并从中安装；任何失败都会回退到直接下载
+ar|dg_viarepo_dry|(تشغيل تجريبي) --via-repo: سيُضاف مستودع حزم ToutWAF (%s)، وتُنزَّل الحزمة 'toutwaf'، ويُتحقق من توقيع إصدارها، ثم تُثبَّت ويُثبَّت منها؛ وعند أي فشل يُعاد إلى التنزيل المباشر
+en|dg_viarepo_dl|downloading the package %s from the ToutWAF repository (%s, %s); it is installed only after its release signature is verified
+fr|dg_viarepo_dl|téléchargement du paquet %s depuis le dépôt ToutWAF (%s, %s) ; il n'est installé qu'après vérification de sa signature de version
+es|dg_viarepo_dl|descargando el paquete %s del repositorio de ToutWAF (%s, %s); solo se instala después de verificar su firma de versión
+de|dg_viarepo_dl|Paket %s wird aus dem ToutWAF-Repository heruntergeladen (%s, %s); es wird erst nach Prüfung seiner Release-Signatur installiert
+it|dg_viarepo_dl|download del pacchetto %s dal repository ToutWAF (%s, %s); viene installato solo dopo la verifica della firma di rilascio
+pt|dg_viarepo_dl|a transferir o pacote %s do repositório ToutWAF (%s, %s); só é instalado depois de verificada a sua assinatura de versão
+nl|dg_viarepo_dl|pakket %s wordt gedownload uit de ToutWAF-repository (%s, %s); het wordt pas geïnstalleerd nadat de releasehandtekening is gecontroleerd
+ru|dg_viarepo_dl|загрузка пакета %s из репозитория ToutWAF (%s, %s); он устанавливается только после проверки подписи выпуска
+zh|dg_viarepo_dl|正在从 ToutWAF 仓库下载软件包 %s（%s，%s）；仅在其发布签名验证通过后才安装
+ar|dg_viarepo_dl|جارٍ تنزيل الحزمة %s من مستودع ToutWAF (%s، %s)؛ لا تُثبَّت إلا بعد التحقق من توقيع إصدارها
+en|dg_viarepo_src|source: ToutWAF package repository (%s, %s channel)
+fr|dg_viarepo_src|source : dépôt de paquets ToutWAF (%s, canal %s)
+es|dg_viarepo_src|origen: repositorio de paquetes de ToutWAF (%s, canal %s)
+de|dg_viarepo_src|Quelle: ToutWAF-Paket-Repository (%s, Kanal %s)
+it|dg_viarepo_src|origine: repository dei pacchetti ToutWAF (%s, canale %s)
+pt|dg_viarepo_src|origem: repositório de pacotes ToutWAF (%s, canal %s)
+nl|dg_viarepo_src|bron: ToutWAF-pakketrepository (%s, kanaal %s)
+ru|dg_viarepo_src|источник: репозиторий пакетов ToutWAF (%s, канал %s)
+zh|dg_viarepo_src|来源：ToutWAF 软件包仓库（%s，%s 通道）
+ar|dg_viarepo_src|المصدر: مستودع حزم ToutWAF (%s، القناة %s)
+en|dg_mirror_skip|package mirror: %s; the distribution's own repositories are used
+fr|dg_mirror_skip|miroir de paquets : %s ; les dépôts de la distribution sont utilisés
+es|dg_mirror_skip|réplica de paquetes: %s; se usan los repositorios propios de la distribución
+de|dg_mirror_skip|Paketspiegel: %s; die Repositorys der Distribution werden verwendet
+it|dg_mirror_skip|mirror dei pacchetti: %s; si usano i repository della distribuzione
+pt|dg_mirror_skip|espelho de pacotes: %s; são usados os repositórios da distribuição
+nl|dg_mirror_skip|pakketspiegel: %s; de eigen repository's van de distributie worden gebruikt
+ru|dg_mirror_skip|зеркало пакетов: %s; используются репозитории дистрибутива
+zh|dg_mirror_skip|软件包镜像：%s；改用发行版自带的仓库
+ar|dg_mirror_skip|مرآة الحزم: %s؛ تُستخدم مستودعات التوزيعة نفسها
+en|dg_mirror_dry|(dry-run) package mirror: would add %s/main/vendor first, the distribution's repositories stay as fallback (--no-mirror to skip)
+fr|dg_mirror_dry|(simulation) miroir de paquets : ajouterait d'abord %s/main/vendor, les dépôts de la distribution restent en secours (--no-mirror pour s'en passer)
+es|dg_mirror_dry|(simulación) réplica de paquetes: añadiría primero %s/main/vendor; los repositorios de la distribución quedan como respaldo (--no-mirror para omitirla)
+de|dg_mirror_dry|(Probelauf) Paketspiegel: würde zuerst %s/main/vendor hinzufügen, die Repositorys der Distribution bleiben als Rückfall (--no-mirror zum Überspringen)
+it|dg_mirror_dry|(simulazione) mirror dei pacchetti: aggiungerebbe prima %s/main/vendor, i repository della distribuzione restano di riserva (--no-mirror per saltarlo)
+pt|dg_mirror_dry|(simulação) espelho de pacotes: adicionaria primeiro %s/main/vendor; os repositórios da distribuição ficam como alternativa (--no-mirror para o ignorar)
+nl|dg_mirror_dry|(proefdraai) pakketspiegel: zou eerst %s/main/vendor toevoegen, de repository's van de distributie blijven als terugval (--no-mirror om over te slaan)
+ru|dg_mirror_dry|(пробный запуск) зеркало пакетов: сначала добавил бы %s/main/vendor, репозитории дистрибутива остаются запасными (--no-mirror, чтобы пропустить)
+zh|dg_mirror_dry|（演练）软件包镜像：将优先添加 %s/main/vendor，发行版仓库作为备用（--no-mirror 可跳过）
+ar|dg_mirror_dry|(تشغيل تجريبي) مرآة الحزم: سيُضاف %s/main/vendor أولًا، وتبقى مستودعات التوزيعة احتياطًا (--no-mirror للتخطي)
+en|dg_restore_point|restore point: %s
+fr|dg_restore_point|point de restauration : %s
+es|dg_restore_point|punto de restauración: %s
+de|dg_restore_point|Wiederherstellungspunkt: %s
+it|dg_restore_point|punto di ripristino: %s
+pt|dg_restore_point|ponto de restauro: %s
+nl|dg_restore_point|herstelpunt: %s
+ru|dg_restore_point|точка восстановления: %s
+zh|dg_restore_point|还原点：%s
+ar|dg_restore_point|نقطة الاستعادة: %s
+en|dg_restore_staging|--restore: nothing is restored in a staging or dry run
+fr|dg_restore_staging|--restore : rien n'est restauré en préparation ni en simulation
+es|dg_restore_staging|--restore: no se restaura nada en una preparación ni en una simulación
+de|dg_restore_staging|--restore: bei einem Staging- oder Probelauf wird nichts wiederhergestellt
+it|dg_restore_staging|--restore: non si ripristina nulla in preparazione o in simulazione
+pt|dg_restore_staging|--restore: nada é restaurado numa preparação nem numa simulação
+nl|dg_restore_staging|--restore: bij een staging- of proefdraai wordt niets hersteld
+ru|dg_restore_staging|--restore: при подготовке или пробном запуске ничего не восстанавливается
+zh|dg_restore_staging|--restore：预置或演练模式下不会还原任何内容
+ar|dg_restore_staging|--restore: لا يُستعاد شيء في التجهيز أو التشغيل التجريبي
+en|dg_restore_from|restoring from %s (job %s)
+fr|dg_restore_from|restauration depuis %s (tâche %s)
+es|dg_restore_from|restaurando desde %s (tarea %s)
+de|dg_restore_from|Wiederherstellung aus %s (Auftrag %s)
+it|dg_restore_from|ripristino da %s (attività %s)
+pt|dg_restore_from|a restaurar a partir de %s (tarefa %s)
+nl|dg_restore_from|herstellen vanuit %s (taak %s)
+ru|dg_restore_from|восстановление из %s (задание %s)
+zh|dg_restore_from|正在从 %s 还原（任务 %s）
+ar|dg_restore_from|جارٍ الاستعادة من %s (المهمة %s)
+en|dg_restored|restored from %s and the control plane answers
+fr|dg_restored|restauré depuis %s et le plan de contrôle répond
+es|dg_restored|restaurado desde %s y el plano de control responde
+de|dg_restored|aus %s wiederhergestellt, die Steuerungsebene antwortet
+it|dg_restored|ripristinato da %s e il piano di controllo risponde
+pt|dg_restored|restaurado a partir de %s e o plano de controlo responde
+nl|dg_restored|hersteld vanuit %s en het control plane antwoordt
+ru|dg_restored|восстановлено из %s, панель управления отвечает
+zh|dg_restored|已从 %s 还原，控制平面正常响应
+ar|dg_restored|تمت الاستعادة من %s ولوحة التحكم تستجيب
+en|dg_restore_nodes|nodes and agents: they reconnect by themselves when they reach this control plane at its old address; if the address changed, create their commands again in the console (Fleet).
+fr|dg_restore_nodes|nœuds et agents : ils se reconnectent d'eux-mêmes s'ils joignent ce plan de contrôle à son ancienne adresse ; si l'adresse a changé, recréez leurs commandes dans la console (Flotte).
+es|dg_restore_nodes|nodos y agentes: se reconectan solos si alcanzan este plano de control en su dirección anterior; si la dirección ha cambiado, vuelva a crear sus comandos en la consola (Flota).
+de|dg_restore_nodes|Knoten und Agenten: Sie verbinden sich selbst wieder, wenn sie diese Steuerungsebene unter ihrer alten Adresse erreichen; hat sich die Adresse geändert, erstellen Sie ihre Befehle in der Konsole neu (Flotte).
+it|dg_restore_nodes|nodi e agenti: si ricollegano da soli se raggiungono questo piano di controllo al vecchio indirizzo; se l'indirizzo è cambiato, ricreare i loro comandi nella console (Flotta).
+pt|dg_restore_nodes|nós e agentes: voltam a ligar-se sozinhos se alcançarem este plano de controlo no endereço antigo; se o endereço mudou, crie de novo os comandos deles na consola (Frota).
+nl|dg_restore_nodes|nodes en agents: ze maken vanzelf weer verbinding als ze dit control plane op het oude adres bereiken; is het adres veranderd, maak hun opdrachten dan opnieuw aan in de console (Vloot).
+ru|dg_restore_nodes|узлы и агенты: подключатся сами, если достигнут эту панель управления по старому адресу; если адрес изменился, создайте их команды заново в консоли (Парк).
+zh|dg_restore_nodes|节点和代理：只要能通过旧地址连到此控制平面，就会自行重连；如果地址已变，请在控制台中重新生成它们的命令（设备群）。
+ar|dg_restore_nodes|العقد والوكلاء: تعيد الاتصال تلقائيًا إذا وصلت إلى لوحة التحكم هذه على عنوانها القديم؛ وإذا تغيّر العنوان، أنشئ أوامرها من جديد في لوحة التحكم (الأسطول).
+en|dg_restore_check|check in the console: applications, certificates and users are those of the restore point; renew the restore token of the job (Backup & restore > Restore a whole server).
+fr|dg_restore_check|vérifiez dans la console : applications, certificats et utilisateurs sont ceux du point de restauration ; renouvelez le jeton de restauration de la tâche (Sauvegarde et restauration > Restaurer un serveur entier).
+es|dg_restore_check|compruebe en la consola: las aplicaciones, los certificados y los usuarios son los del punto de restauración; renueve el token de restauración de la tarea (Copia y restauración > Restaurar un servidor completo).
+de|dg_restore_check|in der Konsole prüfen: Anwendungen, Zertifikate und Benutzer sind die des Wiederherstellungspunkts; erneuern Sie das Wiederherstellungstoken des Auftrags (Sicherung und Wiederherstellung > Einen ganzen Server wiederherstellen).
+it|dg_restore_check|verificare nella console: applicazioni, certificati e utenti sono quelli del punto di ripristino; rinnovare il token di ripristino dell'attività (Backup e ripristino > Ripristina un intero server).
+pt|dg_restore_check|verifique na consola: aplicações, certificados e utilizadores são os do ponto de restauro; renove o token de restauro da tarefa (Cópia e restauro > Restaurar um servidor inteiro).
+nl|dg_restore_check|controleer in de console: applicaties, certificaten en gebruikers zijn die van het herstelpunt; vernieuw het hersteltoken van de taak (Back-up en herstel > Een hele server herstellen).
+ru|dg_restore_check|проверьте в консоли: приложения, сертификаты и пользователи взяты из точки восстановления; обновите токен восстановления задания (Резервное копирование и восстановление > Восстановить весь сервер).
+zh|dg_restore_check|请在控制台中检查：应用、证书和用户均来自还原点；请更新任务的还原令牌（备份与还原 > 还原整台服务器）。
+ar|dg_restore_check|تحقّق في لوحة التحكم: التطبيقات والشهادات والمستخدمون هم من نقطة الاستعادة؛ جدّد رمز الاستعادة للمهمة (النسخ الاحتياطي والاستعادة > استعادة خادم كامل).
+en|dg_db_engine|--db must be mariadb, postgres or sqlite
+fr|dg_db_engine|--db doit valoir mariadb, postgres ou sqlite
+es|dg_db_engine|--db debe ser mariadb, postgres o sqlite
+de|dg_db_engine|--db muss mariadb, postgres oder sqlite sein
+it|dg_db_engine|--db deve essere mariadb, postgres o sqlite
+pt|dg_db_engine|--db deve ser mariadb, postgres ou sqlite
+nl|dg_db_engine|--db moet mariadb, postgres of sqlite zijn
+ru|dg_db_engine|--db должен быть mariadb, postgres или sqlite
+zh|dg_db_engine|--db 必须是 mariadb、postgres 或 sqlite
+ar|dg_db_engine|يجب أن تكون قيمة --db هي mariadb أو postgres أو sqlite
+en|dg_ident|%s: lower case letters, digits and underscores only
+fr|dg_ident|%s : lettres minuscules, chiffres et tirets bas uniquement
+es|dg_ident|%s: solo letras minúsculas, cifras y guiones bajos
+de|dg_ident|%s: nur Kleinbuchstaben, Ziffern und Unterstriche
+it|dg_ident|%s: solo lettere minuscole, cifre e trattini bassi
+pt|dg_ident|%s: apenas letras minúsculas, algarismos e sublinhados
+nl|dg_ident|%s: alleen kleine letters, cijfers en underscores
+ru|dg_ident|%s: только строчные буквы, цифры и подчёркивания
+zh|dg_ident|%s：只能使用小写字母、数字和下划线
+ar|dg_ident|%s: أحرف صغيرة وأرقام وشرطات سفلية فقط
+en|dg_db_tls|--db-tls-mode must be disable, allow, prefer, preferred, require, verify-ca or verify-full
+fr|dg_db_tls|--db-tls-mode doit valoir disable, allow, prefer, preferred, require, verify-ca ou verify-full
+es|dg_db_tls|--db-tls-mode debe ser disable, allow, prefer, preferred, require, verify-ca o verify-full
+de|dg_db_tls|--db-tls-mode muss disable, allow, prefer, preferred, require, verify-ca oder verify-full sein
+it|dg_db_tls|--db-tls-mode deve essere disable, allow, prefer, preferred, require, verify-ca o verify-full
+pt|dg_db_tls|--db-tls-mode deve ser disable, allow, prefer, preferred, require, verify-ca ou verify-full
+nl|dg_db_tls|--db-tls-mode moet disable, allow, prefer, preferred, require, verify-ca of verify-full zijn
+ru|dg_db_tls|--db-tls-mode должен быть disable, allow, prefer, preferred, require, verify-ca или verify-full
+zh|dg_db_tls|--db-tls-mode 必须是 disable、allow、prefer、preferred、require、verify-ca 或 verify-full
+ar|dg_db_tls|يجب أن تكون قيمة --db-tls-mode هي disable أو allow أو prefer أو preferred أو require أو verify-ca أو verify-full
+en|dg_bad_port_opt|%s: invalid port
+fr|dg_bad_port_opt|%s : port invalide
+es|dg_bad_port_opt|%s: puerto no válido
+de|dg_bad_port_opt|%s: ungültiger Port
+it|dg_bad_port_opt|%s: porta non valida
+pt|dg_bad_port_opt|%s: porta inválida
+nl|dg_bad_port_opt|%s: ongeldige poort
+ru|dg_bad_port_opt|%s: недопустимый порт
+zh|dg_bad_port_opt|%s：端口无效
+ar|dg_bad_port_opt|%s: منفذ غير صالح
+en|dg_cannot_read_opt|%s: cannot read %s
+fr|dg_cannot_read_opt|%s : impossible de lire %s
+es|dg_cannot_read_opt|%s: no se puede leer %s
+de|dg_cannot_read_opt|%s: %s kann nicht gelesen werden
+it|dg_cannot_read_opt|%s: impossibile leggere %s
+pt|dg_cannot_read_opt|%s: não é possível ler %s
+nl|dg_cannot_read_opt|%s: %s kan niet worden gelezen
+ru|dg_cannot_read_opt|%s: не удаётся прочитать %s
+zh|dg_cannot_read_opt|%s：无法读取 %s
+ar|dg_cannot_read_opt|%s: تتعذّر قراءة %s
+en|dg_db_sqlite_mix|--db sqlite cannot be combined with the options of a database server
+fr|dg_db_sqlite_mix|--db sqlite ne peut pas être combiné aux options d'un serveur de base de données
+es|dg_db_sqlite_mix|--db sqlite no se puede combinar con las opciones de un servidor de base de datos
+de|dg_db_sqlite_mix|--db sqlite kann nicht mit den Optionen eines Datenbankservers kombiniert werden
+it|dg_db_sqlite_mix|--db sqlite non può essere combinato con le opzioni di un server di database
+pt|dg_db_sqlite_mix|--db sqlite não pode ser combinado com as opções de um servidor de base de dados
+nl|dg_db_sqlite_mix|--db sqlite kan niet worden gecombineerd met de opties van een databaseserver
+ru|dg_db_sqlite_mix|--db sqlite нельзя сочетать с параметрами сервера базы данных
+zh|dg_db_sqlite_mix|--db sqlite 不能与数据库服务器的选项一起使用
+ar|dg_db_sqlite_mix|لا يمكن الجمع بين --db sqlite وخيارات خادم قاعدة بيانات
+en|dg_licence_url|--licence-api-url: an https address without credentials nor query (http only on a loopback address)
+fr|dg_licence_url|--licence-api-url : une adresse https sans identifiants ni requête (http seulement sur une adresse de boucle locale)
+es|dg_licence_url|--licence-api-url: una dirección https sin credenciales ni consulta (http solo en una dirección de bucle local)
+de|dg_licence_url|--licence-api-url: eine https-Adresse ohne Anmeldedaten und ohne Query (http nur auf einer Loopback-Adresse)
+it|dg_licence_url|--licence-api-url: un indirizzo https senza credenziali né query (http solo su un indirizzo di loopback)
+pt|dg_licence_url|--licence-api-url: um endereço https sem credenciais nem consulta (http só num endereço de loopback)
+nl|dg_licence_url|--licence-api-url: een https-adres zonder inloggegevens of query (http alleen op een loopback-adres)
+ru|dg_licence_url|--licence-api-url: адрес https без учётных данных и параметров запроса (http только на адресе loopback)
+zh|dg_licence_url|--licence-api-url：须为不含凭据和查询参数的 https 地址（仅回环地址可用 http）
+ar|dg_licence_url|--licence-api-url: عنوان https بلا بيانات اعتماد ولا استعلام (http فقط على عنوان الاسترجاع المحلي)
+en|dg_licence_pin_max|--licence-pin: four keys at most
+fr|dg_licence_pin_max|--licence-pin : quatre clés au plus
+es|dg_licence_pin_max|--licence-pin: cuatro claves como máximo
+de|dg_licence_pin_max|--licence-pin: höchstens vier Schlüssel
+it|dg_licence_pin_max|--licence-pin: al massimo quattro chiavi
+pt|dg_licence_pin_max|--licence-pin: quatro chaves no máximo
+nl|dg_licence_pin_max|--licence-pin: hoogstens vier sleutels
+ru|dg_licence_pin_max|--licence-pin: не более четырёх ключей
+zh|dg_licence_pin_max|--licence-pin：最多四个密钥
+ar|dg_licence_pin_max|--licence-pin: أربعة مفاتيح على الأكثر
+en|dg_component|--component must be dp, cp or all
+fr|dg_component|--component doit valoir dp, cp ou all
+es|dg_component|--component debe ser dp, cp o all
+de|dg_component|--component muss dp, cp oder all sein
+it|dg_component|--component deve essere dp, cp o all
+pt|dg_component|--component deve ser dp, cp ou all
+nl|dg_component|--component moet dp, cp of all zijn
+ru|dg_component|--component должен быть dp, cp или all
+zh|dg_component|--component 必须是 dp、cp 或 all
+ar|dg_component|يجب أن تكون قيمة --component هي dp أو cp أو all
+en|dg_channel|--channel must be stable or dev
+fr|dg_channel|--channel doit valoir stable ou dev
+es|dg_channel|--channel debe ser stable o dev
+de|dg_channel|--channel muss stable oder dev sein
+it|dg_channel|--channel deve essere stable o dev
+pt|dg_channel|--channel deve ser stable ou dev
+nl|dg_channel|--channel moet stable of dev zijn
+ru|dg_channel|--channel должен быть stable или dev
+zh|dg_channel|--channel 必须是 stable 或 dev
+ar|dg_channel|يجب أن تكون قيمة --channel هي stable أو dev
+en|dg_bad_port|invalid port: %s
+fr|dg_bad_port|port invalide : %s
+es|dg_bad_port|puerto no válido: %s
+de|dg_bad_port|ungültiger Port: %s
+it|dg_bad_port|porta non valida: %s
+pt|dg_bad_port|porta inválida: %s
+nl|dg_bad_port|ongeldige poort: %s
+ru|dg_bad_port|недопустимый порт: %s
+zh|dg_bad_port|端口无效：%s
+ar|dg_bad_port|منفذ غير صالح: %s
+en|dg_linux_only|this installer is for Linux; on Windows use install.ps1
+fr|dg_linux_only|cet installateur est pour Linux ; sous Windows, utilisez install.ps1
+es|dg_linux_only|este instalador es para Linux; en Windows use install.ps1
+de|dg_linux_only|dieses Installationsprogramm ist für Linux; unter Windows install.ps1 verwenden
+it|dg_linux_only|questo programma di installazione è per Linux; su Windows usare install.ps1
+pt|dg_linux_only|este instalador é para Linux; no Windows use install.ps1
+nl|dg_linux_only|dit installatieprogramma is voor Linux; gebruik op Windows install.ps1
+ru|dg_linux_only|этот установщик предназначен для Linux; в Windows используйте install.ps1
+zh|dg_linux_only|此安装程序用于 Linux；在 Windows 上请使用 install.ps1
+ar|dg_linux_only|برنامج التثبيت هذا مخصص لنظام Linux؛ على Windows استخدم install.ps1
+en|dg_svc_restart_fail|%s did not restart (journalctl -u %s)
+fr|dg_svc_restart_fail|%s n'a pas redémarré (journalctl -u %s)
+es|dg_svc_restart_fail|%s no se ha reiniciado (journalctl -u %s)
+de|dg_svc_restart_fail|%s wurde nicht neu gestartet (journalctl -u %s)
+it|dg_svc_restart_fail|%s non si è riavviato (journalctl -u %s)
+pt|dg_svc_restart_fail|%s não reiniciou (journalctl -u %s)
+nl|dg_svc_restart_fail|%s is niet opnieuw gestart (journalctl -u %s)
+ru|dg_svc_restart_fail|%s не перезапустился (journalctl -u %s)
+zh|dg_svc_restart_fail|%s 未能重启（journalctl -u %s）
+ar|dg_svc_restart_fail|لم تُعِد %s التشغيل (journalctl -u %s)
+en|dg_svc_start_fail|%s did not start (journalctl -u %s)
+fr|dg_svc_start_fail|%s n'a pas démarré (journalctl -u %s)
+es|dg_svc_start_fail|%s no ha arrancado (journalctl -u %s)
+de|dg_svc_start_fail|%s wurde nicht gestartet (journalctl -u %s)
+it|dg_svc_start_fail|%s non si è avviato (journalctl -u %s)
+pt|dg_svc_start_fail|%s não arrancou (journalctl -u %s)
+nl|dg_svc_start_fail|%s is niet gestart (journalctl -u %s)
+ru|dg_svc_start_fail|%s не запустился (journalctl -u %s)
+zh|dg_svc_start_fail|%s 未能启动（journalctl -u %s）
+ar|dg_svc_start_fail|لم تبدأ %s (journalctl -u %s)
+en|dg_h3_write|could not write listen.h3 to %s (no listen.https line?): add it by hand
+fr|dg_h3_write|impossible d'écrire listen.h3 dans %s (pas de ligne listen.https ?) : ajoutez-le à la main
+es|dg_h3_write|no se ha podido escribir listen.h3 en %s (¿no hay línea listen.https?): añádalo a mano
+de|dg_h3_write|listen.h3 konnte nicht in %s geschrieben werden (keine listen.https-Zeile?): bitte von Hand ergänzen
+it|dg_h3_write|impossibile scrivere listen.h3 in %s (manca la riga listen.https?): aggiungerlo a mano
+pt|dg_h3_write|não foi possível escrever listen.h3 em %s (sem linha listen.https?): adicione-o à mão
+nl|dg_h3_write|listen.h3 kon niet naar %s worden geschreven (geen regel listen.https?): voeg het met de hand toe
+ru|dg_h3_write|не удалось записать listen.h3 в %s (нет строки listen.https?): добавьте вручную
+zh|dg_h3_write|无法将 listen.h3 写入 %s（缺少 listen.https 行？）：请手动添加
+ar|dg_h3_write|تعذّرت كتابة listen.h3 في %s (لا يوجد سطر listen.https؟): أضفه يدويًا
+en|dg_h3_now|HTTP/3: listen.h3 is now %s in %s
+fr|dg_h3_now|HTTP/3 : listen.h3 vaut maintenant %s dans %s
+es|dg_h3_now|HTTP/3: listen.h3 vale ahora %s en %s
+de|dg_h3_now|HTTP/3: listen.h3 ist jetzt %s in %s
+it|dg_h3_now|HTTP/3: listen.h3 ora vale %s in %s
+pt|dg_h3_now|HTTP/3: listen.h3 passa a ser %s em %s
+nl|dg_h3_now|HTTP/3: listen.h3 is nu %s in %s
+ru|dg_h3_now|HTTP/3: listen.h3 теперь %s в %s
+zh|dg_h3_now|HTTP/3：listen.h3 现为 %s（%s）
+ar|dg_h3_now|HTTP/3: أصبحت قيمة listen.h3 الآن %s في %s
+en|dg_dp_linked_keep|the data plane was already linked to the console: its link is kept as it is, the update goes on
+fr|dg_dp_linked_keep|le plan de données était déjà relié à la console : son lien est conservé tel quel, la mise à jour continue
+es|dg_dp_linked_keep|el plano de datos ya estaba vinculado a la consola: su vínculo se conserva tal cual y la actualización continúa
+de|dg_dp_linked_keep|die Datenebene war bereits mit der Konsole verbunden: die Verbindung bleibt unverändert, die Aktualisierung geht weiter
+it|dg_dp_linked_keep|il piano dati era già collegato alla console: il collegamento resta com'è, l'aggiornamento prosegue
+pt|dg_dp_linked_keep|o plano de dados já estava ligado à consola: a ligação é mantida como está e a atualização continua
+nl|dg_dp_linked_keep|het data plane was al aan de console gekoppeld: de koppeling blijft zoals ze is, de update gaat door
+ru|dg_dp_linked_keep|плоскость данных уже была связана с консолью: связь сохраняется как есть, обновление продолжается
+zh|dg_dp_linked_keep|数据平面已与控制台关联：保留现有关联，更新继续进行
+ar|dg_dp_linked_keep|كانت طبقة البيانات مرتبطة بلوحة التحكم مسبقًا: يُحتفظ بارتباطها كما هو ويستمر التحديث
+en|dg_dp_link_act|data plane link: %s (changed=%s)
+fr|dg_dp_link_act|lien du plan de données : %s (changed=%s)
+es|dg_dp_link_act|vínculo del plano de datos: %s (changed=%s)
+de|dg_dp_link_act|Verbindung der Datenebene: %s (changed=%s)
+it|dg_dp_link_act|collegamento del piano dati: %s (changed=%s)
+pt|dg_dp_link_act|ligação do plano de dados: %s (changed=%s)
+nl|dg_dp_link_act|koppeling van het data plane: %s (changed=%s)
+ru|dg_dp_link_act|связь плоскости данных: %s (changed=%s)
+zh|dg_dp_link_act|数据平面关联：%s（changed=%s）
+ar|dg_dp_link_act|ارتباط طبقة البيانات: %s (changed=%s)
+en|dg_fwmod_on|firewall module: enabled (%s)
+fr|dg_fwmod_on|module de pare-feu : activé (%s)
+es|dg_fwmod_on|módulo de cortafuegos: activado (%s)
+de|dg_fwmod_on|Firewall-Modul: aktiviert (%s)
+it|dg_fwmod_on|modulo firewall: attivato (%s)
+pt|dg_fwmod_on|módulo de firewall: ativado (%s)
+nl|dg_fwmod_on|firewallmodule: ingeschakeld (%s)
+ru|dg_fwmod_on|модуль межсетевого экрана: включён (%s)
+zh|dg_fwmod_on|防火墙模块：已启用（%s）
+ar|dg_fwmod_on|وحدة جدار الحماية: مفعّلة (%s)
+en|dg_bkc_ok|ToutWAF Backup client %s installed in %s (signature and SHA-256 verified)
+fr|dg_bkc_ok|client ToutWAF Backup %s installé dans %s (signature et SHA-256 vérifiés)
+es|dg_bkc_ok|cliente ToutWAF Backup %s instalado en %s (firma y SHA-256 verificados)
+de|dg_bkc_ok|ToutWAF-Backup-Client %s in %s installiert (Signatur und SHA-256 geprüft)
+it|dg_bkc_ok|client ToutWAF Backup %s installato in %s (firma e SHA-256 verificati)
+pt|dg_bkc_ok|cliente ToutWAF Backup %s instalado em %s (assinatura e SHA-256 verificados)
+nl|dg_bkc_ok|ToutWAF Backup-client %s geïnstalleerd in %s (handtekening en SHA-256 gecontroleerd)
+ru|dg_bkc_ok|клиент ToutWAF Backup %s установлен в %s (подпись и SHA-256 проверены)
+zh|dg_bkc_ok|ToutWAF Backup 客户端 %s 已安装到 %s（签名和 SHA-256 已验证）
+ar|dg_bkc_ok|تم تثبيت عميل ToutWAF Backup %s في %s (تم التحقق من التوقيع وSHA-256)
+en|dg_pkg_busy|the package manager is busy: process %s has held its lock for more than %s s (%s); wait for it to end, or stop it, then run this again
+fr|dg_pkg_busy|le gestionnaire de paquets est occupé : le processus %s détient son verrou depuis plus de %s s (%s) ; attendez qu'il se termine ou arrêtez-le, puis relancez
+es|dg_pkg_busy|el gestor de paquetes está ocupado: el proceso %s mantiene su bloqueo desde hace más de %s s (%s); espere a que termine o deténgalo y vuelva a ejecutar esto
+de|dg_pkg_busy|die Paketverwaltung ist belegt: Prozess %s hält ihre Sperre seit mehr als %s s (%s); warten Sie, bis er endet, oder beenden Sie ihn, dann erneut ausführen
+it|dg_pkg_busy|il gestore dei pacchetti è occupato: il processo %s ne tiene il blocco da più di %s s (%s); attendere che termini o arrestarlo, poi rieseguire
+pt|dg_pkg_busy|o gestor de pacotes está ocupado: o processo %s detém o seu bloqueio há mais de %s s (%s); aguarde que termine ou pare-o e volte a executar
+nl|dg_pkg_busy|de pakketbeheerder is bezet: proces %s houdt de vergrendeling al meer dan %s s vast (%s); wacht tot het klaar is of stop het, en voer dit dan opnieuw uit
+ru|dg_pkg_busy|менеджер пакетов занят: процесс %s удерживает блокировку более %s с (%s); дождитесь его завершения или остановите его, затем запустите снова
+zh|dg_pkg_busy|软件包管理器正忙：进程 %s 持有其锁已超过 %s 秒（%s）；请等待其结束或将其停止，然后重新运行
+ar|dg_pkg_busy|مدير الحزم مشغول: تحتفظ العملية %s بقفله منذ أكثر من %s ث (%s)؛ انتظر انتهاءها أو أوقفها ثم أعد التشغيل
+en|dg_pkg_wait|waiting for the package manager lock held by process %s (%s); %s s so far, giving up after %s s
+fr|dg_pkg_wait|attente du verrou du gestionnaire de paquets détenu par le processus %s (%s) ; %s s jusqu'ici, abandon après %s s
+es|dg_pkg_wait|esperando el bloqueo del gestor de paquetes que mantiene el proceso %s (%s); %s s hasta ahora, se abandona tras %s s
+de|dg_pkg_wait|Warten auf die Sperre der Paketverwaltung, gehalten von Prozess %s (%s); bisher %s s, Abbruch nach %s s
+it|dg_pkg_wait|attesa del blocco del gestore dei pacchetti tenuto dal processo %s (%s); finora %s s, rinuncia dopo %s s
+pt|dg_pkg_wait|a aguardar o bloqueio do gestor de pacotes detido pelo processo %s (%s); %s s até agora, desiste após %s s
+nl|dg_pkg_wait|wachten op de vergrendeling van de pakketbeheerder, vastgehouden door proces %s (%s); tot nu toe %s s, opgeven na %s s
+ru|dg_pkg_wait|ожидание блокировки менеджера пакетов, которую держит процесс %s (%s); прошло %s с, отказ через %s с
+zh|dg_pkg_wait|正在等待进程 %s（%s）持有的软件包管理器锁；已等待 %s 秒，%s 秒后放弃
+ar|dg_pkg_wait|انتظار قفل مدير الحزم الذي تحتفظ به العملية %s (%s)؛ مضت %s ث حتى الآن، والتخلي بعد %s ث
+en|dg_prereq_nopm|cannot install prerequisites automatically: no known package manager (dnf, yum, apt-get, zypper, pacman); install curl, tar, coreutils and libcap tools, then re-run
+fr|dg_prereq_nopm|impossible d'installer les prérequis automatiquement : aucun gestionnaire de paquets connu (dnf, yum, apt-get, zypper, pacman) ; installez curl, tar, coreutils et les outils libcap, puis relancez
+es|dg_prereq_nopm|no se pueden instalar los requisitos automáticamente: ningún gestor de paquetes conocido (dnf, yum, apt-get, zypper, pacman); instale curl, tar, coreutils y las herramientas libcap y vuelva a ejecutar
+de|dg_prereq_nopm|Voraussetzungen können nicht automatisch installiert werden: keine bekannte Paketverwaltung (dnf, yum, apt-get, zypper, pacman); installieren Sie curl, tar, coreutils und die libcap-Werkzeuge, dann erneut ausführen
+it|dg_prereq_nopm|impossibile installare i prerequisiti automaticamente: nessun gestore di pacchetti noto (dnf, yum, apt-get, zypper, pacman); installare curl, tar, coreutils e gli strumenti libcap, poi rieseguire
+pt|dg_prereq_nopm|não é possível instalar os pré-requisitos automaticamente: nenhum gestor de pacotes conhecido (dnf, yum, apt-get, zypper, pacman); instale curl, tar, coreutils e as ferramentas libcap e volte a executar
+nl|dg_prereq_nopm|vereisten kunnen niet automatisch worden geïnstalleerd: geen bekende pakketbeheerder (dnf, yum, apt-get, zypper, pacman); installeer curl, tar, coreutils en de libcap-hulpmiddelen en voer opnieuw uit
+ru|dg_prereq_nopm|не удаётся автоматически установить зависимости: неизвестен менеджер пакетов (dnf, yum, apt-get, zypper, pacman); установите curl, tar, coreutils и инструменты libcap, затем запустите снова
+zh|dg_prereq_nopm|无法自动安装前置依赖：未找到已知的软件包管理器（dnf、yum、apt-get、zypper、pacman）；请安装 curl、tar、coreutils 和 libcap 工具后重新运行
+ar|dg_prereq_nopm|تتعذّر تثبيت المتطلبات تلقائيًا: لا يوجد مدير حزم معروف (dnf أو yum أو apt-get أو zypper أو pacman)؛ ثبّت curl وtar وcoreutils وأدوات libcap ثم أعد التشغيل
+en|dg_prereq_cannot|cannot install prerequisites automatically (%s); install them and re-run
+fr|dg_prereq_cannot|impossible d'installer les prérequis automatiquement (%s) ; installez-les et relancez
+es|dg_prereq_cannot|no se pueden instalar los requisitos automáticamente (%s); instálelos y vuelva a ejecutar
+de|dg_prereq_cannot|Voraussetzungen können nicht automatisch installiert werden (%s); installieren Sie sie und führen Sie erneut aus
+it|dg_prereq_cannot|impossibile installare i prerequisiti automaticamente (%s); installarli e rieseguire
+pt|dg_prereq_cannot|não é possível instalar os pré-requisitos automaticamente (%s); instale-os e volte a executar
+nl|dg_prereq_cannot|vereisten kunnen niet automatisch worden geïnstalleerd (%s); installeer ze en voer opnieuw uit
+ru|dg_prereq_cannot|не удаётся автоматически установить зависимости (%s); установите их и запустите снова
+zh|dg_prereq_cannot|无法自动安装前置依赖（%s）；请手动安装后重新运行
+ar|dg_prereq_cannot|تتعذّر تثبيت المتطلبات تلقائيًا (%s)؛ ثبّتها ثم أعد التشغيل
+en|dg_prereq_failed|installing the prerequisites failed (%s); install them and re-run
+fr|dg_prereq_failed|l'installation des prérequis a échoué (%s) ; installez-les et relancez
+es|dg_prereq_failed|la instalación de los requisitos ha fallado (%s); instálelos y vuelva a ejecutar
+de|dg_prereq_failed|die Installation der Voraussetzungen ist fehlgeschlagen (%s); installieren Sie sie und führen Sie erneut aus
+it|dg_prereq_failed|l'installazione dei prerequisiti non è riuscita (%s); installarli e rieseguire
+pt|dg_prereq_failed|a instalação dos pré-requisitos falhou (%s); instale-os e volte a executar
+nl|dg_prereq_failed|het installeren van de vereisten is mislukt (%s); installeer ze en voer opnieuw uit
+ru|dg_prereq_failed|не удалось установить зависимости (%s); установите их и запустите снова
+zh|dg_prereq_failed|安装前置依赖失败（%s）；请手动安装后重新运行
+ar|dg_prereq_failed|فشل تثبيت المتطلبات (%s)؛ ثبّتها ثم أعد التشغيل
+en|dg_prereq_optional|optional package(s) not installed (%s): log rotation will not run
+fr|dg_prereq_optional|paquet(s) optionnel(s) non installé(s) (%s) : la rotation des journaux ne fonctionnera pas
+es|dg_prereq_optional|paquete(s) opcional(es) no instalado(s) (%s): la rotación de registros no funcionará
+de|dg_prereq_optional|optionale(s) Paket(e) nicht installiert (%s): die Log-Rotation läuft nicht
+it|dg_prereq_optional|pacchetto/i facoltativo/i non installato/i (%s): la rotazione dei log non verrà eseguita
+pt|dg_prereq_optional|pacote(s) opcional(is) não instalado(s) (%s): a rotação dos registos não será executada
+nl|dg_prereq_optional|optionele pakket(ten) niet geïnstalleerd (%s): logrotatie wordt niet uitgevoerd
+ru|dg_prereq_optional|необязательные пакеты не установлены (%s): ротация журналов работать не будет
+zh|dg_prereq_optional|可选软件包未安装（%s）：日志轮转将不会运行
+ar|dg_prereq_optional|لم تُثبَّت الحزمة/الحزم الاختيارية (%s): لن يعمل تدوير السجلات
+en|dg_version_bad|--version must be latest or a version X.Y.Z or X.Y.Z.W (optionally followed by -pre-release such as -dev), not: %s
+fr|dg_version_bad|--version doit valoir latest ou une version X.Y.Z ou X.Y.Z.W (éventuellement suivie de -préversion comme -dev), pas : %s
+es|dg_version_bad|--version debe ser latest o una versión X.Y.Z o X.Y.Z.W (opcionalmente seguida de -prepublicación como -dev), no: %s
+de|dg_version_bad|--version muss latest oder eine Version X.Y.Z bzw. X.Y.Z.W sein (optional gefolgt von -Vorabversion wie -dev), nicht: %s
+it|dg_version_bad|--version deve essere latest o una versione X.Y.Z o X.Y.Z.W (eventualmente seguita da -pre-release come -dev), non: %s
+pt|dg_version_bad|--version deve ser latest ou uma versão X.Y.Z ou X.Y.Z.W (opcionalmente seguida de -pré-lançamento como -dev), não: %s
+nl|dg_version_bad|--version moet latest zijn of een versie X.Y.Z of X.Y.Z.W (eventueel gevolgd door -prerelease zoals -dev), niet: %s
+ru|dg_version_bad|--version должен быть latest или версией X.Y.Z или X.Y.Z.W (с необязательным суффиксом предвыпуска, например -dev), а не: %s
+zh|dg_version_bad|--version 必须是 latest 或 X.Y.Z、X.Y.Z.W 形式的版本（可带预发布后缀，如 -dev），而不是：%s
+ar|dg_version_bad|يجب أن تكون قيمة --version هي latest أو إصدارًا X.Y.Z أو X.Y.Z.W (قد يليه -إصدار تجريبي مثل -dev)، وليس: %s
+en|dg_channel_read|cannot read %s/channel.json (channel %s): check the network, use --base-url, --version or --tarball
+fr|dg_channel_read|impossible de lire %s/channel.json (canal %s) : vérifiez le réseau, utilisez --base-url, --version ou --tarball
+es|dg_channel_read|no se puede leer %s/channel.json (canal %s): compruebe la red, use --base-url, --version o --tarball
+de|dg_channel_read|%s/channel.json kann nicht gelesen werden (Kanal %s): Netzwerk prüfen, --base-url, --version oder --tarball verwenden
+it|dg_channel_read|impossibile leggere %s/channel.json (canale %s): verificare la rete, usare --base-url, --version o --tarball
+pt|dg_channel_read|não é possível ler %s/channel.json (canal %s): verifique a rede, use --base-url, --version ou --tarball
+nl|dg_channel_read|%s/channel.json kan niet worden gelezen (kanaal %s): controleer het netwerk, gebruik --base-url, --version of --tarball
+ru|dg_channel_read|не удаётся прочитать %s/channel.json (канал %s): проверьте сеть, используйте --base-url, --version или --tarball
+zh|dg_channel_read|无法读取 %s/channel.json（通道 %s）：请检查网络，或使用 --base-url、--version 或 --tarball
+ar|dg_channel_read|تتعذّر قراءة %s/channel.json (القناة %s): تحقّق من الشبكة، أو استخدم --base-url أو --version أو --tarball
+en|dg_channel_skip|cannot read channel.json: yanked / minimum-installer checks skipped
+fr|dg_channel_skip|impossible de lire channel.json : contrôles des versions retirées et de l'installateur minimal ignorés
+es|dg_channel_skip|no se puede leer channel.json: se omiten las comprobaciones de versiones retiradas y de instalador mínimo
+de|dg_channel_skip|channel.json kann nicht gelesen werden: Prüfungen auf zurückgezogene Versionen und Mindestinstaller übersprungen
+it|dg_channel_skip|impossibile leggere channel.json: controlli delle versioni ritirate e dell'installer minimo saltati
+pt|dg_channel_skip|não é possível ler channel.json: verificações de versões retiradas e de instalador mínimo ignoradas
+nl|dg_channel_skip|channel.json kan niet worden gelezen: controles op ingetrokken versies en minimale installer overgeslagen
+ru|dg_channel_skip|не удаётся прочитать channel.json: проверки отозванных версий и минимального установщика пропущены
+zh|dg_channel_skip|无法读取 channel.json：已跳过撤回版本和最低安装程序版本检查
+ar|dg_channel_skip|تتعذّر قراءة channel.json: تم تخطي فحوص الإصدارات المسحوبة والحد الأدنى لبرنامج التثبيت
+en|dg_sig_noverifier|cannot verify the Ed25519 release signature: this system's OpenSSL (%s) has no Ed25519 verification (OpenSSL >= 3.0 is needed) and no Python 3 was found for the built-in fallback verifier. The installation is refused (fail closed): install OpenSSL 3 or python3, or verify SHA256SUMS(.sig) yourself (see deploy/README.md, Release signature) and install from the archive with --tarball
+fr|dg_sig_noverifier|impossible de vérifier la signature de version Ed25519 : l'OpenSSL de ce système (%s) ne sait pas vérifier Ed25519 (OpenSSL >= 3.0 nécessaire) et aucun Python 3 n'a été trouvé pour le vérificateur de secours intégré. L'installation est refusée (échec fermé) : installez OpenSSL 3 ou python3, ou vérifiez vous-même SHA256SUMS(.sig) (voir deploy/README.md, Release signature) et installez depuis l'archive avec --tarball
+es|dg_sig_noverifier|no se puede verificar la firma de versión Ed25519: el OpenSSL de este sistema (%s) no verifica Ed25519 (se necesita OpenSSL >= 3.0) y no se ha encontrado Python 3 para el verificador de respaldo integrado. La instalación se rechaza (fallo cerrado): instale OpenSSL 3 o python3, o verifique usted mismo SHA256SUMS(.sig) (véase deploy/README.md, Release signature) e instale desde el archivo con --tarball
+de|dg_sig_noverifier|die Ed25519-Release-Signatur kann nicht geprüft werden: das OpenSSL dieses Systems (%s) kann Ed25519 nicht prüfen (OpenSSL >= 3.0 nötig) und es wurde kein Python 3 für den eingebauten Ersatzprüfer gefunden. Die Installation wird verweigert (fail closed): OpenSSL 3 oder python3 installieren oder SHA256SUMS(.sig) selbst prüfen (siehe deploy/README.md, Release signature) und aus dem Archiv mit --tarball installieren
+it|dg_sig_noverifier|impossibile verificare la firma di rilascio Ed25519: l'OpenSSL di questo sistema (%s) non verifica Ed25519 (serve OpenSSL >= 3.0) e non è stato trovato Python 3 per il verificatore di riserva integrato. L'installazione viene rifiutata (fail closed): installare OpenSSL 3 o python3, oppure verificare da sé SHA256SUMS(.sig) (vedere deploy/README.md, Release signature) e installare dall'archivio con --tarball
+pt|dg_sig_noverifier|não é possível verificar a assinatura de versão Ed25519: o OpenSSL deste sistema (%s) não verifica Ed25519 (é necessário OpenSSL >= 3.0) e não foi encontrado Python 3 para o verificador de recurso integrado. A instalação é recusada (falha fechada): instale OpenSSL 3 ou python3, ou verifique o SHA256SUMS(.sig) por si (ver deploy/README.md, Release signature) e instale a partir do arquivo com --tarball
+nl|dg_sig_noverifier|de Ed25519-releasehandtekening kan niet worden gecontroleerd: de OpenSSL van dit systeem (%s) kan Ed25519 niet controleren (OpenSSL >= 3.0 nodig) en er is geen Python 3 gevonden voor de ingebouwde reservecontrole. De installatie wordt geweigerd (fail closed): installeer OpenSSL 3 of python3, of controleer SHA256SUMS(.sig) zelf (zie deploy/README.md, Release signature) en installeer vanuit het archief met --tarball
+ru|dg_sig_noverifier|не удаётся проверить подпись выпуска Ed25519: OpenSSL этой системы (%s) не умеет проверять Ed25519 (нужен OpenSSL >= 3.0), и не найден Python 3 для встроенного резервного проверяющего. Установка отклонена (fail closed): установите OpenSSL 3 или python3 либо проверьте SHA256SUMS(.sig) сами (см. deploy/README.md, Release signature) и установите из архива с --tarball
+zh|dg_sig_noverifier|无法验证 Ed25519 发布签名：本系统的 OpenSSL（%s）不支持 Ed25519 验证（需要 OpenSSL >= 3.0），且未找到用于内置备用验证器的 Python 3。安装被拒绝（失败即关闭）：请安装 OpenSSL 3 或 python3，或自行验证 SHA256SUMS(.sig)（见 deploy/README.md，Release signature），然后使用 --tarball 从归档安装
+ar|dg_sig_noverifier|يتعذّر التحقق من توقيع الإصدار Ed25519: لا يدعم OpenSSL في هذا النظام (%s) التحقق من Ed25519 (يلزم OpenSSL >= 3.0) ولم يُعثر على Python 3 للمتحقق الاحتياطي المدمج. رُفض التثبيت (إغلاق عند الفشل): ثبّت OpenSSL 3 أو python3، أو تحقّق بنفسك من SHA256SUMS(.sig) (انظر deploy/README.md، Release signature) وثبّت من الأرشيف باستخدام --tarball
+en|dg_sig_keyid|internal error: the built-in release public key has id %s, expected %s
+fr|dg_sig_keyid|erreur interne : la clé publique de version intégrée a l'identifiant %s, attendu %s
+es|dg_sig_keyid|error interno: la clave pública de versión integrada tiene el id %s, se esperaba %s
+de|dg_sig_keyid|interner Fehler: der eingebaute öffentliche Release-Schlüssel hat die ID %s, erwartet %s
+it|dg_sig_keyid|errore interno: la chiave pubblica di rilascio integrata ha id %s, atteso %s
+pt|dg_sig_keyid|erro interno: a chave pública de versão integrada tem o id %s, esperado %s
+nl|dg_sig_keyid|interne fout: de ingebouwde publieke releasesleutel heeft id %s, verwacht %s
+ru|dg_sig_keyid|внутренняя ошибка: встроенный открытый ключ выпуска имеет id %s, ожидался %s
+zh|dg_sig_keyid|内部错误：内置发布公钥的 ID 为 %s，应为 %s
+ar|dg_sig_keyid|خطأ داخلي: معرّف المفتاح العام المدمج للإصدار هو %s، والمتوقع %s
+en|dg_sig_missing|release signature missing (%s/SHA256SUMS.sig): every release is signed, installation refused
+fr|dg_sig_missing|signature de version absente (%s/SHA256SUMS.sig) : chaque version est signée, installation refusée
+es|dg_sig_missing|falta la firma de versión (%s/SHA256SUMS.sig): todas las versiones están firmadas, instalación rechazada
+de|dg_sig_missing|Release-Signatur fehlt (%s/SHA256SUMS.sig): jede Version ist signiert, Installation verweigert
+it|dg_sig_missing|firma di rilascio mancante (%s/SHA256SUMS.sig): ogni rilascio è firmato, installazione rifiutata
+pt|dg_sig_missing|assinatura de versão em falta (%s/SHA256SUMS.sig): todas as versões são assinadas, instalação recusada
+nl|dg_sig_missing|releasehandtekening ontbreekt (%s/SHA256SUMS.sig): elke release is ondertekend, installatie geweigerd
+ru|dg_sig_missing|подпись выпуска отсутствует (%s/SHA256SUMS.sig): каждый выпуск подписан, установка отклонена
+zh|dg_sig_missing|缺少发布签名（%s/SHA256SUMS.sig）：每个版本都已签名，安装被拒绝
+ar|dg_sig_missing|توقيع الإصدار مفقود (%s/SHA256SUMS.sig): كل إصدار موقَّع، ورُفض التثبيت
+en|dg_sig_dl|cannot download the release signature (%s/SHA256SUMS.sig)
+fr|dg_sig_dl|impossible de télécharger la signature de version (%s/SHA256SUMS.sig)
+es|dg_sig_dl|no se puede descargar la firma de versión (%s/SHA256SUMS.sig)
+de|dg_sig_dl|die Release-Signatur kann nicht heruntergeladen werden (%s/SHA256SUMS.sig)
+it|dg_sig_dl|impossibile scaricare la firma di rilascio (%s/SHA256SUMS.sig)
+pt|dg_sig_dl|não é possível transferir a assinatura de versão (%s/SHA256SUMS.sig)
+nl|dg_sig_dl|de releasehandtekening kan niet worden gedownload (%s/SHA256SUMS.sig)
+ru|dg_sig_dl|не удаётся загрузить подпись выпуска (%s/SHA256SUMS.sig)
+zh|dg_sig_dl|无法下载发布签名（%s/SHA256SUMS.sig）
+ar|dg_sig_dl|يتعذّر تنزيل توقيع الإصدار (%s/SHA256SUMS.sig)
+en|dg_sig_b64|release signature is not valid base64
+fr|dg_sig_b64|la signature de version n'est pas un base64 valide
+es|dg_sig_b64|la firma de versión no es base64 válido
+de|dg_sig_b64|die Release-Signatur ist kein gültiges Base64
+it|dg_sig_b64|la firma di rilascio non è un base64 valido
+pt|dg_sig_b64|a assinatura de versão não é base64 válido
+nl|dg_sig_b64|de releasehandtekening is geen geldige base64
+ru|dg_sig_b64|подпись выпуска не является корректным base64
+zh|dg_sig_b64|发布签名不是有效的 base64
+ar|dg_sig_b64|توقيع الإصدار ليس base64 صالحًا
+en|dg_sig_failed|release signature verification FAILED (not signed by any key this installation trusts: %s)
+fr|dg_sig_failed|la vérification de la signature de version a ÉCHOUÉ (non signée par une clé de confiance de cette installation : %s)
+es|dg_sig_failed|la verificación de la firma de versión HA FALLADO (no está firmada por ninguna clave de confianza de esta instalación: %s)
+de|dg_sig_failed|Prüfung der Release-Signatur FEHLGESCHLAGEN (mit keinem Schlüssel signiert, dem diese Installation vertraut: %s)
+it|dg_sig_failed|verifica della firma di rilascio NON RIUSCITA (non firmata da alcuna chiave considerata attendibile da questa installazione: %s)
+pt|dg_sig_failed|a verificação da assinatura de versão FALHOU (não assinada por nenhuma chave em que esta instalação confie: %s)
+nl|dg_sig_failed|controle van de releasehandtekening MISLUKT (niet ondertekend met een sleutel die deze installatie vertrouwt: %s)
+ru|dg_sig_failed|проверка подписи выпуска НЕ ПРОЙДЕНА (не подписано ни одним доверенным ключом этой установки: %s)
+zh|dg_sig_failed|发布签名验证失败（未由本安装信任的任何密钥签名：%s）
+ar|dg_sig_failed|فشل التحقق من توقيع الإصدار (غير موقَّع بأي مفتاح يثق به هذا التثبيت: %s)
+en|dg_cannot_dl|cannot download %s
+fr|dg_cannot_dl|impossible de télécharger %s
+es|dg_cannot_dl|no se puede descargar %s
+de|dg_cannot_dl|%s kann nicht heruntergeladen werden
+it|dg_cannot_dl|impossibile scaricare %s
+pt|dg_cannot_dl|não é possível transferir %s
+nl|dg_cannot_dl|%s kan niet worden gedownload
+ru|dg_cannot_dl|не удаётся загрузить %s
+zh|dg_cannot_dl|无法下载 %s
+ar|dg_cannot_dl|يتعذّر تنزيل %s
+en|dg_tarball_missing|tarball not found: %s
+fr|dg_tarball_missing|archive introuvable : %s
+es|dg_tarball_missing|no se encuentra el archivo: %s
+de|dg_tarball_missing|Archiv nicht gefunden: %s
+it|dg_tarball_missing|archivio non trovato: %s
+pt|dg_tarball_missing|arquivo não encontrado: %s
+nl|dg_tarball_missing|archief niet gevonden: %s
+ru|dg_tarball_missing|архив не найден: %s
+zh|dg_tarball_missing|未找到归档：%s
+ar|dg_tarball_missing|لم يُعثر على الأرشيف: %s
+en|dg_no_binaries|no binaries in the archive (expected toutwaf-<version>-linux-%s/bin/)
+fr|dg_no_binaries|aucun binaire dans l'archive (attendu : toutwaf-<version>-linux-%s/bin/)
+es|dg_no_binaries|ningún binario en el archivo (se esperaba toutwaf-<version>-linux-%s/bin/)
+de|dg_no_binaries|keine Programme im Archiv (erwartet: toutwaf-<version>-linux-%s/bin/)
+it|dg_no_binaries|nessun binario nell'archivio (atteso toutwaf-<version>-linux-%s/bin/)
+pt|dg_no_binaries|nenhum binário no arquivo (esperado toutwaf-<version>-linux-%s/bin/)
+nl|dg_no_binaries|geen binaire bestanden in het archief (verwacht toutwaf-<version>-linux-%s/bin/)
+ru|dg_no_binaries|в архиве нет исполняемых файлов (ожидалось toutwaf-<version>-linux-%s/bin/)
+zh|dg_no_binaries|归档中没有二进制文件（应为 toutwaf-<version>-linux-%s/bin/）
+ar|dg_no_binaries|لا توجد ملفات تنفيذية في الأرشيف (المتوقع toutwaf-<version>-linux-%s/bin/)
+en|dg_install_fail|could not install %s
+fr|dg_install_fail|impossible d'installer %s
+es|dg_install_fail|no se ha podido instalar %s
+de|dg_install_fail|%s konnte nicht installiert werden
+it|dg_install_fail|impossibile installare %s
+pt|dg_install_fail|não foi possível instalar %s
+nl|dg_install_fail|%s kon niet worden geïnstalleerd
+ru|dg_install_fail|не удалось установить %s
+zh|dg_install_fail|无法安装 %s
+ar|dg_install_fail|تعذّر تثبيت %s
+en|dg_extras_record|could not record the extras in %s
+fr|dg_extras_record|impossible d'enregistrer les compléments dans %s
+es|dg_extras_record|no se han podido registrar los complementos en %s
+de|dg_extras_record|die Zusatzmodule konnten nicht in %s eingetragen werden
+it|dg_extras_record|impossibile registrare i componenti aggiuntivi in %s
+pt|dg_extras_record|não foi possível registar os complementos em %s
+nl|dg_extras_record|de extra's konden niet in %s worden vastgelegd
+ru|dg_extras_record|не удалось записать дополнения в %s
+zh|dg_extras_record|无法将附加组件记录到 %s
+ar|dg_extras_record|تعذّر تسجيل الإضافات في %s
+en|dg_rel_missing|%s missing from the release
+fr|dg_rel_missing|%s absent de la version
+es|dg_rel_missing|%s no está en la versión
+de|dg_rel_missing|%s fehlt in der Version
+it|dg_rel_missing|%s mancante nel rilascio
+pt|dg_rel_missing|%s em falta na versão
+nl|dg_rel_missing|%s ontbreekt in de release
+ru|dg_rel_missing|%s отсутствует в выпуске
+zh|dg_rel_missing|版本中缺少 %s
+ar|dg_rel_missing|%s مفقود من الإصدار
+en|dg_uptodate|%s already up to date
+fr|dg_uptodate|%s déjà à jour
+es|dg_uptodate|%s ya está actualizado
+de|dg_uptodate|%s bereits aktuell
+it|dg_uptodate|%s già aggiornato
+pt|dg_uptodate|%s já atualizado
+nl|dg_uptodate|%s is al bijgewerkt
+ru|dg_uptodate|%s уже актуален
+zh|dg_uptodate|%s 已是最新
+ar|dg_uptodate|%s محدَّث مسبقًا
+en|dg_mkdir_fail|cannot create %s
+fr|dg_mkdir_fail|impossible de créer %s
+es|dg_mkdir_fail|no se puede crear %s
+de|dg_mkdir_fail|%s kann nicht angelegt werden
+it|dg_mkdir_fail|impossibile creare %s
+pt|dg_mkdir_fail|não é possível criar %s
+nl|dg_mkdir_fail|%s kan niet worden aangemaakt
+ru|dg_mkdir_fail|не удаётся создать %s
+zh|dg_mkdir_fail|无法创建 %s
+ar|dg_mkdir_fail|يتعذّر إنشاء %s
+en|dg_install_bin_fail|cannot install %s
+fr|dg_install_bin_fail|impossible d'installer %s
+es|dg_install_bin_fail|no se puede instalar %s
+de|dg_install_bin_fail|%s kann nicht installiert werden
+it|dg_install_bin_fail|impossibile installare %s
+pt|dg_install_bin_fail|não é possível instalar %s
+nl|dg_install_bin_fail|%s kan niet worden geïnstalleerd
+ru|dg_install_bin_fail|не удаётся установить %s
+zh|dg_install_bin_fail|无法安装 %s
+ar|dg_install_bin_fail|يتعذّر تثبيت %s
+en|dg_installed|installed %s
+fr|dg_installed|%s installé
+es|dg_installed|%s instalado
+de|dg_installed|%s installiert
+it|dg_installed|%s installato
+pt|dg_installed|%s instalado
+nl|dg_installed|%s geïnstalleerd
+ru|dg_installed|%s установлен
+zh|dg_installed|已安装 %s
+ar|dg_installed|تم تثبيت %s
+en|dg_keep_conf|keeping existing %s (new defaults in %s.dist)
+fr|dg_keep_conf|%s existant conservé (nouvelles valeurs par défaut dans %s.dist)
+es|dg_keep_conf|se conserva %s existente (nuevos valores predeterminados en %s.dist)
+de|dg_keep_conf|vorhandene %s bleibt erhalten (neue Standardwerte in %s.dist)
+it|dg_keep_conf|si mantiene %s esistente (nuovi valori predefiniti in %s.dist)
+pt|dg_keep_conf|mantém-se o %s existente (novos valores predefinidos em %s.dist)
+nl|dg_keep_conf|bestaande %s blijft behouden (nieuwe standaardwaarden in %s.dist)
+ru|dg_keep_conf|существующий %s сохранён (новые значения по умолчанию в %s.dist)
+zh|dg_keep_conf|保留现有的 %s（新的默认值在 %s.dist 中）
+ar|dg_keep_conf|يُحتفظ بالملف الحالي %s (القيم الافتراضية الجديدة في %s.dist)
+en|dg_opt_nofile|%s: file not found: %s
+fr|dg_opt_nofile|%s : fichier introuvable : %s
+es|dg_opt_nofile|%s: archivo no encontrado: %s
+de|dg_opt_nofile|%s: Datei nicht gefunden: %s
+it|dg_opt_nofile|%s: file non trovato: %s
+pt|dg_opt_nofile|%s: ficheiro não encontrado: %s
+nl|dg_opt_nofile|%s: bestand niet gevonden: %s
+ru|dg_opt_nofile|%s: файл не найден: %s
+zh|dg_opt_nofile|%s：未找到文件：%s
+ar|dg_opt_nofile|%s: لم يُعثر على الملف: %s
+en|dg_lic_exists|%s already has a license: section: the licence options are not applied (use: toutwafctl license pin / api-url)
+fr|dg_lic_exists|%s contient déjà une section license: : les options de licence ne sont pas appliquées (utilisez : toutwafctl license pin / api-url)
+es|dg_lic_exists|%s ya tiene una sección license:: las opciones de licencia no se aplican (use: toutwafctl license pin / api-url)
+de|dg_lic_exists|%s hat bereits einen Abschnitt license:: die Lizenzoptionen werden nicht angewendet (verwenden Sie: toutwafctl license pin / api-url)
+it|dg_lic_exists|%s ha già una sezione license:: le opzioni di licenza non vengono applicate (usare: toutwafctl license pin / api-url)
+pt|dg_lic_exists|%s já tem uma secção license:: as opções de licença não são aplicadas (use: toutwafctl license pin / api-url)
+nl|dg_lic_exists|%s heeft al een sectie license:: de licentieopties worden niet toegepast (gebruik: toutwafctl license pin / api-url)
+ru|dg_lic_exists|в %s уже есть раздел license:: параметры лицензии не применяются (используйте: toutwafctl license pin / api-url)
+zh|dg_lic_exists|%s 已包含 license: 段：不应用许可证选项（请使用：toutwafctl license pin / api-url）
+ar|dg_lic_exists|يحتوي %s مسبقًا على قسم license:: لا تُطبَّق خيارات الترخيص (استخدم: toutwafctl license pin / api-url)
+en|dg_lic_added|licence site settings added to %s
+fr|dg_lic_added|réglages du site de licence ajoutés à %s
+es|dg_lic_added|ajustes del sitio de licencias añadidos a %s
+de|dg_lic_added|Einstellungen der Lizenz-Site zu %s hinzugefügt
+it|dg_lic_added|impostazioni del sito delle licenze aggiunte a %s
+pt|dg_lic_added|definições do site de licenças adicionadas a %s
+nl|dg_lic_added|instellingen van de licentiesite toegevoegd aan %s
+ru|dg_lic_added|настройки сайта лицензий добавлены в %s
+zh|dg_lic_added|许可证站点设置已添加到 %s
+ar|dg_lic_added|أُضيفت إعدادات موقع الترخيص إلى %s
+en|dg_lic_pinned|licence site key(s) pinned, fingerprint: %s
+fr|dg_lic_pinned|clé(s) du site de licence épinglée(s), empreinte : %s
+es|dg_lic_pinned|clave(s) del sitio de licencias fijada(s), huella: %s
+de|dg_lic_pinned|Schlüssel der Lizenz-Site festgelegt, Fingerabdruck: %s
+it|dg_lic_pinned|chiave/i del sito delle licenze fissata/e, impronta: %s
+pt|dg_lic_pinned|chave(s) do site de licenças fixada(s), impressão digital: %s
+nl|dg_lic_pinned|sleutel(s) van de licentiesite vastgezet, vingerafdruk: %s
+ru|dg_lic_pinned|ключи сайта лицензий закреплены, отпечаток: %s
+zh|dg_lic_pinned|已固定许可证站点密钥，指纹：%s
+ar|dg_lic_pinned|تم تثبيت مفتاح/مفاتيح موقع الترخيص، البصمة: %s
+en|dg_se_fcontext|SELinux: could not register the file context %s for %s (by hand: semanage fcontext -a -t %s '%s')
+fr|dg_se_fcontext|SELinux : impossible d'enregistrer le contexte de fichier %s pour %s (à la main : semanage fcontext -a -t %s '%s')
+es|dg_se_fcontext|SELinux: no se ha podido registrar el contexto de archivo %s para %s (a mano: semanage fcontext -a -t %s '%s')
+de|dg_se_fcontext|SELinux: Dateikontext %s für %s konnte nicht registriert werden (von Hand: semanage fcontext -a -t %s '%s')
+it|dg_se_fcontext|SELinux: impossibile registrare il contesto di file %s per %s (a mano: semanage fcontext -a -t %s '%s')
+pt|dg_se_fcontext|SELinux: não foi possível registar o contexto de ficheiro %s para %s (à mão: semanage fcontext -a -t %s '%s')
+nl|dg_se_fcontext|SELinux: bestandscontext %s voor %s kon niet worden geregistreerd (met de hand: semanage fcontext -a -t %s '%s')
+ru|dg_se_fcontext|SELinux: не удалось зарегистрировать контекст файлов %s для %s (вручную: semanage fcontext -a -t %s '%s')
+zh|dg_se_fcontext|SELinux：无法注册文件上下文 %s（用于 %s）（手动：semanage fcontext -a -t %s '%s'）
+ar|dg_se_fcontext|SELinux: تعذّر تسجيل سياق الملفات %s لـ %s (يدويًا: semanage fcontext -a -t %s '%s')
+en|dg_apparmor|AppArmor is active: ToutWAF ships no AppArmor profile, the services are confined by their systemd sandbox only
+fr|dg_apparmor|AppArmor est actif : ToutWAF ne fournit pas de profil AppArmor, les services sont confinés par leur seul bac à sable systemd
+es|dg_apparmor|AppArmor está activo: ToutWAF no incluye perfil de AppArmor; los servicios solo están confinados por su entorno aislado de systemd
+de|dg_apparmor|AppArmor ist aktiv: ToutWAF liefert kein AppArmor-Profil, die Dienste sind nur durch ihre systemd-Sandbox eingeschränkt
+it|dg_apparmor|AppArmor è attivo: ToutWAF non fornisce un profilo AppArmor, i servizi sono confinati solo dalla loro sandbox systemd
+pt|dg_apparmor|AppArmor está ativo: o ToutWAF não inclui perfil AppArmor; os serviços só estão confinados pela sua sandbox systemd
+nl|dg_apparmor|AppArmor is actief: ToutWAF levert geen AppArmor-profiel, de diensten worden alleen door hun systemd-sandbox afgeschermd
+ru|dg_apparmor|AppArmor активен: ToutWAF не поставляет профиль AppArmor, службы ограничены только песочницей systemd
+zh|dg_apparmor|AppArmor 已启用：ToutWAF 不提供 AppArmor 配置文件，服务仅由其 systemd 沙箱限制
+ar|dg_apparmor|AppArmor نشط: لا يوفّر ToutWAF ملف تعريف AppArmor، والخدمات محصورة فقط في بيئة systemd المعزولة الخاصة بها
+en|dg_se_nosemanage|SELinux is %s but semanage is missing; skipping file contexts and port labels. Install policycoreutils-python-utils and run the installer again. By hand: semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+fr|dg_se_nosemanage|SELinux est en mode %s mais semanage est absent ; contextes de fichiers et étiquettes de ports ignorés. Installez policycoreutils-python-utils et relancez l'installateur. À la main : semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+es|dg_se_nosemanage|SELinux está en modo %s pero falta semanage; se omiten los contextos de archivo y las etiquetas de puerto. Instale policycoreutils-python-utils y vuelva a ejecutar el instalador. A mano: semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+de|dg_se_nosemanage|SELinux ist %s, aber semanage fehlt; Dateikontexte und Port-Labels werden übersprungen. Installieren Sie policycoreutils-python-utils und führen Sie das Installationsprogramm erneut aus. Von Hand: semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+it|dg_se_nosemanage|SELinux è in modalità %s ma manca semanage; contesti di file ed etichette delle porte saltati. Installare policycoreutils-python-utils e rieseguire il programma di installazione. A mano: semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+pt|dg_se_nosemanage|SELinux está em modo %s mas falta o semanage; contextos de ficheiros e etiquetas de portas ignorados. Instale policycoreutils-python-utils e volte a executar o instalador. À mão: semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+nl|dg_se_nosemanage|SELinux staat op %s maar semanage ontbreekt; bestandscontexten en poortlabels worden overgeslagen. Installeer policycoreutils-python-utils en voer het installatieprogramma opnieuw uit. Met de hand: semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+ru|dg_se_nosemanage|SELinux в режиме %s, но semanage отсутствует; контексты файлов и метки портов пропущены. Установите policycoreutils-python-utils и запустите установщик снова. Вручную: semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+zh|dg_se_nosemanage|SELinux 处于 %s 模式，但缺少 semanage；已跳过文件上下文和端口标签。请安装 policycoreutils-python-utils 后重新运行安装程序。手动：semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+ar|dg_se_nosemanage|SELinux في وضع %s لكن semanage مفقود؛ تم تخطي سياقات الملفات وتسميات المنافذ. ثبّت policycoreutils-python-utils وأعد تشغيل برنامج التثبيت. يدويًا: semanage fcontext -a -t var_lib_t '%s(/.*)?' && semanage fcontext -a -t var_log_t '%s(/.*)?' && restorecon -RF '%s' '%s'
+en|dg_se_labels|SELinux: %s file(s) still carry a wrong label: restorecon -RFv %s %s %s %s/toutwaf*
+fr|dg_se_labels|SELinux : %s fichier(s) portent encore une mauvaise étiquette : restorecon -RFv %s %s %s %s/toutwaf*
+es|dg_se_labels|SELinux: %s archivo(s) siguen con una etiqueta incorrecta: restorecon -RFv %s %s %s %s/toutwaf*
+de|dg_se_labels|SELinux: %s Datei(en) tragen noch ein falsches Label: restorecon -RFv %s %s %s %s/toutwaf*
+it|dg_se_labels|SELinux: %s file hanno ancora un'etichetta errata: restorecon -RFv %s %s %s %s/toutwaf*
+pt|dg_se_labels|SELinux: %s ficheiro(s) ainda têm uma etiqueta errada: restorecon -RFv %s %s %s %s/toutwaf*
+nl|dg_se_labels|SELinux: %s bestand(en) hebben nog een verkeerd label: restorecon -RFv %s %s %s %s/toutwaf*
+ru|dg_se_labels|SELinux: у %s файлов всё ещё неверная метка: restorecon -RFv %s %s %s %s/toutwaf*
+zh|dg_se_labels|SELinux：仍有 %s 个文件标签错误：restorecon -RFv %s %s %s %s/toutwaf*
+ar|dg_se_labels|SELinux: لا يزال %s ملف/ملفات تحمل تسمية خاطئة: restorecon -RFv %s %s %s %s/toutwaf*
+en|dg_resolved_restart|systemd-resolved did not restart after the change: check it (systemctl status systemd-resolved)
+fr|dg_resolved_restart|systemd-resolved n'a pas redémarré après la modification : vérifiez-le (systemctl status systemd-resolved)
+es|dg_resolved_restart|systemd-resolved no se ha reiniciado tras el cambio: compruébelo (systemctl status systemd-resolved)
+de|dg_resolved_restart|systemd-resolved wurde nach der Änderung nicht neu gestartet: bitte prüfen (systemctl status systemd-resolved)
+it|dg_resolved_restart|systemd-resolved non si è riavviato dopo la modifica: verificarlo (systemctl status systemd-resolved)
+pt|dg_resolved_restart|o systemd-resolved não reiniciou após a alteração: verifique-o (systemctl status systemd-resolved)
+nl|dg_resolved_restart|systemd-resolved is na de wijziging niet opnieuw gestart: controleer het (systemctl status systemd-resolved)
+ru|dg_resolved_restart|systemd-resolved не перезапустился после изменения: проверьте его (systemctl status systemd-resolved)
+zh|dg_resolved_restart|更改后 systemd-resolved 未能重启：请检查（systemctl status systemd-resolved）
+ar|dg_resolved_restart|لم تُعِد systemd-resolved التشغيل بعد التغيير: تحقّق منها (systemctl status systemd-resolved)
+en|dg_fwhelper_missing|toutwaf-firewall helper missing: firewall not configured
+fr|dg_fwhelper_missing|assistant toutwaf-firewall absent : pare-feu non configuré
+es|dg_fwhelper_missing|falta el asistente toutwaf-firewall: cortafuegos no configurado
+de|dg_fwhelper_missing|Hilfsprogramm toutwaf-firewall fehlt: Firewall nicht eingerichtet
+it|dg_fwhelper_missing|assistente toutwaf-firewall mancante: firewall non configurato
+pt|dg_fwhelper_missing|assistente toutwaf-firewall em falta: firewall não configurada
+nl|dg_fwhelper_missing|hulpprogramma toutwaf-firewall ontbreekt: firewall niet ingesteld
+ru|dg_fwhelper_missing|вспомогательная программа toutwaf-firewall отсутствует: межсетевой экран не настроен
+zh|dg_fwhelper_missing|缺少 toutwaf-firewall 辅助程序：防火墙未配置
+ar|dg_fwhelper_missing|المساعد toutwaf-firewall مفقود: لم يُضبط جدار الحماية
+en|dg_fw_opened|firewall (%s): ports opened
+fr|dg_fw_opened|pare-feu (%s) : ports ouverts
+es|dg_fw_opened|cortafuegos (%s): puertos abiertos
+de|dg_fw_opened|Firewall (%s): Ports geöffnet
+it|dg_fw_opened|firewall (%s): porte aperte
+pt|dg_fw_opened|firewall (%s): portas abertas
+nl|dg_fw_opened|firewall (%s): poorten geopend
+ru|dg_fw_opened|межсетевой экран (%s): порты открыты
+zh|dg_fw_opened|防火墙（%s）：端口已开放
+ar|dg_fw_opened|جدار الحماية (%s): تم فتح المنافذ
+en|dg_fw_h3|(UDP %s for HTTP/3 included)
+fr|dg_fw_h3|(UDP %s pour HTTP/3 compris)
+es|dg_fw_h3|(UDP %s para HTTP/3 incluido)
+de|dg_fw_h3|(UDP %s für HTTP/3 eingeschlossen)
+it|dg_fw_h3|(UDP %s per HTTP/3 incluso)
+pt|dg_fw_h3|(UDP %s para HTTP/3 incluído)
+nl|dg_fw_h3|(UDP %s voor HTTP/3 inbegrepen)
+ru|dg_fw_h3|(включая UDP %s для HTTP/3)
+zh|dg_fw_h3|（含用于 HTTP/3 的 UDP %s）
+ar|dg_fw_h3|(بما في ذلك UDP %s لـ HTTP/3)
+en|dg_dpapi_where|%s (--console-from / Settings > Firewall)
+fr|dg_dpapi_where|%s (--console-from / Paramètres > Pare-feu)
+es|dg_dpapi_where|%s (--console-from / Ajustes > Cortafuegos)
+de|dg_dpapi_where|%s (--console-from / Einstellungen > Firewall)
+it|dg_dpapi_where|%s (--console-from / Impostazioni > Firewall)
+pt|dg_dpapi_where|%s (--console-from / Definições > Firewall)
+nl|dg_dpapi_where|%s (--console-from / Instellingen > Firewall)
+ru|dg_dpapi_where|%s (--console-from / Настройки > Межсетевой экран)
+zh|dg_dpapi_where|%s（--console-from / 设置 > 防火墙）
+ar|dg_dpapi_where|%s (--console-from / الإعدادات > جدار الحماية)
+en|dg_setcap|setcap failed (the systemd unit still grants the capability)
+fr|dg_setcap|setcap a échoué (l'unité systemd accorde quand même la capacité)
+es|dg_setcap|setcap ha fallado (la unidad systemd sigue concediendo la capacidad)
+de|dg_setcap|setcap ist fehlgeschlagen (die systemd-Unit gewährt die Capability trotzdem)
+it|dg_setcap|setcap non riuscito (l'unità systemd concede comunque la capability)
+pt|dg_setcap|o setcap falhou (a unidade systemd continua a conceder a capacidade)
+nl|dg_setcap|setcap is mislukt (de systemd-unit verleent de capability toch)
+ru|dg_setcap|setcap не удался (юнит systemd всё равно предоставляет эту возможность)
+zh|dg_setcap|setcap 失败（systemd 单元仍会授予该能力）
+ar|dg_setcap|فشل setcap (لا تزال وحدة systemd تمنح هذه الصلاحية)
+en|dg_rolled_back|rolled back to the previous version
+fr|dg_rolled_back|retour à la version précédente effectué
+es|dg_rolled_back|se ha vuelto a la versión anterior
+de|dg_rolled_back|auf die vorherige Version zurückgesetzt
+it|dg_rolled_back|ripristinata la versione precedente
+pt|dg_rolled_back|reposta a versão anterior
+nl|dg_rolled_back|teruggezet naar de vorige versie
+ru|dg_rolled_back|выполнен откат к предыдущей версии
+zh|dg_rolled_back|已回滚到上一版本
+ar|dg_rolled_back|تم الرجوع إلى الإصدار السابق
+en|dg_rollback_bad|rollback copy also unhealthy: check '%s'
+fr|dg_rollback_bad|la copie de retour arrière ne fonctionne pas non plus : vérifiez '%s'
+es|dg_rollback_bad|la copia de reversión tampoco funciona: compruebe '%s'
+de|dg_rollback_bad|auch die Rücksetzkopie ist nicht gesund: '%s' prüfen
+it|dg_rollback_bad|anche la copia di ripristino non funziona: verificare '%s'
+pt|dg_rollback_bad|a cópia de reversão também não está saudável: verifique '%s'
+nl|dg_rollback_bad|ook de terugzetkopie is niet gezond: controleer '%s'
+ru|dg_rollback_bad|копия для отката тоже неработоспособна: проверьте '%s'
+zh|dg_rollback_bad|回滚副本同样异常：请检查 '%s'
+ar|dg_rollback_bad|نسخة الرجوع غير سليمة أيضًا: تحقّق من '%s'
+en|dg_no_prev|no previous binary to roll back to; check '%s'
+fr|dg_no_prev|aucun binaire précédent pour revenir en arrière ; vérifiez '%s'
+es|dg_no_prev|no hay binario anterior al que volver; compruebe '%s'
+de|dg_no_prev|kein vorheriges Programm zum Zurücksetzen; '%s' prüfen
+it|dg_no_prev|nessun binario precedente a cui tornare; verificare '%s'
+pt|dg_no_prev|nenhum binário anterior para o qual reverter; verifique '%s'
+nl|dg_no_prev|geen vorig programma om naar terug te zetten; controleer '%s'
+ru|dg_no_prev|нет предыдущего исполняемого файла для отката; проверьте '%s'
+zh|dg_no_prev|没有可回滚的上一版本二进制文件；请检查 '%s'
+ar|dg_no_prev|لا يوجد ملف تنفيذي سابق للرجوع إليه؛ تحقّق من '%s'
+en|dg_not_healthy|%s did not become healthy (%s)
+fr|dg_not_healthy|%s n'est pas devenu sain (%s)
+es|dg_not_healthy|%s no ha llegado a estar sano (%s)
+de|dg_not_healthy|%s wurde nicht gesund (%s)
+it|dg_not_healthy|%s non è diventato funzionante (%s)
+pt|dg_not_healthy|%s não ficou saudável (%s)
+nl|dg_not_healthy|%s is niet gezond geworden (%s)
+ru|dg_not_healthy|%s так и не стал работоспособным (%s)
+zh|dg_not_healthy|%s 未能恢复正常（%s）
+ar|dg_not_healthy|لم تصبح %s سليمة (%s)
+en|dg_nomig|no database migration is pending (schema %s): the previous version reads the same database after a rollback, so no copy of it is made
+fr|dg_nomig|aucune migration de base de données en attente (schéma %s) : la version précédente lit la même base après un retour arrière, aucune copie n'en est donc faite
+es|dg_nomig|no hay ninguna migración de base de datos pendiente (esquema %s): la versión anterior lee la misma base de datos tras una reversión, así que no se hace copia
+de|dg_nomig|keine Datenbankmigration ausstehend (Schema %s): die vorherige Version liest nach einem Zurücksetzen dieselbe Datenbank, daher wird keine Kopie angelegt
+it|dg_nomig|nessuna migrazione del database in sospeso (schema %s): la versione precedente legge lo stesso database dopo un ripristino, quindi non se ne fa copia
+pt|dg_nomig|nenhuma migração da base de dados pendente (esquema %s): a versão anterior lê a mesma base de dados após uma reversão, por isso não é feita cópia
+nl|dg_nomig|geen databasemigratie in behandeling (schema %s): de vorige versie leest na een terugzetting dezelfde database, dus er wordt geen kopie gemaakt
+ru|dg_nomig|миграций базы данных не ожидается (схема %s): после отката предыдущая версия читает ту же базу, поэтому копия не делается
+zh|dg_nomig|没有待执行的数据库迁移（架构 %s）：回滚后上一版本读取同一数据库，因此不做副本
+ar|dg_nomig|لا توجد ترحيلات معلّقة لقاعدة البيانات (المخطط %s): يقرأ الإصدار السابق قاعدة البيانات نفسها بعد الرجوع، لذا لا تُنشأ نسخة منها
+en|dg_dbcopy_size|database copy before the update: %s MB without the events journal (TOUTWAF_UPDATE_FULL_DB_COPY=1 for a whole copy)
+fr|dg_dbcopy_size|copie de la base avant la mise à jour : %s Mo sans le journal des événements (TOUTWAF_UPDATE_FULL_DB_COPY=1 pour une copie complète)
+es|dg_dbcopy_size|copia de la base de datos antes de la actualización: %s MB sin el registro de eventos (TOUTWAF_UPDATE_FULL_DB_COPY=1 para una copia completa)
+de|dg_dbcopy_size|Datenbankkopie vor der Aktualisierung: %s MB ohne Ereignisjournal (TOUTWAF_UPDATE_FULL_DB_COPY=1 für eine vollständige Kopie)
+it|dg_dbcopy_size|copia del database prima dell'aggiornamento: %s MB senza il registro degli eventi (TOUTWAF_UPDATE_FULL_DB_COPY=1 per una copia completa)
+pt|dg_dbcopy_size|cópia da base de dados antes da atualização: %s MB sem o registo de eventos (TOUTWAF_UPDATE_FULL_DB_COPY=1 para uma cópia completa)
+nl|dg_dbcopy_size|databasekopie vóór de update: %s MB zonder het gebeurtenissenjournaal (TOUTWAF_UPDATE_FULL_DB_COPY=1 voor een volledige kopie)
+ru|dg_dbcopy_size|копия базы данных перед обновлением: %s МБ без журнала событий (TOUTWAF_UPDATE_FULL_DB_COPY=1 для полной копии)
+zh|dg_dbcopy_size|更新前的数据库副本：%s MB，不含事件日志（TOUTWAF_UPDATE_FULL_DB_COPY=1 可完整复制）
+ar|dg_dbcopy_size|نسخة قاعدة البيانات قبل التحديث: %s ميغابايت دون سجل الأحداث (TOUTWAF_UPDATE_FULL_DB_COPY=1 لنسخة كاملة)
+en|dg_dbcopy_full|the slim copy of the database could not be made (the installed control plane predates it?): the whole database is copied
+fr|dg_dbcopy_full|la copie allégée de la base n'a pas pu être faite (plan de contrôle installé trop ancien ?) : la base entière est copiée
+es|dg_dbcopy_full|no se ha podido hacer la copia reducida de la base de datos (¿el plano de control instalado es anterior?): se copia la base completa
+de|dg_dbcopy_full|die schlanke Datenbankkopie konnte nicht erstellt werden (installierte Steuerungsebene zu alt?): die ganze Datenbank wird kopiert
+it|dg_dbcopy_full|impossibile fare la copia ridotta del database (piano di controllo installato precedente?): si copia l'intero database
+pt|dg_dbcopy_full|não foi possível fazer a cópia reduzida da base de dados (plano de controlo instalado anterior?): é copiada a base inteira
+nl|dg_dbcopy_full|de beperkte databasekopie kon niet worden gemaakt (geïnstalleerd control plane te oud?): de hele database wordt gekopieerd
+ru|dg_dbcopy_full|не удалось сделать облегчённую копию базы (установленная панель управления слишком старая?): копируется вся база
+zh|dg_dbcopy_full|无法制作精简数据库副本（已安装的控制平面版本过旧？）：将复制整个数据库
+ar|dg_dbcopy_full|تعذّر إنشاء النسخة المخففة من قاعدة البيانات (لوحة التحكم المثبتة أقدم منها؟): تُنسخ قاعدة البيانات كاملة
+en|dg_disk_low|not enough free disk space on the disk of %s/backup: %s MB free, about %s MB needed for the copy of the database before the migration (toutwaf.db %s MB, toutwaf.db-wal %s MB). Nothing was changed. Free that space, move the data directory to a larger disk, reduce the retention of events, or delete the older copies in %s/backup/pre-update-*/db, then try again
+fr|dg_disk_low|espace disque insuffisant sur le disque de %s/backup : %s Mo libres, environ %s Mo nécessaires pour la copie de la base avant la migration (toutwaf.db %s Mo, toutwaf.db-wal %s Mo). Rien n'a été modifié. Libérez cet espace, déplacez le répertoire de données vers un disque plus grand, réduisez la rétention des événements ou supprimez les anciennes copies dans %s/backup/pre-update-*/db, puis réessayez
+es|dg_disk_low|espacio en disco insuficiente en el disco de %s/backup: %s MB libres, se necesitan unos %s MB para la copia de la base de datos antes de la migración (toutwaf.db %s MB, toutwaf.db-wal %s MB). No se ha cambiado nada. Libere ese espacio, mueva el directorio de datos a un disco mayor, reduzca la retención de eventos o elimine las copias antiguas de %s/backup/pre-update-*/db y vuelva a intentarlo
+de|dg_disk_low|nicht genug freier Speicher auf dem Datenträger von %s/backup: %s MB frei, etwa %s MB nötig für die Kopie der Datenbank vor der Migration (toutwaf.db %s MB, toutwaf.db-wal %s MB). Nichts wurde geändert. Geben Sie Platz frei, verschieben Sie das Datenverzeichnis auf einen größeren Datenträger, verkürzen Sie die Aufbewahrung der Ereignisse oder löschen Sie ältere Kopien in %s/backup/pre-update-*/db, dann erneut versuchen
+it|dg_disk_low|spazio libero insufficiente sul disco di %s/backup: %s MB liberi, circa %s MB necessari per la copia del database prima della migrazione (toutwaf.db %s MB, toutwaf.db-wal %s MB). Non è stato modificato nulla. Liberare spazio, spostare la directory dei dati su un disco più grande, ridurre la conservazione degli eventi o eliminare le copie più vecchie in %s/backup/pre-update-*/db, poi riprovare
+pt|dg_disk_low|espaço livre insuficiente no disco de %s/backup: %s MB livres, cerca de %s MB necessários para a cópia da base de dados antes da migração (toutwaf.db %s MB, toutwaf.db-wal %s MB). Nada foi alterado. Liberte esse espaço, mova o diretório de dados para um disco maior, reduza a retenção dos eventos ou elimine as cópias antigas em %s/backup/pre-update-*/db e tente de novo
+nl|dg_disk_low|onvoldoende vrije schijfruimte op de schijf van %s/backup: %s MB vrij, ongeveer %s MB nodig voor de kopie van de database vóór de migratie (toutwaf.db %s MB, toutwaf.db-wal %s MB). Er is niets gewijzigd. Maak die ruimte vrij, verplaats de gegevensmap naar een grotere schijf, verkort de bewaartijd van gebeurtenissen of verwijder de oudere kopieën in %s/backup/pre-update-*/db en probeer het opnieuw
+ru|dg_disk_low|недостаточно свободного места на диске %s/backup: свободно %s МБ, для копии базы перед миграцией нужно около %s МБ (toutwaf.db %s МБ, toutwaf.db-wal %s МБ). Ничего не изменено. Освободите место, перенесите каталог данных на диск побольше, сократите хранение событий или удалите старые копии в %s/backup/pre-update-*/db, затем повторите
+zh|dg_disk_low|%s/backup 所在磁盘空间不足：可用 %s MB，迁移前复制数据库约需 %s MB（toutwaf.db %s MB，toutwaf.db-wal %s MB）。未做任何更改。请释放空间、将数据目录移到更大的磁盘、缩短事件保留期，或删除 %s/backup/pre-update-*/db 中的旧副本，然后重试
+ar|dg_disk_low|لا توجد مساحة كافية على قرص %s/backup: المتاح %s ميغابايت، ويلزم نحو %s ميغابايت لنسخة قاعدة البيانات قبل الترحيل (toutwaf.db %s ميغابايت، toutwaf.db-wal %s ميغابايت). لم يُغيَّر شيء. حرّر تلك المساحة، أو انقل دليل البيانات إلى قرص أكبر، أو قلّل مدة الاحتفاظ بالأحداث، أو احذف النسخ الأقدم في %s/backup/pre-update-*/db، ثم أعد المحاولة
+en|dg_dbcopy_fail|the copy of the database before the update could not be completed (is the disk full? see %s). Nothing was replaced and the service was started again
+fr|dg_dbcopy_fail|la copie de la base avant la mise à jour n'a pas pu aboutir (disque plein ? voir %s). Rien n'a été remplacé et le service a été redémarré
+es|dg_dbcopy_fail|no se ha podido completar la copia de la base de datos antes de la actualización (¿disco lleno? véase %s). No se ha sustituido nada y el servicio se ha vuelto a iniciar
+de|dg_dbcopy_fail|die Kopie der Datenbank vor der Aktualisierung konnte nicht abgeschlossen werden (Datenträger voll? siehe %s). Nichts wurde ersetzt, der Dienst wurde wieder gestartet
+it|dg_dbcopy_fail|impossibile completare la copia del database prima dell'aggiornamento (disco pieno? vedere %s). Non è stato sostituito nulla e il servizio è stato riavviato
+pt|dg_dbcopy_fail|não foi possível concluir a cópia da base de dados antes da atualização (disco cheio? ver %s). Nada foi substituído e o serviço foi iniciado de novo
+nl|dg_dbcopy_fail|de kopie van de database vóór de update kon niet worden voltooid (schijf vol? zie %s). Er is niets vervangen en de dienst is weer gestart
+ru|dg_dbcopy_fail|не удалось завершить копирование базы перед обновлением (диск заполнен? см. %s). Ничего не заменено, служба снова запущена
+zh|dg_dbcopy_fail|更新前的数据库复制未能完成（磁盘已满？见 %s）。未替换任何内容，服务已重新启动
+ar|dg_dbcopy_fail|تعذّر إكمال نسخ قاعدة البيانات قبل التحديث (هل القرص ممتلئ؟ انظر %s). لم يُستبدل شيء وأُعيد تشغيل الخدمة
+en|dg_upd_keep|update confirmed; the copies made before it are kept (TOUTWAF_UPDATE_KEEP_COPIES=1)
+fr|dg_upd_keep|mise à jour confirmée ; les copies faites avant elle sont conservées (TOUTWAF_UPDATE_KEEP_COPIES=1)
+es|dg_upd_keep|actualización confirmada; las copias hechas antes se conservan (TOUTWAF_UPDATE_KEEP_COPIES=1)
+de|dg_upd_keep|Aktualisierung bestätigt; die vorher erstellten Kopien bleiben erhalten (TOUTWAF_UPDATE_KEEP_COPIES=1)
+it|dg_upd_keep|aggiornamento confermato; le copie fatte prima vengono conservate (TOUTWAF_UPDATE_KEEP_COPIES=1)
+pt|dg_upd_keep|atualização confirmada; as cópias feitas antes são mantidas (TOUTWAF_UPDATE_KEEP_COPIES=1)
+nl|dg_upd_keep|update bevestigd; de vooraf gemaakte kopieën blijven bewaard (TOUTWAF_UPDATE_KEEP_COPIES=1)
+ru|dg_upd_keep|обновление подтверждено; копии, сделанные до него, сохранены (TOUTWAF_UPDATE_KEEP_COPIES=1)
+zh|dg_upd_keep|更新已确认；保留更新前制作的副本（TOUTWAF_UPDATE_KEEP_COPIES=1）
+ar|dg_upd_keep|تم تأكيد التحديث؛ يُحتفظ بالنسخ التي أُنشئت قبله (TOUTWAF_UPDATE_KEEP_COPIES=1)
+en|dg_upd_helper|the update program confirms the update after its health window and deletes the copies made for a rollback then
+fr|dg_upd_helper|le programme de mise à jour confirme la mise à jour après sa fenêtre de santé et supprime alors les copies faites pour un retour arrière
+es|dg_upd_helper|el programa de actualización confirma la actualización tras su ventana de salud y entonces elimina las copias hechas para una reversión
+de|dg_upd_helper|das Aktualisierungsprogramm bestätigt die Aktualisierung nach seinem Gesundheitsfenster und löscht dann die Kopien für ein Zurücksetzen
+it|dg_upd_helper|il programma di aggiornamento conferma l'aggiornamento dopo la sua finestra di verifica e poi elimina le copie fatte per un ripristino
+pt|dg_upd_helper|o programa de atualização confirma a atualização após a sua janela de saúde e elimina então as cópias feitas para uma reversão
+nl|dg_upd_helper|het updateprogramma bevestigt de update na zijn gezondheidsvenster en verwijdert dan de kopieën voor een terugzetting
+ru|dg_upd_helper|программа обновления подтверждает обновление после окна проверки и затем удаляет копии, сделанные для отката
+zh|dg_upd_helper|更新程序会在健康检查窗口后确认更新，并随后删除为回滚制作的副本
+ar|dg_upd_helper|يؤكد برنامج التحديث التحديث بعد نافذة الفحص الصحي ثم يحذف النسخ التي أُنشئت للرجوع
+en|dg_upd_done|update confirmed: the copy of the database and the previous programs made for a rollback were deleted (%s MB given back)
+fr|dg_upd_done|mise à jour confirmée : la copie de la base et les programmes précédents gardés pour un retour arrière ont été supprimés (%s Mo libérés)
+es|dg_upd_done|actualización confirmada: se han eliminado la copia de la base de datos y los programas anteriores guardados para una reversión (%s MB liberados)
+de|dg_upd_done|Aktualisierung bestätigt: die Datenbankkopie und die vorherigen Programme für ein Zurücksetzen wurden gelöscht (%s MB freigegeben)
+it|dg_upd_done|aggiornamento confermato: la copia del database e i programmi precedenti tenuti per un ripristino sono stati eliminati (%s MB liberati)
+pt|dg_upd_done|atualização confirmada: a cópia da base de dados e os programas anteriores guardados para uma reversão foram eliminados (%s MB libertados)
+nl|dg_upd_done|update bevestigd: de databasekopie en de vorige programma's voor een terugzetting zijn verwijderd (%s MB vrijgegeven)
+ru|dg_upd_done|обновление подтверждено: копия базы и предыдущие программы для отката удалены (освобождено %s МБ)
+zh|dg_upd_done|更新已确认：为回滚保留的数据库副本和旧程序已删除（释放 %s MB）
+ar|dg_upd_done|تم تأكيد التحديث: حُذفت نسخة قاعدة البيانات والبرامج السابقة المحفوظة للرجوع (تم تحرير %s ميغابايت)
+en|dg_dump_fail|the database could not be dumped before the update (see the log): the migrations of the new version will run without this safety copy
+fr|dg_dump_fail|la base n'a pas pu être exportée avant la mise à jour (voir le journal) : les migrations de la nouvelle version s'exécuteront sans cette copie de sécurité
+es|dg_dump_fail|no se ha podido volcar la base de datos antes de la actualización (véase el registro): las migraciones de la nueva versión se ejecutarán sin esta copia de seguridad
+de|dg_dump_fail|die Datenbank konnte vor der Aktualisierung nicht gesichert werden (siehe Log): die Migrationen der neuen Version laufen ohne diese Sicherheitskopie
+it|dg_dump_fail|impossibile esportare il database prima dell'aggiornamento (vedere il log): le migrazioni della nuova versione verranno eseguite senza questa copia di sicurezza
+pt|dg_dump_fail|não foi possível exportar a base de dados antes da atualização (ver o registo): as migrações da nova versão vão correr sem esta cópia de segurança
+nl|dg_dump_fail|de database kon vóór de update niet worden gedumpt (zie het logboek): de migraties van de nieuwe versie draaien zonder deze veiligheidskopie
+ru|dg_dump_fail|не удалось выгрузить базу перед обновлением (см. журнал): миграции новой версии выполнятся без этой страховочной копии
+zh|dg_dump_fail|更新前无法导出数据库（见日志）：新版本的迁移将在没有此安全副本的情况下运行
+ar|dg_dump_fail|تعذّر تفريغ قاعدة البيانات قبل التحديث (انظر السجل): ستعمل ترحيلات الإصدار الجديد دون هذه النسخة الاحتياطية
+en|dg_db_helper|the database is looked after by the update program: no second copy here
+fr|dg_db_helper|la base est prise en charge par le programme de mise à jour : pas de seconde copie ici
+es|dg_db_helper|la base de datos la gestiona el programa de actualización: no hay segunda copia aquí
+de|dg_db_helper|die Datenbank wird vom Aktualisierungsprogramm betreut: hier keine zweite Kopie
+it|dg_db_helper|il database è gestito dal programma di aggiornamento: nessuna seconda copia qui
+pt|dg_db_helper|a base de dados é tratada pelo programa de atualização: sem segunda cópia aqui
+nl|dg_db_helper|de database wordt door het updateprogramma verzorgd: hier geen tweede kopie
+ru|dg_db_helper|базой занимается программа обновления: второй копии здесь нет
+zh|dg_db_helper|数据库由更新程序负责：此处不做第二份副本
+ar|dg_db_helper|يتولى برنامج التحديث قاعدة البيانات: لا نسخة ثانية هنا
+en|dg_bk_nodb|backup written to %s (configuration only: the database is NOT in it)
+fr|dg_bk_nodb|sauvegarde écrite dans %s (configuration seule : la base de données n'y est PAS)
+es|dg_bk_nodb|copia de seguridad escrita en %s (solo la configuración: la base de datos NO está incluida)
+de|dg_bk_nodb|Sicherung nach %s geschrieben (nur Konfiguration: die Datenbank ist NICHT enthalten)
+it|dg_bk_nodb|backup scritto in %s (solo configurazione: il database NON è incluso)
+pt|dg_bk_nodb|cópia de segurança escrita em %s (apenas configuração: a base de dados NÃO está incluída)
+nl|dg_bk_nodb|back-up geschreven naar %s (alleen configuratie: de database zit er NIET in)
+ru|dg_bk_nodb|резервная копия записана в %s (только конфигурация: базы данных в ней НЕТ)
+zh|dg_bk_nodb|备份已写入 %s（仅配置：不包含数据库）
+ar|dg_bk_nodb|كُتبت النسخة الاحتياطية في %s (الإعدادات فقط: قاعدة البيانات ليست ضمنها)
+en|dg_bk_written|backup written to %s
+fr|dg_bk_written|sauvegarde écrite dans %s
+es|dg_bk_written|copia de seguridad escrita en %s
+de|dg_bk_written|Sicherung nach %s geschrieben
+it|dg_bk_written|backup scritto in %s
+pt|dg_bk_written|cópia de segurança escrita em %s
+nl|dg_bk_written|back-up geschreven naar %s
+ru|dg_bk_written|резервная копия записана в %s
+zh|dg_bk_written|备份已写入 %s
+ar|dg_bk_written|كُتبت النسخة الاحتياطية في %s
+en|dg_schema_later|toutwaf-cp is not installed yet: the schema is applied at the first start
+fr|dg_schema_later|toutwaf-cp n'est pas encore installé : le schéma est appliqué au premier démarrage
+es|dg_schema_later|toutwaf-cp aún no está instalado: el esquema se aplica en el primer arranque
+de|dg_schema_later|toutwaf-cp ist noch nicht installiert: das Schema wird beim ersten Start angewendet
+it|dg_schema_later|toutwaf-cp non è ancora installato: lo schema viene applicato al primo avvio
+pt|dg_schema_later|o toutwaf-cp ainda não está instalado: o esquema é aplicado no primeiro arranque
+nl|dg_schema_later|toutwaf-cp is nog niet geïnstalleerd: het schema wordt bij de eerste start toegepast
+ru|dg_schema_later|toutwaf-cp ещё не установлен: схема применится при первом запуске
+zh|dg_schema_later|toutwaf-cp 尚未安装：架构将在首次启动时应用
+ar|dg_schema_later|toutwaf-cp غير مثبّت بعد: يُطبَّق المخطط عند أول تشغيل
+en|dg_bktimer|the backup timer could not be enabled
+fr|dg_bktimer|le minuteur de sauvegarde n'a pas pu être activé
+es|dg_bktimer|no se ha podido activar el temporizador de copias de seguridad
+de|dg_bktimer|der Sicherungs-Timer konnte nicht aktiviert werden
+it|dg_bktimer|impossibile attivare il timer dei backup
+pt|dg_bktimer|não foi possível ativar o temporizador das cópias de segurança
+nl|dg_bktimer|de back-uptimer kon niet worden ingeschakeld
+ru|dg_bktimer|не удалось включить таймер резервного копирования
+zh|dg_bktimer|无法启用备份定时器
+ar|dg_bktimer|تعذّر تفعيل مؤقت النسخ الاحتياطي
+en|dg_mig_engine|--db-migrate moves the console to MariaDB: it cannot be combined with --db %s
+fr|dg_mig_engine|--db-migrate déplace la console vers MariaDB : il ne peut pas être combiné avec --db %s
+es|dg_mig_engine|--db-migrate traslada la consola a MariaDB: no se puede combinar con --db %s
+de|dg_mig_engine|--db-migrate verlegt die Konsole nach MariaDB: es kann nicht mit --db %s kombiniert werden
+it|dg_mig_engine|--db-migrate sposta la console su MariaDB: non può essere combinato con --db %s
+pt|dg_mig_engine|--db-migrate muda a consola para MariaDB: não pode ser combinado com --db %s
+nl|dg_mig_engine|--db-migrate verhuist de console naar MariaDB: het kan niet worden gecombineerd met --db %s
+ru|dg_mig_engine|--db-migrate переносит консоль на MariaDB: его нельзя сочетать с --db %s
+zh|dg_mig_engine|--db-migrate 会将控制台迁移到 MariaDB：不能与 --db %s 一起使用
+ar|dg_mig_engine|ينقل --db-migrate لوحة التحكم إلى MariaDB: لا يمكن الجمع بينه وبين --db %s
+en|dg_mig_root|--db-migrate needs root (it installs and starts MariaDB, and stops and starts the console)
+fr|dg_mig_root|--db-migrate nécessite root (il installe et démarre MariaDB, puis arrête et redémarre la console)
+es|dg_mig_root|--db-migrate necesita root (instala e inicia MariaDB, y detiene e inicia la consola)
+de|dg_mig_root|--db-migrate braucht root (es installiert und startet MariaDB und stoppt und startet die Konsole)
+it|dg_mig_root|--db-migrate richiede root (installa e avvia MariaDB, e arresta e avvia la console)
+pt|dg_mig_root|--db-migrate precisa de root (instala e inicia o MariaDB e para e inicia a consola)
+nl|dg_mig_root|--db-migrate heeft root nodig (het installeert en start MariaDB, en stopt en start de console)
+ru|dg_mig_root|--db-migrate требует root (устанавливает и запускает MariaDB, останавливает и запускает консоль)
+zh|dg_mig_root|--db-migrate 需要 root 权限（它会安装并启动 MariaDB，并停止和启动控制台）
+ar|dg_mig_root|يحتاج --db-migrate إلى صلاحيات root (يثبّت MariaDB ويشغّلها، ويوقف لوحة التحكم ويشغّلها)
+en|dg_agentdist_none|this release carries no host agent builds (the Cluster page cannot enrol servers until you update)
+fr|dg_agentdist_none|cette version ne contient pas les programmes de l'agent hôte (la page Cluster ne peut pas inscrire de serveurs avant la mise à jour)
+es|dg_agentdist_none|esta versión no incluye compilaciones del agente de host (la página Clúster no puede inscribir servidores hasta que actualice)
+de|dg_agentdist_none|diese Version enthält keine Host-Agent-Programme (die Cluster-Seite kann bis zur Aktualisierung keine Server aufnehmen)
+it|dg_agentdist_none|questo rilascio non contiene le build dell'agente host (la pagina Cluster non può registrare server fino all'aggiornamento)
+pt|dg_agentdist_none|esta versão não traz compilações do agente de anfitrião (a página Cluster não pode inscrever servidores até atualizar)
+nl|dg_agentdist_none|deze release bevat geen builds van de host-agent (de pagina Cluster kan pas servers aanmelden na een update)
+ru|dg_agentdist_none|этот выпуск не содержит сборок агента хоста (страница Кластер не сможет регистрировать серверы до обновления)
+zh|dg_agentdist_none|此版本不含主机代理程序（在更新前“集群”页面无法注册服务器）
+ar|dg_agentdist_none|لا يتضمن هذا الإصدار نسخ وكيل المضيف (لا يمكن لصفحة العنقود تسجيل الخوادم حتى التحديث)
+en|dg_agentdist_ok|host agent builds installed in %s/agent-dist
+fr|dg_agentdist_ok|programmes de l'agent hôte installés dans %s/agent-dist
+es|dg_agentdist_ok|compilaciones del agente de host instaladas en %s/agent-dist
+de|dg_agentdist_ok|Host-Agent-Programme in %s/agent-dist installiert
+it|dg_agentdist_ok|build dell'agente host installate in %s/agent-dist
+pt|dg_agentdist_ok|compilações do agente de anfitrião instaladas em %s/agent-dist
+nl|dg_agentdist_ok|builds van de host-agent geïnstalleerd in %s/agent-dist
+ru|dg_agentdist_ok|сборки агента хоста установлены в %s/agent-dist
+zh|dg_agentdist_ok|主机代理程序已安装到 %s/agent-dist
+ar|dg_agentdist_ok|تم تثبيت نسخ وكيل المضيف في %s/agent-dist
+en|dg_agent_refused|the ToutWAF agent is not installed on this node (--no-agent): it cannot take the DNS role until you run install.sh --update --agent
+fr|dg_agent_refused|l'agent ToutWAF n'est pas installé sur ce nœud (--no-agent) : il ne peut pas prendre le rôle DNS tant que vous n'exécutez pas install.sh --update --agent
+es|dg_agent_refused|el agente ToutWAF no está instalado en este nodo (--no-agent): no puede asumir el rol DNS hasta que ejecute install.sh --update --agent
+de|dg_agent_refused|der ToutWAF-Agent ist auf diesem Knoten nicht installiert (--no-agent): er kann die DNS-Rolle erst übernehmen, wenn Sie install.sh --update --agent ausführen
+it|dg_agent_refused|l'agente ToutWAF non è installato su questo nodo (--no-agent): non può assumere il ruolo DNS finché non si esegue install.sh --update --agent
+pt|dg_agent_refused|o agente ToutWAF não está instalado neste nó (--no-agent): não pode assumir a função DNS até executar install.sh --update --agent
+nl|dg_agent_refused|de ToutWAF-agent is niet op deze node geïnstalleerd (--no-agent): hij kan de DNS-rol pas opnemen na install.sh --update --agent
+ru|dg_agent_refused|агент ToutWAF не установлен на этом узле (--no-agent): он не сможет взять роль DNS, пока вы не выполните install.sh --update --agent
+zh|dg_agent_refused|此节点未安装 ToutWAF 代理（--no-agent）：在运行 install.sh --update --agent 之前无法承担 DNS 角色
+ar|dg_agent_refused|وكيل ToutWAF غير مثبّت على هذه العقدة (--no-agent): لا يمكنه تولّي دور DNS حتى تشغّل install.sh --update --agent
+en|dg_agent_r|the ToutWAF agent: %s
+fr|dg_agent_r|l'agent ToutWAF : %s
+es|dg_agent_r|el agente ToutWAF: %s
+de|dg_agent_r|der ToutWAF-Agent: %s
+it|dg_agent_r|l'agente ToutWAF: %s
+pt|dg_agent_r|o agente ToutWAF: %s
+nl|dg_agent_r|de ToutWAF-agent: %s
+ru|dg_agent_r|агент ToutWAF: %s
+zh|dg_agent_r|ToutWAF 代理：%s
+ar|dg_agent_r|وكيل ToutWAF: %s
+en|dg_agent_refresh_fail|the ToutWAF agent could not be refreshed: %s. It keeps running as it is; the console updates it by itself (it asks the agent to update)
+fr|dg_agent_refresh_fail|l'agent ToutWAF n'a pas pu être actualisé : %s. Il continue de tourner tel quel ; la console le met à jour d'elle-même (elle demande à l'agent de se mettre à jour)
+es|dg_agent_refresh_fail|no se ha podido actualizar el agente ToutWAF: %s. Sigue funcionando tal cual; la consola lo actualiza por sí sola (pide al agente que se actualice)
+de|dg_agent_refresh_fail|der ToutWAF-Agent konnte nicht aufgefrischt werden: %s. Er läuft unverändert weiter; die Konsole aktualisiert ihn selbst (sie fordert den Agenten zur Aktualisierung auf)
+it|dg_agent_refresh_fail|impossibile aggiornare l'agente ToutWAF: %s. Continua a funzionare così com'è; la console lo aggiorna da sé (chiede all'agente di aggiornarsi)
+pt|dg_agent_refresh_fail|não foi possível atualizar o agente ToutWAF: %s. Continua a funcionar como está; a consola atualiza-o por si (pede ao agente que se atualize)
+nl|dg_agent_refresh_fail|de ToutWAF-agent kon niet worden vernieuwd: %s. Hij blijft draaien zoals hij is; de console werkt hem zelf bij (ze vraagt de agent om bij te werken)
+ru|dg_agent_refresh_fail|не удалось обновить агент ToutWAF: %s. Он продолжает работать как есть; консоль обновит его сама (она попросит агента обновиться)
+zh|dg_agent_refresh_fail|无法刷新 ToutWAF 代理：%s。它将保持现状继续运行；控制台会自行更新它（要求代理更新）
+ar|dg_agent_refresh_fail|تعذّر تحديث وكيل ToutWAF: %s. يستمر في العمل كما هو؛ وتحدّثه لوحة التحكم بنفسها (تطلب من الوكيل التحديث)
+en|dg_agent_nosystemd|the ToutWAF agent was not installed: its service needs systemd (the node works; it cannot take the DNS role)
+fr|dg_agent_nosystemd|l'agent ToutWAF n'a pas été installé : son service nécessite systemd (le nœud fonctionne ; il ne peut pas prendre le rôle DNS)
+es|dg_agent_nosystemd|no se ha instalado el agente ToutWAF: su servicio necesita systemd (el nodo funciona; no puede asumir el rol DNS)
+de|dg_agent_nosystemd|der ToutWAF-Agent wurde nicht installiert: sein Dienst braucht systemd (der Knoten funktioniert; er kann die DNS-Rolle nicht übernehmen)
+it|dg_agent_nosystemd|l'agente ToutWAF non è stato installato: il suo servizio richiede systemd (il nodo funziona; non può assumere il ruolo DNS)
+pt|dg_agent_nosystemd|o agente ToutWAF não foi instalado: o seu serviço precisa de systemd (o nó funciona; não pode assumir a função DNS)
+nl|dg_agent_nosystemd|de ToutWAF-agent is niet geïnstalleerd: zijn dienst heeft systemd nodig (de node werkt; hij kan de DNS-rol niet opnemen)
+ru|dg_agent_nosystemd|агент ToutWAF не установлен: его службе нужен systemd (узел работает, но не может взять роль DNS)
+zh|dg_agent_nosystemd|未安装 ToutWAF 代理：其服务需要 systemd（节点正常工作，但无法承担 DNS 角色）
+ar|dg_agent_nosystemd|لم يُثبَّت وكيل ToutWAF: تحتاج خدمته إلى systemd (العقدة تعمل؛ لكنها لا تستطيع تولّي دور DNS)
+en|dg_agent_enrolled|ToutWAF agent installed and enrolled as '%s': it opens no port and has no role; the console gives it one (DNS > Servers)
+fr|dg_agent_enrolled|agent ToutWAF installé et inscrit sous '%s' : il n'ouvre aucun port et n'a aucun rôle ; la console lui en donne un (DNS > Serveurs)
+es|dg_agent_enrolled|agente ToutWAF instalado e inscrito como '%s': no abre ningún puerto ni tiene rol; la consola le asigna uno (DNS > Servidores)
+de|dg_agent_enrolled|ToutWAF-Agent installiert und als '%s' angemeldet: er öffnet keinen Port und hat keine Rolle; die Konsole gibt ihm eine (DNS > Server)
+it|dg_agent_enrolled|agente ToutWAF installato e registrato come '%s': non apre alcuna porta e non ha alcun ruolo; la console gliene assegna uno (DNS > Server)
+pt|dg_agent_enrolled|agente ToutWAF instalado e inscrito como '%s': não abre nenhuma porta e não tem função; a consola atribui-lhe uma (DNS > Servidores)
+nl|dg_agent_enrolled|ToutWAF-agent geïnstalleerd en aangemeld als '%s': hij opent geen poort en heeft geen rol; de console geeft hem er een (DNS > Servers)
+ru|dg_agent_enrolled|агент ToutWAF установлен и зарегистрирован как '%s': он не открывает портов и не имеет роли; роль назначит консоль (DNS > Серверы)
+zh|dg_agent_enrolled|ToutWAF 代理已安装并以 '%s' 注册：它不开放任何端口，也没有角色；由控制台分配（DNS > 服务器）
+ar|dg_agent_enrolled|تم تثبيت وكيل ToutWAF وتسجيله باسم '%s': لا يفتح أي منفذ وليس له دور؛ تمنحه لوحة التحكم دورًا (DNS > الخوادم)
+en|dg_agent_notinstalled|the ToutWAF agent was not installed on this node: %s. The node works as before; run 'install.sh --update' on it to try again, or use DNS > Servers > 'Install the DNS server on this node' in the console
+fr|dg_agent_notinstalled|l'agent ToutWAF n'a pas été installé sur ce nœud : %s. Le nœud fonctionne comme avant ; exécutez 'install.sh --update' dessus pour réessayer, ou utilisez DNS > Serveurs > 'Installer le serveur DNS sur ce nœud' dans la console
+es|dg_agent_notinstalled|no se ha instalado el agente ToutWAF en este nodo: %s. El nodo funciona como antes; ejecute 'install.sh --update' en él para volver a intentarlo, o use DNS > Servidores > 'Instalar el servidor DNS en este nodo' en la consola
+de|dg_agent_notinstalled|der ToutWAF-Agent wurde auf diesem Knoten nicht installiert: %s. Der Knoten funktioniert wie bisher; führen Sie 'install.sh --update' darauf aus, um es erneut zu versuchen, oder verwenden Sie in der Konsole DNS > Server > 'DNS-Server auf diesem Knoten installieren'
+it|dg_agent_notinstalled|l'agente ToutWAF non è stato installato su questo nodo: %s. Il nodo funziona come prima; eseguire 'install.sh --update' su di esso per riprovare, oppure usare DNS > Server > 'Installa il server DNS su questo nodo' nella console
+pt|dg_agent_notinstalled|o agente ToutWAF não foi instalado neste nó: %s. O nó funciona como antes; execute 'install.sh --update' nele para tentar de novo, ou use DNS > Servidores > 'Instalar o servidor DNS neste nó' na consola
+nl|dg_agent_notinstalled|de ToutWAF-agent is niet op deze node geïnstalleerd: %s. De node werkt zoals voorheen; voer 'install.sh --update' erop uit om het opnieuw te proberen, of gebruik DNS > Servers > 'De DNS-server op deze node installeren' in de console
+ru|dg_agent_notinstalled|агент ToutWAF не установлен на этом узле: %s. Узел работает как прежде; выполните на нём 'install.sh --update', чтобы повторить попытку, или используйте в консоли DNS > Серверы > 'Установить DNS-сервер на этот узел'
+zh|dg_agent_notinstalled|此节点未安装 ToutWAF 代理：%s。节点照常工作；可在其上运行 'install.sh --update' 重试，或在控制台中使用 DNS > 服务器 > “在此节点上安装 DNS 服务器”
+ar|dg_agent_notinstalled|لم يُثبَّت وكيل ToutWAF على هذه العقدة: %s. تعمل العقدة كما في السابق؛ شغّل 'install.sh --update' عليها لإعادة المحاولة، أو استخدم DNS > الخوادم > 'تثبيت خادم DNS على هذه العقدة' في لوحة التحكم
+en|dg_already_enrolled|the node is already enrolled with this account
+fr|dg_already_enrolled|le nœud est déjà inscrit auprès de ce compte
+es|dg_already_enrolled|el nodo ya está inscrito con esta cuenta
+de|dg_already_enrolled|der Knoten ist bereits bei diesem Konto angemeldet
+it|dg_already_enrolled|il nodo è già registrato con questo account
+pt|dg_already_enrolled|o nó já está inscrito nesta conta
+nl|dg_already_enrolled|de node is al bij dit account aangemeld
+ru|dg_already_enrolled|узел уже зарегистрирован в этой учётной записи
+zh|dg_already_enrolled|该节点已在此账户下注册
+ar|dg_already_enrolled|العقدة مسجّلة مسبقًا في هذا الحساب
+en|dg_keep_installer|could not keep a copy of the installer
+fr|dg_keep_installer|impossible de conserver une copie de l'installateur
+es|dg_keep_installer|no se ha podido conservar una copia del instalador
+de|dg_keep_installer|es konnte keine Kopie des Installationsprogramms behalten werden
+it|dg_keep_installer|impossibile conservare una copia del programma di installazione
+pt|dg_keep_installer|não foi possível guardar uma cópia do instalador
+nl|dg_keep_installer|er kon geen kopie van het installatieprogramma worden bewaard
+ru|dg_keep_installer|не удалось сохранить копию установщика
+zh|dg_keep_installer|无法保留安装程序的副本
+ar|dg_keep_installer|تعذّر الاحتفاظ بنسخة من برنامج التثبيت
+en|dg_enable_fail|could not enable %s
+fr|dg_enable_fail|impossible d'activer %s
+es|dg_enable_fail|no se ha podido activar %s
+de|dg_enable_fail|%s konnte nicht aktiviert werden
+it|dg_enable_fail|impossibile attivare %s
+pt|dg_enable_fail|não foi possível ativar %s
+nl|dg_enable_fail|%s kon niet worden ingeschakeld
+ru|dg_enable_fail|не удалось включить %s
+zh|dg_enable_fail|无法启用 %s
+ar|dg_enable_fail|تعذّر تفعيل %s
+en|dg_cp_noanswer|toutwaf-cp does not answer on :%s yet (journalctl -u toutwaf-cp)
+fr|dg_cp_noanswer|toutwaf-cp ne répond pas encore sur :%s (journalctl -u toutwaf-cp)
+es|dg_cp_noanswer|toutwaf-cp aún no responde en :%s (journalctl -u toutwaf-cp)
+de|dg_cp_noanswer|toutwaf-cp antwortet noch nicht auf :%s (journalctl -u toutwaf-cp)
+it|dg_cp_noanswer|toutwaf-cp non risponde ancora su :%s (journalctl -u toutwaf-cp)
+pt|dg_cp_noanswer|o toutwaf-cp ainda não responde em :%s (journalctl -u toutwaf-cp)
+nl|dg_cp_noanswer|toutwaf-cp antwoordt nog niet op :%s (journalctl -u toutwaf-cp)
+ru|dg_cp_noanswer|toutwaf-cp пока не отвечает на :%s (journalctl -u toutwaf-cp)
+zh|dg_cp_noanswer|toutwaf-cp 尚未在 :%s 上响应（journalctl -u toutwaf-cp）
+ar|dg_cp_noanswer|لا يستجيب toutwaf-cp بعد على :%s (journalctl -u toutwaf-cp)
+en|dg_restart_fail|could not restart %s
+fr|dg_restart_fail|impossible de redémarrer %s
+es|dg_restart_fail|no se ha podido reiniciar %s
+de|dg_restart_fail|%s konnte nicht neu gestartet werden
+it|dg_restart_fail|impossibile riavviare %s
+pt|dg_restart_fail|não foi possível reiniciar %s
+nl|dg_restart_fail|%s kon niet opnieuw worden gestart
+ru|dg_restart_fail|не удалось перезапустить %s
+zh|dg_restart_fail|无法重启 %s
+ar|dg_restart_fail|تعذّرت إعادة تشغيل %s
+en|dg_dry_notinstalled|(dry-run) %s is not installed yet: download, verification and the steps after it are skipped
+fr|dg_dry_notinstalled|(simulation) %s n'est pas encore installé : téléchargement, vérification et étapes suivantes ignorés
+es|dg_dry_notinstalled|(simulación) %s aún no está instalado: se omiten la descarga, la verificación y los pasos siguientes
+de|dg_dry_notinstalled|(Probelauf) %s ist noch nicht installiert: Download, Prüfung und die folgenden Schritte werden übersprungen
+it|dg_dry_notinstalled|(simulazione) %s non è ancora installato: download, verifica e passaggi successivi saltati
+pt|dg_dry_notinstalled|(simulação) %s ainda não está instalado: transferência, verificação e passos seguintes ignorados
+nl|dg_dry_notinstalled|(proefdraai) %s is nog niet geïnstalleerd: download, controle en de stappen daarna worden overgeslagen
+ru|dg_dry_notinstalled|(пробный запуск) %s ещё не установлен: загрузка, проверка и последующие шаги пропущены
+zh|dg_dry_notinstalled|（演练）%s 尚未安装：已跳过下载、验证及后续步骤
+ar|dg_dry_notinstalled|(تشغيل تجريبي) %s غير مثبّت بعد: تم تخطي التنزيل والتحقق والخطوات التالية
+en|dg_nostart|services installed but not started (--no-start)
+fr|dg_nostart|services installés mais non démarrés (--no-start)
+es|dg_nostart|servicios instalados pero no iniciados (--no-start)
+de|dg_nostart|Dienste installiert, aber nicht gestartet (--no-start)
+it|dg_nostart|servizi installati ma non avviati (--no-start)
+pt|dg_nostart|serviços instalados mas não iniciados (--no-start)
+nl|dg_nostart|diensten geïnstalleerd maar niet gestart (--no-start)
+ru|dg_nostart|службы установлены, но не запущены (--no-start)
+zh|dg_nostart|服务已安装但未启动（--no-start）
+ar|dg_nostart|تم تثبيت الخدمات دون تشغيلها (--no-start)
+en|dg_restore_installed|--restore is for a new, empty machine: ToutWAF is already installed here (--force-restore restores over it; the current data is kept in pre-restore-*)
+fr|dg_restore_installed|--restore est destiné à une machine neuve et vide : ToutWAF est déjà installé ici (--force-restore restaure par-dessus ; les données actuelles sont conservées dans pre-restore-*)
+es|dg_restore_installed|--restore es para una máquina nueva y vacía: ToutWAF ya está instalado aquí (--force-restore restaura encima; los datos actuales se guardan en pre-restore-*)
+de|dg_restore_installed|--restore ist für eine neue, leere Maschine: ToutWAF ist hier bereits installiert (--force-restore stellt darüber wieder her; die aktuellen Daten bleiben in pre-restore-*)
+it|dg_restore_installed|--restore è per una macchina nuova e vuota: ToutWAF è già installato qui (--force-restore ripristina sopra; i dati attuali sono conservati in pre-restore-*)
+pt|dg_restore_installed|--restore destina-se a uma máquina nova e vazia: o ToutWAF já está instalado aqui (--force-restore restaura por cima; os dados atuais são guardados em pre-restore-*)
+nl|dg_restore_installed|--restore is voor een nieuwe, lege machine: ToutWAF is hier al geïnstalleerd (--force-restore herstelt eroverheen; de huidige gegevens worden bewaard in pre-restore-*)
+ru|dg_restore_installed|--restore предназначен для новой пустой машины: ToutWAF здесь уже установлен (--force-restore восстанавливает поверх; текущие данные сохраняются в pre-restore-*)
+zh|dg_restore_installed|--restore 用于全新的空机器：此处已安装 ToutWAF（--force-restore 会覆盖还原；当前数据保存在 pre-restore-* 中）
+ar|dg_restore_installed|--restore مخصص لجهاز جديد وفارغ: ToutWAF مثبّت هنا مسبقًا (--force-restore يستعيد فوقه؛ ويُحتفظ بالبيانات الحالية في pre-restore-*)
+en|dg_policy_hint|policy: edit %s/policy.yaml (hot reloaded) - apps start in detect mode
+fr|dg_policy_hint|politique : modifiez %s/policy.yaml (rechargé à chaud) - les applications démarrent en mode détection
+es|dg_policy_hint|política: edite %s/policy.yaml (recarga en caliente) - las aplicaciones empiezan en modo detección
+de|dg_policy_hint|Richtlinie: %s/policy.yaml bearbeiten (wird im laufenden Betrieb neu geladen) - Anwendungen starten im Erkennungsmodus
+it|dg_policy_hint|policy: modificare %s/policy.yaml (ricaricato a caldo) - le applicazioni partono in modalità rilevamento
+pt|dg_policy_hint|política: edite %s/policy.yaml (recarregado a quente) - as aplicações começam em modo de deteção
+nl|dg_policy_hint|beleid: bewerk %s/policy.yaml (live herladen) - applicaties starten in detectiemodus
+ru|dg_policy_hint|политика: правьте %s/policy.yaml (перезагружается на лету) - приложения запускаются в режиме обнаружения
+zh|dg_policy_hint|策略：编辑 %s/policy.yaml（热加载）- 应用以检测模式启动
+ar|dg_policy_hint|السياسة: عدّل %s/policy.yaml (يُعاد تحميله فورًا) - تبدأ التطبيقات في وضع الكشف
+en|dg_bkc_https|--backup-client-base-url must be https://
+fr|dg_bkc_https|--backup-client-base-url doit commencer par https://
+es|dg_bkc_https|--backup-client-base-url debe empezar por https://
+de|dg_bkc_https|--backup-client-base-url muss mit https:// beginnen
+it|dg_bkc_https|--backup-client-base-url deve iniziare con https://
+pt|dg_bkc_https|--backup-client-base-url deve começar por https://
+nl|dg_bkc_https|--backup-client-base-url moet met https:// beginnen
+ru|dg_bkc_https|--backup-client-base-url должен начинаться с https://
+zh|dg_bkc_https|--backup-client-base-url 必须以 https:// 开头
+ar|dg_bkc_https|يجب أن يبدأ --backup-client-base-url بـ https://
+en|dg_bkc_arch|no ToutWAF Backup client for %s
+fr|dg_bkc_arch|pas de client ToutWAF Backup pour %s
+es|dg_bkc_arch|no hay cliente ToutWAF Backup para %s
+de|dg_bkc_arch|kein ToutWAF-Backup-Client für %s
+it|dg_bkc_arch|nessun client ToutWAF Backup per %s
+pt|dg_bkc_arch|não há cliente ToutWAF Backup para %s
+nl|dg_bkc_arch|geen ToutWAF Backup-client voor %s
+ru|dg_bkc_arch|нет клиента ToutWAF Backup для %s
+zh|dg_bkc_arch|没有适用于 %s 的 ToutWAF Backup 客户端
+ar|dg_bkc_arch|لا يوجد عميل ToutWAF Backup لـ %s
+en|dg_bkc_dlchan|cannot download %s/channels/stable.json or %s/channel.json
+fr|dg_bkc_dlchan|impossible de télécharger %s/channels/stable.json ou %s/channel.json
+es|dg_bkc_dlchan|no se puede descargar %s/channels/stable.json ni %s/channel.json
+de|dg_bkc_dlchan|%s/channels/stable.json oder %s/channel.json kann nicht heruntergeladen werden
+it|dg_bkc_dlchan|impossibile scaricare %s/channels/stable.json o %s/channel.json
+pt|dg_bkc_dlchan|não é possível transferir %s/channels/stable.json nem %s/channel.json
+nl|dg_bkc_dlchan|%s/channels/stable.json of %s/channel.json kan niet worden gedownload
+ru|dg_bkc_dlchan|не удаётся загрузить %s/channels/stable.json или %s/channel.json
+zh|dg_bkc_dlchan|无法下载 %s/channels/stable.json 或 %s/channel.json
+ar|dg_bkc_dlchan|يتعذّر تنزيل %s/channels/stable.json أو %s/channel.json
+en|dg_bkc_nover|no valid version in the channel
+fr|dg_bkc_nover|aucune version valide dans le canal
+es|dg_bkc_nover|ninguna versión válida en el canal
+de|dg_bkc_nover|keine gültige Version im Kanal
+it|dg_bkc_nover|nessuna versione valida nel canale
+pt|dg_bkc_nover|nenhuma versão válida no canal
+nl|dg_bkc_nover|geen geldige versie in het kanaal
+ru|dg_bkc_nover|в канале нет допустимой версии
+zh|dg_bkc_nover|通道中没有有效版本
+ar|dg_bkc_nover|لا يوجد إصدار صالح في القناة
+en|dg_bkc_yanked|version %s was withdrawn
+fr|dg_bkc_yanked|la version %s a été retirée
+es|dg_bkc_yanked|la versión %s se ha retirado
+de|dg_bkc_yanked|Version %s wurde zurückgezogen
+it|dg_bkc_yanked|la versione %s è stata ritirata
+pt|dg_bkc_yanked|a versão %s foi retirada
+nl|dg_bkc_yanked|versie %s is ingetrokken
+ru|dg_bkc_yanked|версия %s отозвана
+zh|dg_bkc_yanked|版本 %s 已撤回
+ar|dg_bkc_yanked|سُحب الإصدار %s
+en|dg_bkc_dlsums|cannot download the signed list of %s
+fr|dg_bkc_dlsums|impossible de télécharger la liste signée de %s
+es|dg_bkc_dlsums|no se puede descargar la lista firmada de %s
+de|dg_bkc_dlsums|die signierte Liste von %s kann nicht heruntergeladen werden
+it|dg_bkc_dlsums|impossibile scaricare l'elenco firmato di %s
+pt|dg_bkc_dlsums|não é possível transferir a lista assinada de %s
+nl|dg_bkc_dlsums|de ondertekende lijst van %s kan niet worden gedownload
+ru|dg_bkc_dlsums|не удаётся загрузить подписанный список %s
+zh|dg_bkc_dlsums|无法下载 %s 的签名清单
+ar|dg_bkc_dlsums|يتعذّر تنزيل القائمة الموقّعة لـ %s
+en|dg_bkc_notlisted|%s is not in the signed list
+fr|dg_bkc_notlisted|%s n'est pas dans la liste signée
+es|dg_bkc_notlisted|%s no está en la lista firmada
+de|dg_bkc_notlisted|%s steht nicht in der signierten Liste
+it|dg_bkc_notlisted|%s non è nell'elenco firmato
+pt|dg_bkc_notlisted|%s não está na lista assinada
+nl|dg_bkc_notlisted|%s staat niet in de ondertekende lijst
+ru|dg_bkc_notlisted|%s нет в подписанном списке
+zh|dg_bkc_notlisted|%s 不在签名清单中
+ar|dg_bkc_notlisted|%s ليس في القائمة الموقّعة
+en|dg_bkc_sha|SHA-256 of %s does not match the signed list
+fr|dg_bkc_sha|le SHA-256 de %s ne correspond pas à la liste signée
+es|dg_bkc_sha|el SHA-256 de %s no coincide con la lista firmada
+de|dg_bkc_sha|SHA-256 von %s stimmt nicht mit der signierten Liste überein
+it|dg_bkc_sha|lo SHA-256 di %s non corrisponde all'elenco firmato
+pt|dg_bkc_sha|o SHA-256 de %s não corresponde à lista assinada
+nl|dg_bkc_sha|SHA-256 van %s komt niet overeen met de ondertekende lijst
+ru|dg_bkc_sha|SHA-256 файла %s не совпадает с подписанным списком
+zh|dg_bkc_sha|%s 的 SHA-256 与签名清单不符
+ar|dg_bkc_sha|لا يطابق SHA-256 للملف %s القائمة الموقّعة
+en|dg_bkc_archive|the archive cannot be read
+fr|dg_bkc_archive|l'archive est illisible
+es|dg_bkc_archive|no se puede leer el archivo
+de|dg_bkc_archive|das Archiv kann nicht gelesen werden
+it|dg_bkc_archive|impossibile leggere l'archivio
+pt|dg_bkc_archive|não é possível ler o arquivo
+nl|dg_bkc_archive|het archief kan niet worden gelezen
+ru|dg_bkc_archive|архив не читается
+zh|dg_bkc_archive|无法读取归档
+ar|dg_bkc_archive|يتعذّر قراءة الأرشيف
+en|dg_bkc_noexe|the archive holds no toutwaf-backup
+fr|dg_bkc_noexe|l'archive ne contient pas toutwaf-backup
+es|dg_bkc_noexe|el archivo no contiene toutwaf-backup
+de|dg_bkc_noexe|das Archiv enthält kein toutwaf-backup
+it|dg_bkc_noexe|l'archivio non contiene toutwaf-backup
+pt|dg_bkc_noexe|o arquivo não contém toutwaf-backup
+nl|dg_bkc_noexe|het archief bevat geen toutwaf-backup
+ru|dg_bkc_noexe|в архиве нет toutwaf-backup
+zh|dg_bkc_noexe|归档中没有 toutwaf-backup
+ar|dg_bkc_noexe|لا يحتوي الأرشيف على toutwaf-backup
+en|dg_bkc_contract|the client speaks '%s', this ToutWAF drives toutwaf-backup-engine/1
+fr|dg_bkc_contract|le client parle '%s', ce ToutWAF pilote toutwaf-backup-engine/1
+es|dg_bkc_contract|el cliente habla '%s'; este ToutWAF maneja toutwaf-backup-engine/1
+de|dg_bkc_contract|der Client spricht '%s', dieses ToutWAF steuert toutwaf-backup-engine/1
+it|dg_bkc_contract|il client parla '%s', questo ToutWAF gestisce toutwaf-backup-engine/1
+pt|dg_bkc_contract|o cliente fala '%s'; este ToutWAF controla toutwaf-backup-engine/1
+nl|dg_bkc_contract|de client spreekt '%s', deze ToutWAF stuurt toutwaf-backup-engine/1 aan
+ru|dg_bkc_contract|клиент использует '%s', а этот ToutWAF работает с toutwaf-backup-engine/1
+zh|dg_bkc_contract|客户端使用的是 '%s'，而此 ToutWAF 驱动的是 toutwaf-backup-engine/1
+ar|dg_bkc_contract|يتحدث العميل '%s'، بينما يقود ToutWAF هذا toutwaf-backup-engine/1
+en|dg_bkc_write|cannot write %s
+fr|dg_bkc_write|impossible d'écrire %s
+es|dg_bkc_write|no se puede escribir %s
+de|dg_bkc_write|%s kann nicht geschrieben werden
+it|dg_bkc_write|impossibile scrivere %s
+pt|dg_bkc_write|não é possível escrever %s
+nl|dg_bkc_write|%s kan niet worden geschreven
+ru|dg_bkc_write|не удаётся записать %s
+zh|dg_bkc_write|无法写入 %s
+ar|dg_bkc_write|يتعذّر كتابة %s
+en|pw_repo_sha|index.json does not match index.json.sha256
+fr|pw_repo_sha|index.json ne correspond pas à index.json.sha256
+es|pw_repo_sha|index.json no coincide con index.json.sha256
+de|pw_repo_sha|index.json stimmt nicht mit index.json.sha256 überein
+it|pw_repo_sha|index.json non corrisponde a index.json.sha256
+pt|pw_repo_sha|index.json não corresponde a index.json.sha256
+nl|pw_repo_sha|index.json komt niet overeen met index.json.sha256
+ru|pw_repo_sha|index.json не совпадает с index.json.sha256
+zh|pw_repo_sha|index.json 与 index.json.sha256 不符
+ar|pw_repo_sha|لا يطابق index.json الملف index.json.sha256
+en|pw_repo_sig|index.json is not signed by the ToutWAF repository key
+fr|pw_repo_sig|index.json n'est pas signé par la clé du dépôt ToutWAF
+es|pw_repo_sig|index.json no está firmado con la clave del repositorio de ToutWAF
+de|pw_repo_sig|index.json ist nicht mit dem Schlüssel des ToutWAF-Repositorys signiert
+it|pw_repo_sig|index.json non è firmato con la chiave del repository ToutWAF
+pt|pw_repo_sig|index.json não está assinado pela chave do repositório ToutWAF
+nl|pw_repo_sig|index.json is niet ondertekend met de sleutel van de ToutWAF-repository
+ru|pw_repo_sig|index.json не подписан ключом репозитория ToutWAF
+zh|pw_repo_sig|index.json 未使用 ToutWAF 仓库密钥签名
+ar|pw_repo_sig|index.json غير موقَّع بمفتاح مستودع ToutWAF
+en|pw_repo_channel|the repository serves the %s channel, not %s
+fr|pw_repo_channel|le dépôt sert le canal %s, pas %s
+es|pw_repo_channel|el repositorio sirve el canal %s, no %s
+de|pw_repo_channel|das Repository liefert den Kanal %s, nicht %s
+it|pw_repo_channel|il repository serve il canale %s, non %s
+pt|pw_repo_channel|o repositório serve o canal %s, não %s
+nl|pw_repo_channel|de repository levert het kanaal %s, niet %s
+ru|pw_repo_channel|репозиторий отдаёт канал %s, а не %s
+zh|pw_repo_channel|仓库提供的是 %s 通道，而不是 %s
+ar|pw_repo_channel|يقدّم المستودع القناة %s، وليس %s
+en|pw_repo_noasset|the repository holds no %s
+fr|pw_repo_noasset|le dépôt ne contient pas %s
+es|pw_repo_noasset|el repositorio no contiene %s
+de|pw_repo_noasset|das Repository enthält kein %s
+it|pw_repo_noasset|il repository non contiene %s
+pt|pw_repo_noasset|o repositório não contém %s
+nl|pw_repo_noasset|de repository bevat geen %s
+ru|pw_repo_noasset|в репозитории нет %s
+zh|pw_repo_noasset|仓库中没有 %s
+ar|pw_repo_noasset|لا يحتوي المستودع على %s
+en|pw_repo_unused|ToutWAF package repository not used (%s); direct download (GitLab, then GitHub)
+fr|pw_repo_unused|dépôt de paquets ToutWAF non utilisé (%s) ; téléchargement direct (GitLab, puis GitHub)
+es|pw_repo_unused|repositorio de paquetes de ToutWAF no utilizado (%s); descarga directa (GitLab y luego GitHub)
+de|pw_repo_unused|ToutWAF-Paket-Repository nicht verwendet (%s); direkter Download (GitLab, dann GitHub)
+it|pw_repo_unused|repository dei pacchetti ToutWAF non usato (%s); download diretto (GitLab, poi GitHub)
+pt|pw_repo_unused|repositório de pacotes ToutWAF não usado (%s); transferência direta (GitLab, depois GitHub)
+nl|pw_repo_unused|ToutWAF-pakketrepository niet gebruikt (%s); rechtstreekse download (GitLab, dan GitHub)
+ru|pw_repo_unused|репозиторий пакетов ToutWAF не используется (%s); прямая загрузка (GitLab, затем GitHub)
+zh|pw_repo_unused|未使用 ToutWAF 软件包仓库（%s）；改为直接下载（先 GitLab，再 GitHub）
+ar|pw_repo_unused|لم يُستخدم مستودع حزم ToutWAF (%s)؛ تنزيل مباشر (GitLab ثم GitHub)
+en|pw_repo_src|source: ToutWAF package repository (%s)
+fr|pw_repo_src|source : dépôt de paquets ToutWAF (%s)
+es|pw_repo_src|origen: repositorio de paquetes de ToutWAF (%s)
+de|pw_repo_src|Quelle: ToutWAF-Paket-Repository (%s)
+it|pw_repo_src|origine: repository dei pacchetti ToutWAF (%s)
+pt|pw_repo_src|origem: repositório de pacotes ToutWAF (%s)
+nl|pw_repo_src|bron: ToutWAF-pakketrepository (%s)
+ru|pw_repo_src|источник: репозиторий пакетов ToutWAF (%s)
+zh|pw_repo_src|来源：ToutWAF 软件包仓库（%s）
+ar|pw_repo_src|المصدر: مستودع حزم ToutWAF (%s)
+en|pw_keys_bad|not a trusted-keys file
+fr|pw_keys_bad|ce n'est pas un fichier de clés de confiance
+es|pw_keys_bad|no es un archivo de claves de confianza
+de|pw_keys_bad|keine Datei vertrauenswürdiger Schlüssel
+it|pw_keys_bad|non è un file di chiavi attendibili
+pt|pw_keys_bad|não é um ficheiro de chaves de confiança
+nl|pw_keys_bad|geen bestand met vertrouwde sleutels
+ru|pw_keys_bad|это не файл доверенных ключей
+zh|pw_keys_bad|不是受信任密钥文件
+ar|pw_keys_bad|ليس ملف مفاتيح موثوقة
+en|pw_keys_serial|the serial does not match the chain
+fr|pw_keys_serial|le numéro de série ne correspond pas à la chaîne
+es|pw_keys_serial|el número de serie no coincide con la cadena
+de|pw_keys_serial|die Seriennummer passt nicht zur Kette
+it|pw_keys_serial|il numero di serie non corrisponde alla catena
+pt|pw_keys_serial|o número de série não corresponde à cadeia
+nl|pw_keys_serial|het serienummer past niet bij de keten
+ru|pw_keys_serial|серийный номер не соответствует цепочке
+zh|pw_keys_serial|序列号与链不符
+ar|pw_keys_serial|الرقم التسلسلي لا يطابق السلسلة
+en|pw_keys_adopted|key declaration %s adopted: the trusted keys are now %s
+fr|pw_keys_adopted|déclaration de clés %s adoptée : les clés de confiance sont désormais %s
+es|pw_keys_adopted|declaración de claves %s adoptada: las claves de confianza son ahora %s
+de|pw_keys_adopted|Schlüsselerklärung %s übernommen: die vertrauenswürdigen Schlüssel sind jetzt %s
+it|pw_keys_adopted|dichiarazione di chiavi %s adottata: le chiavi attendibili ora sono %s
+pt|pw_keys_adopted|declaração de chaves %s adotada: as chaves de confiança são agora %s
+nl|pw_keys_adopted|sleutelverklaring %s overgenomen: de vertrouwde sleutels zijn nu %s
+ru|pw_keys_adopted|объявление ключей %s принято: доверенные ключи теперь %s
+zh|pw_keys_adopted|已采用密钥声明 %s：受信任的密钥现为 %s
+ar|pw_keys_adopted|اعتُمد إعلان المفاتيح %s: المفاتيح الموثوقة الآن هي %s
+en|pw_keys_nosave|the new keys could not be written to disk: they apply to this run only
+fr|pw_keys_nosave|les nouvelles clés n'ont pas pu être écrites sur le disque : elles ne valent que pour cette exécution
+es|pw_keys_nosave|no se han podido escribir las nuevas claves en el disco: solo se aplican a esta ejecución
+de|pw_keys_nosave|die neuen Schlüssel konnten nicht auf die Festplatte geschrieben werden: sie gelten nur für diesen Lauf
+it|pw_keys_nosave|impossibile scrivere le nuove chiavi su disco: valgono solo per questa esecuzione
+pt|pw_keys_nosave|não foi possível escrever as novas chaves no disco: aplicam-se apenas a esta execução
+nl|pw_keys_nosave|de nieuwe sleutels konden niet naar schijf worden geschreven: ze gelden alleen voor deze uitvoering
+ru|pw_keys_nosave|новые ключи не удалось записать на диск: они действуют только в этом запуске
+zh|pw_keys_nosave|无法将新密钥写入磁盘：仅对本次运行有效
+ar|pw_keys_nosave|تعذّرت كتابة المفاتيح الجديدة على القرص: تنطبق على هذا التشغيل فقط
+en|pw_sig_noverify|a release public key is configured but the signature cannot be verified here (no .NET compiler for the built-in check, and openssl.exe is not in PATH)
+fr|pw_sig_noverify|une clé publique de version est configurée mais la signature ne peut pas être vérifiée ici (pas de compilateur .NET pour la vérification intégrée, et openssl.exe n'est pas dans le PATH)
+es|pw_sig_noverify|hay una clave pública de versión configurada, pero aquí no se puede verificar la firma (no hay compilador .NET para la comprobación integrada y openssl.exe no está en el PATH)
+de|pw_sig_noverify|ein öffentlicher Release-Schlüssel ist eingerichtet, aber die Signatur kann hier nicht geprüft werden (kein .NET-Compiler für die eingebaute Prüfung, und openssl.exe ist nicht im PATH)
+it|pw_sig_noverify|è configurata una chiave pubblica di rilascio ma qui la firma non può essere verificata (nessun compilatore .NET per la verifica integrata e openssl.exe non è nel PATH)
+pt|pw_sig_noverify|está configurada uma chave pública de versão, mas a assinatura não pode ser verificada aqui (sem compilador .NET para a verificação integrada e o openssl.exe não está no PATH)
+nl|pw_sig_noverify|er is een publieke releasesleutel ingesteld, maar de handtekening kan hier niet worden gecontroleerd (geen .NET-compiler voor de ingebouwde controle en openssl.exe staat niet in PATH)
+ru|pw_sig_noverify|открытый ключ выпуска настроен, но здесь подпись проверить нельзя (нет компилятора .NET для встроенной проверки, и openssl.exe нет в PATH)
+zh|pw_sig_noverify|已配置发布公钥，但此处无法验证签名（没有用于内置检查的 .NET 编译器，且 openssl.exe 不在 PATH 中）
+ar|pw_sig_noverify|تم ضبط مفتاح عام للإصدار لكن لا يمكن التحقق من التوقيع هنا (لا يوجد مترجم .NET للفحص المدمج، وopenssl.exe ليس في PATH)
+en|pw_sig_failed|release signature verification FAILED
+fr|pw_sig_failed|la vérification de la signature de version a ÉCHOUÉ
+es|pw_sig_failed|la verificación de la firma de versión HA FALLADO
+de|pw_sig_failed|Prüfung der Release-Signatur FEHLGESCHLAGEN
+it|pw_sig_failed|verifica della firma di rilascio NON RIUSCITA
+pt|pw_sig_failed|a verificação da assinatura de versão FALHOU
+nl|pw_sig_failed|controle van de releasehandtekening MISLUKT
+ru|pw_sig_failed|проверка подписи выпуска НЕ ПРОЙДЕНА
+zh|pw_sig_failed|发布签名验证失败
+ar|pw_sig_failed|فشل التحقق من توقيع الإصدار
+en|pw_channel_read|cannot read %s/channel.json (channel %s): check the network, use -BaseUrl, -Version or -ZipPath
+fr|pw_channel_read|impossible de lire %s/channel.json (canal %s) : vérifiez le réseau, utilisez -BaseUrl, -Version ou -ZipPath
+es|pw_channel_read|no se puede leer %s/channel.json (canal %s): compruebe la red, use -BaseUrl, -Version o -ZipPath
+de|pw_channel_read|%s/channel.json kann nicht gelesen werden (Kanal %s): Netzwerk prüfen, -BaseUrl, -Version oder -ZipPath verwenden
+it|pw_channel_read|impossibile leggere %s/channel.json (canale %s): verificare la rete, usare -BaseUrl, -Version o -ZipPath
+pt|pw_channel_read|não é possível ler %s/channel.json (canal %s): verifique a rede, use -BaseUrl, -Version ou -ZipPath
+nl|pw_channel_read|%s/channel.json kan niet worden gelezen (kanaal %s): controleer het netwerk, gebruik -BaseUrl, -Version of -ZipPath
+ru|pw_channel_read|не удаётся прочитать %s/channel.json (канал %s): проверьте сеть, используйте -BaseUrl, -Version или -ZipPath
+zh|pw_channel_read|无法读取 %s/channel.json（通道 %s）：请检查网络，或使用 -BaseUrl、-Version 或 -ZipPath
+ar|pw_channel_read|تتعذّر قراءة %s/channel.json (القناة %s): تحقّق من الشبكة، أو استخدم -BaseUrl أو -Version أو -ZipPath
+en|pw_tar_trunc|truncated archive
+fr|pw_tar_trunc|archive tronquée
+es|pw_tar_trunc|archivo truncado
+de|pw_tar_trunc|abgeschnittenes Archiv
+it|pw_tar_trunc|archivio troncato
+pt|pw_tar_trunc|arquivo truncado
+nl|pw_tar_trunc|afgekapt archief
+ru|pw_tar_trunc|архив обрезан
+zh|pw_tar_trunc|归档不完整
+ar|pw_tar_trunc|أرشيف مقطوع
+en|pw_tar_unsafe|unsafe path in archive: %s
+fr|pw_tar_unsafe|chemin dangereux dans l'archive : %s
+es|pw_tar_unsafe|ruta insegura en el archivo: %s
+de|pw_tar_unsafe|unsicherer Pfad im Archiv: %s
+it|pw_tar_unsafe|percorso non sicuro nell'archivio: %s
+pt|pw_tar_unsafe|caminho inseguro no arquivo: %s
+nl|pw_tar_unsafe|onveilig pad in het archief: %s
+ru|pw_tar_unsafe|небезопасный путь в архиве: %s
+zh|pw_tar_unsafe|归档中存在不安全路径：%s
+ar|pw_tar_unsafe|مسار غير آمن في الأرشيف: %s
+en|pw_tar_empty|no file in the archive
+fr|pw_tar_empty|aucun fichier dans l'archive
+es|pw_tar_empty|ningún archivo en el archivo comprimido
+de|pw_tar_empty|keine Datei im Archiv
+it|pw_tar_empty|nessun file nell'archivio
+pt|pw_tar_empty|nenhum ficheiro no arquivo
+nl|pw_tar_empty|geen bestand in het archief
+ru|pw_tar_empty|в архиве нет файлов
+zh|pw_tar_empty|归档中没有文件
+ar|pw_tar_empty|لا يوجد ملف في الأرشيف
+en|pw_nosum|no checksum published for %s
+fr|pw_nosum|aucune somme de contrôle publiée pour %s
+es|pw_nosum|no se ha publicado ninguna suma de comprobación para %s
+de|pw_nosum|keine Prüfsumme für %s veröffentlicht
+it|pw_nosum|nessun checksum pubblicato per %s
+pt|pw_nosum|nenhuma soma de verificação publicada para %s
+nl|pw_nosum|geen controlesom gepubliceerd voor %s
+ru|pw_nosum|для %s не опубликована контрольная сумма
+zh|pw_nosum|未发布 %s 的校验和
+ar|pw_nosum|لم يُنشر مجموع تحقق لـ %s
+en|pw_zip_missing|zip not found: %s
+fr|pw_zip_missing|zip introuvable : %s
+es|pw_zip_missing|no se encuentra el zip: %s
+de|pw_zip_missing|Zip nicht gefunden: %s
+it|pw_zip_missing|zip non trovato: %s
+pt|pw_zip_missing|zip não encontrado: %s
+nl|pw_zip_missing|zip niet gevonden: %s
+ru|pw_zip_missing|zip не найден: %s
+zh|pw_zip_missing|未找到 zip：%s
+ar|pw_zip_missing|لم يُعثر على ملف zip: %s
+en|pw_nobins|no binaries found in the release archive
+fr|pw_nobins|aucun binaire trouvé dans l'archive de la version
+es|pw_nobins|no se han encontrado binarios en el archivo de la versión
+de|pw_nobins|keine Programme im Release-Archiv gefunden
+it|pw_nobins|nessun binario trovato nell'archivio del rilascio
+pt|pw_nobins|nenhum binário encontrado no arquivo da versão
+nl|pw_nobins|geen binaire bestanden gevonden in het releasearchief
+ru|pw_nobins|в архиве выпуска не найдено исполняемых файлов
+zh|pw_nobins|发布归档中未找到二进制文件
+ar|pw_nobins|لم يُعثر على ملفات تنفيذية في أرشيف الإصدار
+en|pw_wrote|wrote %s
+fr|pw_wrote|%s écrit
+es|pw_wrote|%s escrito
+de|pw_wrote|%s geschrieben
+it|pw_wrote|%s scritto
+pt|pw_wrote|%s escrito
+nl|pw_wrote|%s geschreven
+ru|pw_wrote|%s записан
+zh|pw_wrote|已写入 %s
+ar|pw_wrote|تمت كتابة %s
+en|pw_keep_conf|keeping existing %s
+fr|pw_keep_conf|%s existant conservé
+es|pw_keep_conf|se conserva %s existente
+de|pw_keep_conf|vorhandene %s bleibt erhalten
+it|pw_keep_conf|si mantiene %s esistente
+pt|pw_keep_conf|mantém-se o %s existente
+nl|pw_keep_conf|bestaande %s blijft behouden
+ru|pw_keep_conf|существующий %s сохранён
+zh|pw_keep_conf|保留现有的 %s
+ar|pw_keep_conf|يُحتفظ بالملف الحالي %s
+en|pw_guard_task|startup guard task not registered: %s
+fr|pw_guard_task|tâche de garde au démarrage non enregistrée : %s
+es|pw_guard_task|tarea de guarda de arranque no registrada: %s
+de|pw_guard_task|Startschutz-Aufgabe nicht registriert: %s
+it|pw_guard_task|attività di guardia all'avvio non registrata: %s
+pt|pw_guard_task|tarefa de guarda no arranque não registada: %s
+nl|pw_guard_task|opstartbewakingstaak niet geregistreerd: %s
+ru|pw_guard_task|задача защиты при запуске не зарегистрирована: %s
+zh|pw_guard_task|未注册启动守护任务：%s
+ar|pw_guard_task|لم تُسجَّل مهمة الحماية عند الإقلاع: %s
+en|pw_svc_install|%s service install failed (exit %s)
+fr|pw_svc_install|l'installation du service %s a échoué (code %s)
+es|pw_svc_install|la instalación del servicio %s ha fallado (código %s)
+de|pw_svc_install|Installation des Dienstes %s fehlgeschlagen (Exit %s)
+it|pw_svc_install|installazione del servizio %s non riuscita (uscita %s)
+pt|pw_svc_install|a instalação do serviço %s falhou (saída %s)
+nl|pw_svc_install|installatie van dienst %s mislukt (exit %s)
+ru|pw_svc_install|не удалось установить службу %s (код %s)
+zh|pw_svc_install|安装服务 %s 失败（退出码 %s）
+ar|pw_svc_install|فشل تثبيت الخدمة %s (رمز الخروج %s)
+en|pw_dp_back|the previous data plane answers again
+fr|pw_dp_back|le plan de données précédent répond de nouveau
+es|pw_dp_back|el plano de datos anterior vuelve a responder
+de|pw_dp_back|die vorherige Datenebene antwortet wieder
+it|pw_dp_back|il piano dati precedente risponde di nuovo
+pt|pw_dp_back|o plano de dados anterior volta a responder
+nl|pw_dp_back|het vorige data plane antwoordt weer
+ru|pw_dp_back|предыдущая плоскость данных снова отвечает
+zh|pw_dp_back|上一版本的数据平面已重新响应
+ar|pw_dp_back|عادت طبقة البيانات السابقة إلى الاستجابة
+en|pw_dp_noanswer|the previous data plane does not answer either: see the log
+fr|pw_dp_noanswer|le plan de données précédent ne répond pas non plus : voir le journal
+es|pw_dp_noanswer|el plano de datos anterior tampoco responde: véase el registro
+de|pw_dp_noanswer|auch die vorherige Datenebene antwortet nicht: siehe Log
+it|pw_dp_noanswer|anche il piano dati precedente non risponde: vedere il log
+pt|pw_dp_noanswer|o plano de dados anterior também não responde: ver o registo
+nl|pw_dp_noanswer|ook het vorige data plane antwoordt niet: zie het logboek
+ru|pw_dp_noanswer|предыдущая плоскость данных тоже не отвечает: см. журнал
+zh|pw_dp_noanswer|上一版本的数据平面也无响应：请查看日志
+ar|pw_dp_noanswer|لا تستجيب طبقة البيانات السابقة أيضًا: انظر السجل
+en|pw_dp_noprev|no previous data plane to put back (%s is missing)
+fr|pw_dp_noprev|aucun plan de données précédent à remettre (%s est absent)
+es|pw_dp_noprev|no hay plano de datos anterior que restaurar (falta %s)
+de|pw_dp_noprev|keine vorherige Datenebene zum Zurücksetzen (%s fehlt)
+it|pw_dp_noprev|nessun piano dati precedente da ripristinare (%s manca)
+pt|pw_dp_noprev|nenhum plano de dados anterior para repor (%s em falta)
+nl|pw_dp_noprev|geen vorig data plane om terug te zetten (%s ontbreekt)
+ru|pw_dp_noprev|нет предыдущей плоскости данных для возврата (%s отсутствует)
+zh|pw_dp_noprev|没有可恢复的上一版本数据平面（缺少 %s）
+ar|pw_dp_noprev|لا توجد طبقة بيانات سابقة لإعادتها (%s مفقود)
+en|pw_cp_nostart|the previous control plane does not start either: %s
+fr|pw_cp_nostart|le plan de contrôle précédent ne démarre pas non plus : %s
+es|pw_cp_nostart|el plano de control anterior tampoco arranca: %s
+de|pw_cp_nostart|auch die vorherige Steuerungsebene startet nicht: %s
+it|pw_cp_nostart|anche il piano di controllo precedente non si avvia: %s
+pt|pw_cp_nostart|o plano de controlo anterior também não arranca: %s
+nl|pw_cp_nostart|ook het vorige control plane start niet: %s
+ru|pw_cp_nostart|предыдущая панель управления тоже не запускается: %s
+zh|pw_cp_nostart|上一版本的控制平面也无法启动：%s
+ar|pw_cp_nostart|لا تبدأ لوحة التحكم السابقة أيضًا: %s
+en|pw_cp_back|the previous control plane answers again
+fr|pw_cp_back|le plan de contrôle précédent répond de nouveau
+es|pw_cp_back|el plano de control anterior vuelve a responder
+de|pw_cp_back|die vorherige Steuerungsebene antwortet wieder
+it|pw_cp_back|il piano di controllo precedente risponde di nuovo
+pt|pw_cp_back|o plano de controlo anterior volta a responder
+nl|pw_cp_back|het vorige control plane antwoordt weer
+ru|pw_cp_back|предыдущая панель управления снова отвечает
+zh|pw_cp_back|上一版本的控制平面已重新响应
+ar|pw_cp_back|عادت لوحة التحكم السابقة إلى الاستجابة
+en|pw_cp_noanswer_prev|the previous control plane does not answer either: see the log
+fr|pw_cp_noanswer_prev|le plan de contrôle précédent ne répond pas non plus : voir le journal
+es|pw_cp_noanswer_prev|el plano de control anterior tampoco responde: véase el registro
+de|pw_cp_noanswer_prev|auch die vorherige Steuerungsebene antwortet nicht: siehe Log
+it|pw_cp_noanswer_prev|anche il piano di controllo precedente non risponde: vedere il log
+pt|pw_cp_noanswer_prev|o plano de controlo anterior também não responde: ver o registo
+nl|pw_cp_noanswer_prev|ook het vorige control plane antwoordt niet: zie het logboek
+ru|pw_cp_noanswer_prev|предыдущая панель управления тоже не отвечает: см. журнал
+zh|pw_cp_noanswer_prev|上一版本的控制平面也无响应：请查看日志
+ar|pw_cp_noanswer_prev|لا تستجيب لوحة التحكم السابقة أيضًا: انظر السجل
+en|pw_cp_noprev|no previous control plane to put back (%s is missing)
+fr|pw_cp_noprev|aucun plan de contrôle précédent à remettre (%s est absent)
+es|pw_cp_noprev|no hay plano de control anterior que restaurar (falta %s)
+de|pw_cp_noprev|keine vorherige Steuerungsebene zum Zurücksetzen (%s fehlt)
+it|pw_cp_noprev|nessun piano di controllo precedente da ripristinare (%s manca)
+pt|pw_cp_noprev|nenhum plano de controlo anterior para repor (%s em falta)
+nl|pw_cp_noprev|geen vorig control plane om terug te zetten (%s ontbreekt)
+ru|pw_cp_noprev|нет предыдущей панели управления для возврата (%s отсутствует)
+zh|pw_cp_noprev|没有可恢复的上一版本控制平面（缺少 %s）
+ar|pw_cp_noprev|لا توجد لوحة تحكم سابقة لإعادتها (%s مفقود)
+en|pw_ctl_installed|installed %s (a copy of toutwaf-cp.exe)
+fr|pw_ctl_installed|%s installé (une copie de toutwaf-cp.exe)
+es|pw_ctl_installed|%s instalado (una copia de toutwaf-cp.exe)
+de|pw_ctl_installed|%s installiert (eine Kopie von toutwaf-cp.exe)
+it|pw_ctl_installed|%s installato (una copia di toutwaf-cp.exe)
+pt|pw_ctl_installed|%s instalado (uma cópia de toutwaf-cp.exe)
+nl|pw_ctl_installed|%s geïnstalleerd (een kopie van toutwaf-cp.exe)
+ru|pw_ctl_installed|%s установлен (копия toutwaf-cp.exe)
+zh|pw_ctl_installed|已安装 %s（toutwaf-cp.exe 的副本）
+ar|pw_ctl_installed|تم تثبيت %s (نسخة من toutwaf-cp.exe)
+en|pw_agentdist|host agent builds installed in %s
+fr|pw_agentdist|programmes de l'agent hôte installés dans %s
+es|pw_agentdist|compilaciones del agente de host instaladas en %s
+de|pw_agentdist|Host-Agent-Programme in %s installiert
+it|pw_agentdist|build dell'agente host installate in %s
+pt|pw_agentdist|compilações do agente de anfitrião instaladas em %s
+nl|pw_agentdist|builds van de host-agent geïnstalleerd in %s
+ru|pw_agentdist|сборки агента хоста установлены в %s
+zh|pw_agentdist|主机代理程序已安装到 %s
+ar|pw_agentdist|تم تثبيت نسخ وكيل المضيف في %s
+en|pw_cp_noanswer|toutwaf-cp does not answer on :%s yet (Event Viewer > Application)
+fr|pw_cp_noanswer|toutwaf-cp ne répond pas encore sur :%s (Observateur d'événements > Application)
+es|pw_cp_noanswer|toutwaf-cp aún no responde en :%s (Visor de eventos > Aplicación)
+de|pw_cp_noanswer|toutwaf-cp antwortet noch nicht auf :%s (Ereignisanzeige > Anwendung)
+it|pw_cp_noanswer|toutwaf-cp non risponde ancora su :%s (Visualizzatore eventi > Applicazione)
+pt|pw_cp_noanswer|o toutwaf-cp ainda não responde em :%s (Visualizador de Eventos > Aplicação)
+nl|pw_cp_noanswer|toutwaf-cp antwoordt nog niet op :%s (Logboeken > Toepassing)
+ru|pw_cp_noanswer|toutwaf-cp пока не отвечает на :%s (Просмотр событий > Приложение)
+zh|pw_cp_noanswer|toutwaf-cp 尚未在 :%s 上响应（事件查看器 > 应用程序）
+ar|pw_cp_noanswer|لا يستجيب toutwaf-cp بعد على :%s (عارض الأحداث > التطبيق)
+en|pw_admin|Run this script from an elevated PowerShell (Run as Administrator).
+fr|pw_admin|Exécutez ce script depuis un PowerShell élevé (Exécuter en tant qu'administrateur).
+es|pw_admin|Ejecute este script desde un PowerShell con privilegios elevados (Ejecutar como administrador).
+de|pw_admin|Führen Sie dieses Skript in einer PowerShell mit erhöhten Rechten aus (Als Administrator ausführen).
+it|pw_admin|Eseguire questo script da un PowerShell con privilegi elevati (Esegui come amministratore).
+pt|pw_admin|Execute este script a partir de um PowerShell elevado (Executar como administrador).
+nl|pw_admin|Voer dit script uit vanuit een PowerShell met verhoogde rechten (Als administrator uitvoeren).
+ru|pw_admin|Запустите этот скрипт из PowerShell с повышенными правами (Запуск от имени администратора).
+zh|pw_admin|请在提升权限的 PowerShell 中运行此脚本（以管理员身份运行）。
+ar|pw_admin|شغّل هذا السكربت من PowerShell بصلاحيات مرتفعة (تشغيل كمسؤول).
+en|pw_dry_uninstall|-DryRun: would stop and remove the services %s and %s, the firewall rules "ToutWAF*" and %s. Nothing was changed.
+fr|pw_dry_uninstall|-DryRun : arrêterait et supprimerait les services %s et %s, les règles de pare-feu "ToutWAF*" et %s. Rien n'a été modifié.
+es|pw_dry_uninstall|-DryRun: detendría y eliminaría los servicios %s y %s, las reglas de cortafuegos "ToutWAF*" y %s. No se ha cambiado nada.
+de|pw_dry_uninstall|-DryRun: würde die Dienste %s und %s, die Firewall-Regeln "ToutWAF*" und %s stoppen und entfernen. Nichts wurde geändert.
+it|pw_dry_uninstall|-DryRun: arresterebbe e rimuoverebbe i servizi %s e %s, le regole firewall "ToutWAF*" e %s. Non è stato modificato nulla.
+pt|pw_dry_uninstall|-DryRun: pararia e removeria os serviços %s e %s, as regras de firewall "ToutWAF*" e %s. Nada foi alterado.
+nl|pw_dry_uninstall|-DryRun: zou de diensten %s en %s, de firewallregels "ToutWAF*" en %s stoppen en verwijderen. Er is niets gewijzigd.
+ru|pw_dry_uninstall|-DryRun: остановил бы и удалил службы %s и %s, правила брандмауэра "ToutWAF*" и %s. Ничего не изменено.
+zh|pw_dry_uninstall|-DryRun：将停止并删除服务 %s 和 %s、防火墙规则 "ToutWAF*" 以及 %s。未做任何更改。
+ar|pw_dry_uninstall|-DryRun: ستُوقف وتُزال الخدمتان %s و%s، وقواعد جدار الحماية "ToutWAF*" و%s. لم يُغيَّر شيء.
+en|pw_dry_uninstall_purge|-DryRun: would stop and remove the services %s and %s, the firewall rules "ToutWAF*", %s and %s (-Purge). Nothing was changed.
+fr|pw_dry_uninstall_purge|-DryRun : arrêterait et supprimerait les services %s et %s, les règles de pare-feu "ToutWAF*", %s et %s (-Purge). Rien n'a été modifié.
+es|pw_dry_uninstall_purge|-DryRun: detendría y eliminaría los servicios %s y %s, las reglas de cortafuegos "ToutWAF*", %s y %s (-Purge). No se ha cambiado nada.
+de|pw_dry_uninstall_purge|-DryRun: würde die Dienste %s und %s, die Firewall-Regeln "ToutWAF*", %s und %s (-Purge) stoppen und entfernen. Nichts wurde geändert.
+it|pw_dry_uninstall_purge|-DryRun: arresterebbe e rimuoverebbe i servizi %s e %s, le regole firewall "ToutWAF*", %s e %s (-Purge). Non è stato modificato nulla.
+pt|pw_dry_uninstall_purge|-DryRun: pararia e removeria os serviços %s e %s, as regras de firewall "ToutWAF*", %s e %s (-Purge). Nada foi alterado.
+nl|pw_dry_uninstall_purge|-DryRun: zou de diensten %s en %s, de firewallregels "ToutWAF*", %s en %s (-Purge) stoppen en verwijderen. Er is niets gewijzigd.
+ru|pw_dry_uninstall_purge|-DryRun: остановил бы и удалил службы %s и %s, правила брандмауэра "ToutWAF*", %s и %s (-Purge). Ничего не изменено.
+zh|pw_dry_uninstall_purge|-DryRun：将停止并删除服务 %s 和 %s、防火墙规则 "ToutWAF*"、%s 以及 %s（-Purge）。未做任何更改。
+ar|pw_dry_uninstall_purge|-DryRun: ستُوقف وتُزال الخدمتان %s و%s، وقواعد جدار الحماية "ToutWAF*" و%s و%s (-Purge). لم يُغيَّر شيء.
+en|pw_dry_done|-DryRun: %s would be done to %s and %s; nothing was changed (no file, service, firewall rule or directory).
+fr|pw_dry_done|-DryRun : %s serait appliqué à %s et %s ; rien n'a été modifié (aucun fichier, service, règle de pare-feu ni répertoire).
+es|pw_dry_done|-DryRun: se haría %s en %s y %s; no se ha cambiado nada (ningún archivo, servicio, regla de cortafuegos ni directorio).
+de|pw_dry_done|-DryRun: %s würde auf %s und %s angewendet; nichts wurde geändert (keine Datei, kein Dienst, keine Firewall-Regel, kein Verzeichnis).
+it|pw_dry_done|-DryRun: %s verrebbe applicato a %s e %s; non è stato modificato nulla (nessun file, servizio, regola firewall o directory).
+pt|pw_dry_done|-DryRun: %s seria aplicado a %s e %s; nada foi alterado (nenhum ficheiro, serviço, regra de firewall ou diretório).
+nl|pw_dry_done|-DryRun: %s zou worden uitgevoerd op %s en %s; er is niets gewijzigd (geen bestand, dienst, firewallregel of map).
+ru|pw_dry_done|-DryRun: %s было бы выполнено для %s и %s; ничего не изменено (ни файлов, ни служб, ни правил брандмауэра, ни каталогов).
+zh|pw_dry_done|-DryRun：%s 操作将作用于 %s 和 %s；未做任何更改（无文件、服务、防火墙规则或目录）。
+ar|pw_dry_done|-DryRun: سيُنفَّذ %s على %s و%s؛ لم يُغيَّر شيء (لا ملف ولا خدمة ولا قاعدة جدار حماية ولا مجلد).
+en|pw_logs_hint|logs (services write to files, the service manager discards stdout): %s
+fr|pw_logs_hint|journaux (les services écrivent dans des fichiers, le gestionnaire de services ignore stdout) : %s
+es|pw_logs_hint|registros (los servicios escriben en archivos; el gestor de servicios descarta stdout): %s
+de|pw_logs_hint|Logs (die Dienste schreiben in Dateien, der Dienst-Manager verwirft stdout): %s
+it|pw_logs_hint|log (i servizi scrivono su file, il gestore dei servizi scarta stdout): %s
+pt|pw_logs_hint|registos (os serviços escrevem em ficheiros; o gestor de serviços descarta o stdout): %s
+nl|pw_logs_hint|logboeken (de diensten schrijven naar bestanden, de dienstbeheerder negeert stdout): %s
+ru|pw_logs_hint|журналы (службы пишут в файлы, диспетчер служб отбрасывает stdout): %s
+zh|pw_logs_hint|日志（服务写入文件，服务管理器会丢弃 stdout）：%s
+ar|pw_logs_hint|السجلات (تكتب الخدمات في ملفات، ويتجاهل مدير الخدمات stdout): %s
 TW_CATALOG
 }
 CATALOG="$(read_catalog)"
@@ -4363,29 +6013,21 @@ ver|fedora|41|tested|-|-|-
 distro|amzn|amazon|Amazon Linux|2023|major|-
 ver|amzn|2023|tested|-|-|-
 ver|amzn|2|unsupported|eol|-|-
-distro|debian|debian|Debian|11|major|-
+distro|debian|debian|Debian|12|major|-
 ver|debian|13|tested|-|-|-
 ver|debian|12|tested|-|-|-
-ver|debian|11|tested|-|-|-
+ver|debian|11|unsupported|eol|-|-
 ver|debian|10|unsupported|eol|-|-
 distro|ubuntu|debian|Ubuntu|20.04|minor|-
+ver|ubuntu|26.10|tested|-|-|-
 ver|ubuntu|26.04|tested|-|-|-
 ver|ubuntu|25.10|tested|-|-|-
 ver|ubuntu|24.04|tested|-|-|-
 ver|ubuntu|22.04|tested|-|-|-
 ver|ubuntu|20.04|tested|-|-|-
 ver|ubuntu|18.04|unsupported|glibc|-|-
-distro|linuxmint|debian|Linux Mint / LMDE|-|major|derived
-ver|linuxmint|7|tested|-|7|LMDE 7 (gigi)
-ver|linuxmint|22|tested|-|22.3|Linux Mint 22.3
-distro|pop|debian|Pop!_OS|-|major|derived
-ver|pop|24|tested|-|24.04|Pop!_OS 24.04 LTS
-distro|zorin|debian|Zorin OS|-|major|derived
-ver|zorin|18|tested|-|18|Zorin OS 18.1
-distro|elementary|debian|elementary OS|-|major|derived
-ver|elementary|8|tested|-|8|elementary OS 8
-distro|kali|debian|Kali Linux|-|major|rolling
-ver|kali|*|tested|-|-|-
+distro|kali|debian|Kali Linux|-|major|-
+ver|kali|*|unsupported|rolling|-|-
 distro|raspbian|debian|Raspberry Pi OS (32-bit, Raspbian)|-|major|-
 ver|raspbian|*|unsupported|arm32|-|-
 distro|devuan|debian|Devuan|-|major|-
@@ -4394,11 +6036,12 @@ distro|opensuse-leap|suse|openSUSE Leap|15.6|minor|-
 ver|opensuse-leap|16.1|tested|-|-|-
 ver|opensuse-leap|16.0|tested|-|-|-
 ver|opensuse-leap|15.6|tested|-|-|-
-distro|opensuse-tumbleweed|suse|openSUSE Tumbleweed|-|major|rolling
-ver|opensuse-tumbleweed|*|tested|-|-|-
-distro|opensuse-slowroll|suse|openSUSE Slowroll|-|major|rolling
-ver|opensuse-slowroll|*|tested|-|-|-
+distro|opensuse-tumbleweed|suse|openSUSE Tumbleweed|-|major|-
+ver|opensuse-tumbleweed|*|unsupported|rolling|-|-
+distro|opensuse-slowroll|suse|openSUSE Slowroll|-|major|-
+ver|opensuse-slowroll|*|unsupported|rolling|-|-
 distro|sles|suse|SUSE Linux Enterprise Server|15.6|minor|-
+ver|sles|16.1|tested|-|-|-
 ver|sles|16.0|tested|-|-|-
 ver|sles|15.7|tested|-|-|-
 ver|sles|15.6|tested|-|-|-
@@ -4408,16 +6051,16 @@ distro|opensuse-microos|suse|openSUSE MicroOS / Aeon / Kalpa|-|major|-
 alias|opensuse-aeon|opensuse-microos
 alias|opensuse-kalpa|opensuse-microos
 ver|opensuse-microos|*|unsupported|immutable|-|-
-distro|arch|arch|Arch Linux|-|major|rolling
-ver|arch|*|tested|-|-|-
-distro|manjaro|arch|Manjaro|-|major|rolling
-ver|manjaro|*|tested|-|-|-
-distro|endeavouros|arch|EndeavourOS|-|major|rolling
-ver|endeavouros|*|tested|-|-|-
-distro|garuda|arch|Garuda Linux|-|major|rolling
-ver|garuda|*|tested|-|-|-
-distro|cachyos|arch|CachyOS|-|major|rolling
-ver|cachyos|*|tested|-|-|-
+distro|arch|arch|Arch Linux|-|major|-
+ver|arch|*|unsupported|rolling|-|-
+distro|manjaro|arch|Manjaro|-|major|-
+ver|manjaro|*|unsupported|rolling|-|-
+distro|endeavouros|arch|EndeavourOS|-|major|-
+ver|endeavouros|*|unsupported|rolling|-|-
+distro|garuda|arch|Garuda Linux|-|major|-
+ver|garuda|*|unsupported|rolling|-|-
+distro|cachyos|arch|CachyOS|-|major|-
+ver|cachyos|*|unsupported|rolling|-|-
 distro|artix|arch|Artix Linux|-|major|-
 ver|artix|*|unsupported|init|-|-
 distro|alpine|-|Alpine Linux|-|major|-
@@ -4426,6 +6069,7 @@ distro|void|-|Void Linux|-|major|-
 ver|void|*|unsupported|init|-|-
 distro|nixos|-|NixOS|-|major|-
 ver|nixos|*|unsupported|layout|-|-
+freebsd|14.5|tested|amd64
 TW_PLATFORMS
 }
 PLATFORMS="$(read_platforms)"
@@ -4614,8 +6258,8 @@ cp_reason() { CP_REASONS+=("$(t "$@")"); }
 cp_note()   { CP_NOTES+=("$(t "$@")"); }
 
 compat_eval() {
-  local IFS=' ' line l id al fam name min key flags ver wild entry k max st code tok v1 s1 c1
-  local aid ast archok un m gl sv kv ub pim
+  local IFS=' ' line l id al fam name min key flags ver wild entry k st code tok v1 s1 c1
+  local aid ast archok un m gl sv kv ub pim tlist
   CP_REASONS=(); CP_NOTES=(); CP_STATUS=expected; CP_FAMILY=""; CP_NAME="${OS_NAME:-$OS_ID}"; CP_LABEL="$CP_NAME"
   if [ "$OS_RELEASE_MISSING" = 1 ]; then
     CP_STATUS=unsupported; cp_reason cp_r_noosr
@@ -4628,23 +6272,21 @@ compat_eval() {
       [ "$fam" != "-" ] || fam=""
       CP_FAMILY="$fam"; CP_NAME="$name"; ver="$OS_VER"; CP_LABEL="$name${ver:+ $ver}"
       case ",$flags," in *,derived,*) CP_LABEL="${OS_NAME:-$name}";; *,rolling,*) CP_LABEL="$name";; esac
-      st=""; code="-"; wild=0; entry=0; max=""; k=""; tx="-"; tl="-"
+      st=""; code="-"; wild=0; entry=0; k=""; tx="-"; tl="-"; tlist=""
       case "$key" in minor) k="$(printf '%s' "$ver" | cut -d. -f1-2)";; *) k="${ver%%.*}";; esac
       while IFS= read -r l; do
         case "$l" in "ver|$id|"*) ;; *) continue;; esac
         IFS='|' read -r _ _ v1 s1 c1 x1 l1 <<<"$l"
         if [ "$v1" = "*" ]; then st="$s1"; code="$c1"; wild=1
         elif [ -n "$ver" ] && [ "$v1" = "$k" ]; then st="$s1"; code="$c1"; entry=1; tx="${x1:--}"; tl="${l1:--}"; fi
-        if [ "$s1" != unsupported ] && [ "$v1" != "*" ] && { [ -z "$max" ] || vlt "$max" "$v1"; }; then max="$v1"; fi
+        if [ "$s1" != unsupported ] && [ "$v1" != "*" ]; then tlist="$tlist${tlist:+ }$v1"; fi
       done <<<"$PLATFORMS"
       if [ "$wild" = 1 ]; then :
-      elif [ -z "$ver" ]; then st=expected; cp_note cp_w_nover "$name"
+      elif [ -z "$ver" ]; then st=unsupported; code=nover
       elif [ "$entry" = 1 ]; then
         if [ "$st" = tested ] && [ "$tx" != "-" ] && [ "$ver" != "$tx" ]; then st=branch; CP_TESTED_ON="$tl"; fi
       elif [ "$min" != "-" ] && vlt "$k" "$min"; then st=unsupported; code=old
-      else
-        st=expected
-        if [ -n "$max" ] && vlt "$max" "$k"; then cp_note cp_w_newer "$name" "$ver"; else cp_note cp_w_unlisted "$name" "$ver"; fi
+      else st=unsupported; code=untested
       fi
       if [ "$st" = unsupported ]; then
         CP_STATUS=unsupported
@@ -4656,6 +6298,9 @@ compat_eval() {
           musl) cp_reason cp_r_musl "$(pf_req glibc)";;
           arm32) cp_reason cp_r_arm32; CP_HARD=1;;
           arch) cp_reason cp_r_distro_arch "$name" "$ver";;
+          rolling) cp_reason cp_r_rolling "$name";;
+          nover) cp_reason cp_r_nover "$name";;
+          untested) cp_reason cp_r_untested "$name" "$ver" "$tlist";;
           *) cp_reason cp_r_eol "$name" "$ver";;
         esac
       else CP_STATUS="$st"; fi
@@ -4664,7 +6309,7 @@ compat_eval() {
       for tok in $OS_LIKE; do
         fam="$(pf_get like 2 "$tok" 1)"; [ -z "$fam" ] || break
       done
-      if [ -n "$fam" ]; then CP_FAMILY="$fam"; cp_note cp_w_like "$CP_NAME" "$(pf_fam "$fam" 2)"
+      if [ -n "$fam" ]; then CP_FAMILY="$fam"; CP_STATUS=unsupported; cp_reason cp_r_derived "$CP_NAME" "$(pf_fam "$fam" 2)"
       else CP_STATUS=unsupported; cp_reason cp_r_unknown "$OS_ID" "$OS_LIKE"; fi
     fi
   fi
@@ -4736,7 +6381,7 @@ compat_table() {
       [ "$s" != unsupported ] || continue
       seen=1
       if [ "$v" = "*" ]; then
-        case ",$flags," in *,rolling,*) lab="$(t cp_rolling)";; *) lab="$(t cp_any)";; esac
+        lab="$(t cp_any)"
         any="$lab ($(t "cp_$s"))"
       elif [ "$s" = tested ]; then tested="$tested $v"
       else exp="$exp $v"; fi
@@ -4747,6 +6392,13 @@ compat_table() {
     [ -z "$exp" ] || s="$s${s:+; }$(t cp_expected):${exp}"
     printf '    %-34s %s\n' "$name" "$s"
   done <<<"$PLATFORMS"
+  tested=""
+  while IFS= read -r l; do
+    case "$l" in "freebsd|"*) ;; *) continue;; esac
+    IFS='|' read -r _ v s any <<<"$l"
+    [ "$s" != tested ] || tested="$tested $v"
+  done <<<"$PLATFORMS"
+  [ -z "$tested" ] || printf '    %-34s %s (%s)\n' "FreeBSD" "$(t cp_tested):${tested}" "amd64, install-freebsd.sh"
 }
 
 compat_print() {
@@ -4783,7 +6435,7 @@ compat_gate() {
     COMPAT_LINE="$(t cp_ok "$CP_LABEL" "$(cp_status_text)")"
     COMPAT_OK=1
   fi
-  case "$ARCH" in amd64|arm64) ;; *) die "unsupported architecture: $CP_ARCHRAW";; esac
+  case "$ARCH" in amd64|arm64) ;; *) die "$(t dg_arch "$CP_ARCHRAW")";; esac
   return 0
 }
 
@@ -5908,7 +7560,7 @@ autofix_report_success() {
 }
 af_check_options() {
   [ -z "$AUTOFIX_AGENT_FROM" ] && return 0
-  if ! [[ "$AUTOFIX_AGENT_FROM" =~ ^[0-9a-fA-F:.]{2,45}(/[0-9]{1,3})?$ ]] || [[ "$AUTOFIX_AGENT_FROM" == */0 ]]; then die "--autofix-agent-from must be an address or a CIDR such as 203.0.113.0/24 (not 0.0.0.0/0)"; fi
+  if ! [[ "$AUTOFIX_AGENT_FROM" =~ ^[0-9a-fA-F:.]{2,45}(/[0-9]{1,3})?$ ]] || [[ "$AUTOFIX_AGENT_FROM" == */0 ]]; then die "$(t dg_cidr "--autofix-agent-from")"; fi
   return 0
 }
 autofix_preflight() {
@@ -5948,7 +7600,7 @@ REPO_KEY_FPR="33ABA2CF19229689F83824469A62CDED6CE7C934 7A816F4DD2C6953E25517531D
 repo_key_fpr_ok() { local IFS=" " f w; f="$(printf '%s' "$1" | tr 'a-f' 'A-F')"; [ -n "$f" ] || return 1; for w in $REPO_KEY_FPR; do [ "$f" = "$(printf '%s' "$w" | tr 'a-f' 'A-F')" ] && return 0; done; return 1; }
 VIA_REPO_EL="9 10"
 VIA_PAYLOAD="${TOUTWAF_VIA_PAYLOAD:-/usr/share/toutwaf/release}"
-via_repo_fail() { local IFS=' '; warn "--via-repo: $*; using the direct download instead (GitLab, then GitHub)"; return 1; }
+via_repo_fail() { local IFS=' '; warn "$(t dg_viarepo_fail "$*")"; return 1; }
 via_repo_stage() {
   local d="$1" asset="toutwaf-linux-$ARCH.tar.gz" pv want got tree="$TMP/viarepo" f vrc=0
   for f in "$asset" SHA256SUMS SHA256SUMS.sig channel.json; do [ -s "$d/$f" ] || { via_repo_fail "the package has no $f"; return 1; }; done
@@ -5975,7 +7627,7 @@ via_repo_try() {
   local pm="" base branch suite maj="" rarch probe keyurl key="$TMP/toutwaf-repo.key" fpr want="toutwaf" cfg="" keydst="" v pkgdir="$TMP/viapkg" pkg="" ex="$TMP/viaroot"
   local to=(); have timeout && to=(timeout 900)
   [ "$STAGING" = 0 ] || return 1
-  if [ "$DRY_RUN" = 1 ]; then say "  $BUL (dry-run) --via-repo: would add the ToutWAF package repository ($REPO_LINUX), download the package 'toutwaf', verify its release signature, then install it and install from it; any failure falls back to the direct download"; return 1; fi
+  if [ "$DRY_RUN" = 1 ]; then say "  $BUL $(t dg_viarepo_dry "$REPO_LINUX")"; return 1; fi
   [[ "$REPO_KEY_FPR" =~ ^[0-9A-Fa-f]{40}( [0-9A-Fa-f]{40})*$ ]] || { via_repo_fail "this installer carries no pinned fingerprint of the repository key yet, so the repository is not trusted"; return 1; }
   have curl || { via_repo_fail "curl is missing"; return 1; }
   have gpg || { via_repo_fail "gpg is needed to check the repository key fingerprint"; return 1; }
@@ -6004,7 +7656,7 @@ via_repo_try() {
       "$suite" "$suite" "$base" "$maj" "$keydst" >"$(p "$cfg")" || { via_repo_fail "cannot write $cfg"; return 1; }
   fi
   if [ "$VERSION" != latest ]; then v="$(printf '%s' "${VERSION#v}" | sed 's/-/~/')"; if [ "$pm" = apt ]; then want="toutwaf=$v-*"; else want="toutwaf-$v"; fi; fi
-  info "downloading the package $want from the ToutWAF repository ($pm, $suite); it is installed only after its release signature is verified"
+  info "$(t dg_viarepo_dl "$want" "$pm" "$suite")"
   mkdir -p "$pkgdir" "$ex" || { rm -f "$(p "$cfg")"; via_repo_fail "cannot create a work directory"; return 1; }
   if [ "$pm" = apt ]; then
     "${to[@]+"${to[@]}"}" apt-get -o DPkg::Lock::Timeout=300 update -qq >>"$LOG" 2>&1 </dev/null || true
@@ -6023,21 +7675,21 @@ via_repo_try() {
   else
     "${to[@]+"${to[@]}"}" dnf install -y "$pkg" >>"$LOG" 2>&1 </dev/null || { rm -f "$(p "$cfg")"; via_repo_fail "dnf could not install the verified package"; return 1; }
   fi
-  say "  $BUL source: ToutWAF package repository ($pm, $suite channel)"
+  say "  $BUL $(t dg_viarepo_src "$pm" "$suite")"
   return 0
 }
 
 repo_key_fpr_ok() { local IFS=" " f w; f="$(printf '%s' "$1" | tr 'a-f' 'A-F')"; [ -n "$f" ] || return 1; for w in $REPO_KEY_FPR; do [ "$f" = "$(printf '%s' "$w" | tr 'a-f' 'A-F')" ] && return 0; done; return 1; }
 NO_MIRROR=0; case "${TOUTWAF_NO_MIRROR:-}" in 1|yes|true|on) NO_MIRROR=1;; esac
 MIRROR_DONE=0; MIRROR_DNF_OPTS=(); MIRROR_SOURCE="not used"
-mirror_skip() { local IFS=' '; MIRROR_DONE=1; MIRROR_SOURCE="not used ($*)"; info "package mirror: $*; the distribution's own repositories are used"; return 1; }
+mirror_skip() { local IFS=' '; MIRROR_DONE=1; MIRROR_SOURCE="not used ($*)"; info "$(t dg_mirror_skip "$*")"; return 1; }
 mirror_setup() {
   [ "$MIRROR_DONE" = 0 ] || return 0
   MIRROR_DONE=1
   [ "$STAGING" = 0 ] || return 1
   [ "$NO_MIRROR" = 0 ] || { MIRROR_SOURCE="disabled (--no-mirror)"; log "package mirror: disabled (--no-mirror)"; return 1; }
   local pm="" maj="" suite="" base probe keyurl key="$TMP/toutwaf-mirror.key" fpr keydst cfg rarch
-  if [ "$DRY_RUN" = 1 ]; then say "  $BUL (dry-run) package mirror: would add ${REPO_LINUX%/}/main/vendor first, the distribution's repositories stay as fallback (--no-mirror to skip)"; return 1; fi
+  if [ "$DRY_RUN" = 1 ]; then say "  $BUL $(t dg_mirror_dry "${REPO_LINUX%/}")"; return 1; fi
   [[ "$REPO_KEY_FPR" =~ ^[0-9A-Fa-f]{40}( [0-9A-Fa-f]{40})*$ ]] || { mirror_skip "this installer carries no pinned repository key fingerprint"; return 1; }
   have curl && have gpg || { mirror_skip "curl and gpg are needed to check the mirror key"; return 1; }
   case "$ARCH" in amd64) rarch=x86_64;; arm64) rarch=aarch64;; *) mirror_skip "no packages for architecture $ARCH"; return 1;; esac
@@ -6157,7 +7809,7 @@ restore_steps() {
     [ -n "$snap" ] || { RESTORE_ERR="the backup server holds no restore point for $RESTORE_JOB"; return 1; }
   fi
   RESTORE_NAME="$snap"
-  say "  restore point: $snap"
+  say "  $(t dg_restore_point "$snap")"
   mkdir -p "$w/files" && chmod 700 "$w/files"
   restore_run_client "$w" engine restore "$snap" --config "$w/client.json" --profile toutwaf --target "$w/files" --verify >"$w/out" 2>&1 \
     || { RESTORE_ERR="the restore point could not be read: $(restore_redact "$(tail -n 2 "$w/out" | tr '\n' ' ')")"; return 1; }
@@ -6176,19 +7828,19 @@ restore_steps() {
 
 restore_fresh() {
   local w rc=0
-  if [ "$STAGING" != 0 ] || [ "$DRY_RUN" != 0 ]; then say "  --restore: nothing is restored in a staging or dry run"; return 0; fi
+  if [ "$STAGING" != 0 ] || [ "$DRY_RUN" != 0 ]; then say "  $(t dg_restore_staging)"; return 0; fi
   RESTORE_CLIENT="${TOUTWAF_RESTORE_CLIENT:-$(p "$BIN_DIR/toutwaf-backup")}"
   [ -x "$RESTORE_CLIENT" ] || { RESTORE_ERR="the ToutWAF Backup client is not installed ($RESTORE_CLIENT): see the lines above, or install it with --with-backup-client"; restore_fail; return $?; }
-  say "  ${D}restoring from $RESTORE_URL (job $RESTORE_JOB)$R"
+  say "  ${D}$(t dg_restore_from "$RESTORE_URL" "$RESTORE_JOB")$R"
   w="$(mktemp -d "${TMPDIR:-/tmp}/toutwaf-restore.XXXXXX")" || { RESTORE_ERR="could not make a private folder"; restore_fail; return $?; }
   chmod 700 "$w"
   restore_steps "$w" || rc=1
   rm -rf "$w"; RESTORE_PASS=""
   [ "$rc" = 0 ] || { restore_fail; return $?; }
   if ! ${TOUTWAF_RESTORE_WAIT:-wait_cp_healthy}; then RESTORE_ERR="the control plane does not answer after the restore (its previous data is in pre-restore-* in the data folder; see journalctl -u toutwaf-cp)"; restore_fail; return $?; fi
-  say "  $(paint "$GRN" "$OKM") restored from $RESTORE_NAME and the control plane answers"
-  say "  $BUL nodes and agents: they reconnect by themselves when they reach this control plane at its old address; if the address changed, create their commands again in the console (Fleet)."
-  say "  $BUL check in the console: applications, certificates and users are those of the restore point; renew the restore token of the job (Backup & restore > Restore a whole server)."
+  say "  $(paint "$GRN" "$OKM") $(t dg_restored "$RESTORE_NAME")"
+  say "  $BUL $(t dg_restore_nodes)"
+  say "  $BUL $(t dg_restore_check)"
   return 0
 }
 restore_fail() {
@@ -6359,20 +8011,20 @@ db_check_options() {
     ""|sqlite|postgres|mariadb) ;;
     postgresql|pg) DB_ENGINE=postgres;;
     mysql) DB_ENGINE=mariadb;;
-    *) die "--db must be mariadb, postgres or sqlite";;
+    *) die "$(t dg_db_engine)";;
   esac
-  db_valid_ident "$DB_NAME" || die "--db-name: lower case letters, digits and underscores only"
-  db_valid_ident "$DB_USER" || die "--db-user: lower case letters, digits and underscores only"
-  db_valid_mode "$DB_TLS_MODE" || die "--db-tls-mode must be disable, allow, prefer, preferred, require, verify-ca or verify-full"
-  if [ -n "$DB_PORT" ] && ! { [[ "$DB_PORT" =~ ^[0-9]+$ ]] && [ "$DB_PORT" -ge 1 ] && [ "$DB_PORT" -le 65535 ]; }; then die "--db-port: invalid port"; fi
-  [ -z "$DB_PASSWORD_FILE" ] || [ -r "$DB_PASSWORD_FILE" ] || die "--db-password-file: cannot read $DB_PASSWORD_FILE"
-  [ -z "$DB_CA" ] || [ -r "$DB_CA" ] || die "--db-ca: cannot read $DB_CA"
-  [ -z "$DB_ADMIN_DSN_FILE" ] || [ -r "$DB_ADMIN_DSN_FILE" ] || die "--db-admin-dsn-file: cannot read $DB_ADMIN_DSN_FILE"
+  db_valid_ident "$DB_NAME" || die "$(t dg_ident "--db-name")"
+  db_valid_ident "$DB_USER" || die "$(t dg_ident "--db-user")"
+  db_valid_mode "$DB_TLS_MODE" || die "$(t dg_db_tls)"
+  if [ -n "$DB_PORT" ] && ! { [[ "$DB_PORT" =~ ^[0-9]+$ ]] && [ "$DB_PORT" -ge 1 ] && [ "$DB_PORT" -le 65535 ]; }; then die "$(t dg_bad_port_opt "--db-port")"; fi
+  [ -z "$DB_PASSWORD_FILE" ] || [ -r "$DB_PASSWORD_FILE" ] || die "$(t dg_cannot_read_opt "--db-password-file" "$DB_PASSWORD_FILE")"
+  [ -z "$DB_CA" ] || [ -r "$DB_CA" ] || die "$(t dg_cannot_read_opt "--db-ca" "$DB_CA")"
+  [ -z "$DB_ADMIN_DSN_FILE" ] || [ -r "$DB_ADMIN_DSN_FILE" ] || die "$(t dg_cannot_read_opt "--db-admin-dsn-file" "$DB_ADMIN_DSN_FILE")"
   if [ -z "$DB_ENGINE" ]; then
     if [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; then DB_ENGINE="$(db_guess_engine)"
     elif [ "$DB_LOCAL" = 1 ]; then if [ "$ACTION" = dbprepare ]; then DB_ENGINE=postgres; else DB_ENGINE=mariadb; fi; fi
   fi
-  if [ "$DB_ENGINE" = sqlite ] && { [ "$DB_LOCAL" = 1 ] || [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; }; then die "--db sqlite cannot be combined with the options of a database server"; fi
+  if [ "$DB_ENGINE" = sqlite ] && { [ "$DB_LOCAL" = 1 ] || [ -n "$DB_DSN$DB_DSN_FILE$DB_HOST" ]; }; then die "$(t dg_db_sqlite_mix)"; fi
   return 0
 }
 db_guess_engine() {
@@ -6449,14 +8101,14 @@ licence_check_options() {
   local line n=0 all=""
   if [ -n "$LICENCE_API_URL" ]; then
     [[ "$LICENCE_API_URL" =~ ^(https://[A-Za-z0-9.-]+|http://(localhost|127\.0\.0\.1|\[::1\]))(:[0-9]{1,5})?(/[A-Za-z0-9._~%+/-]*)?$ ]] \
-      || die "--licence-api-url: an https address without credentials nor query (http only on a loopback address)"
+      || die "$(t dg_licence_url)"
     case "${LICENCE_API_URL%/}" in
       https://licences.toutwaf.com|https://licences.toutwaf.com/api/licence) ;;
       *) licence_warn "--licence-api-url $LICENCE_API_URL is NOT the official licence server (https://licences.toutwaf.com): for self-tests and development only; a licence checked elsewhere is not an official licence" ;;
     esac
   fi
   if [ -n "$LICENCE_PIN_FILE" ]; then
-    [ -r "$LICENCE_PIN_FILE" ] || die "--licence-pin-file: cannot read $LICENCE_PIN_FILE"
+    [ -r "$LICENCE_PIN_FILE" ] || die "$(t dg_cannot_read_opt "--licence-pin-file" "$LICENCE_PIN_FILE")"
     while IFS= read -r line || [ -n "$line" ]; do
       line="${line%$'\r'}"; case "$line" in ""|"#"*) continue;; esac
       all="${all:+$all
@@ -6477,7 +8129,7 @@ $LP_FP $LP_KEY
     LICENCE_PINNED="${LICENCE_PINNED:+$LICENCE_PINNED
 }$LP_FP $LP_KEY"; n=$((n + 1))
   done <<<"$all"
-  [ "$n" -le 4 ] || die "--licence-pin: four keys at most"
+  [ "$n" -le 4 ] || die "$(t dg_licence_pin_max)"
   return 0
 }
 licence_yaml() {
@@ -6609,17 +8261,17 @@ af_check_options
 db_check_options
 licence_check_options
 private_host_options
-case "$COMPONENT" in dp|cp|all) ;; *) die "--component must be dp, cp or all";; esac
+case "$COMPONENT" in dp|cp|all) ;; *) die "$(t dg_component)";; esac
 case "$CHANNEL" in beta) CHANNEL=dev;; esac
-case "$CHANNEL" in ""|stable|dev) ;; *) die "--channel must be stable or dev";; esac
-check_ports() { local pv; for pv in "$CP_PORT" "$HTTP_PORT" "$HTTPS_PORT"; do [[ "$pv" =~ ^[0-9]+$ ]] && [ "$pv" -ge 1 ] && [ "$pv" -le 65535 ] || die "invalid port: $pv"; done; }
+case "$CHANNEL" in ""|stable|dev) ;; *) die "$(t dg_channel)";; esac
+check_ports() { local pv; for pv in "$CP_PORT" "$HTTP_PORT" "$HTTPS_PORT"; do [[ "$pv" =~ ^[0-9]+$ ]] && [ "$pv" -ge 1 ] && [ "$pv" -le 65535 ] || die "$(t dg_bad_port "$pv")"; done; }
 check_ports
 [ -n "$OPEN_FW" ] || OPEN_FW=1
 [ "$OPEN_FW" = 1 ] && OPEN_CP_PORT=1
 if [ -n "$CONSOLE_FROM" ]; then
-  if ! [[ "$CONSOLE_FROM" =~ ^[0-9a-fA-F:.]{2,45}(/[0-9]{1,3})?$ ]] || [[ "$CONSOLE_FROM" == */0 ]]; then die "--console-from must be an address or a CIDR such as 203.0.113.0/24 (not 0.0.0.0/0)"; fi
+  if ! [[ "$CONSOLE_FROM" =~ ^[0-9a-fA-F:.]{2,45}(/[0-9]{1,3})?$ ]] || [[ "$CONSOLE_FROM" == */0 ]]; then die "$(t dg_cidr "--console-from")"; fi
 fi
-[ "$(uname -s)" = "Linux" ] || die "this installer is for Linux; on Windows use install.ps1"
+[ "$(uname -s)" = "Linux" ] || die "$(t dg_linux_only)"
 OS_RELEASE_FILE=/etc/os-release; TEST_ARCH=""; TEST_GLIBC=""; TEST_SYSTEMD=""; TEST_KERNEL=""; TEST_USERLAND_BITS=""; TEST_DT_MODEL=""
 if [ -n "${TOUTWAF_TEST_OS_RELEASE:-}${TOUTWAF_TEST_ARCH:-}${TOUTWAF_TEST_GLIBC:-}${TOUTWAF_TEST_SYSTEMD:-}${TOUTWAF_TEST_KERNEL:-}${TOUTWAF_TEST_USERLAND_BITS:-}${TOUTWAF_TEST_DT_MODEL:-}" ]; then
   if [ "$DRY_RUN" = 1 ] || [ "$CHECK_COMPAT" = 1 ] || [ "$ACTION" = checkenv ]; then
@@ -6687,7 +8339,7 @@ node_agent_restart_stale() {
   [ -x "$bin" ] && [ -e "$(p /etc/systemd/system/toutwaf-agent.service)" ] || return 0
   if svc_stale toutwaf-agent "$bin"; then
     log "(Re)starting toutwaf-agent: the program on disk is not the one that runs"
-    systemctl restart toutwaf-agent >>"$LOG" 2>&1 || warn "toutwaf-agent did not restart (journalctl -u toutwaf-agent)"
+    systemctl restart toutwaf-agent >>"$LOG" 2>&1 || warn "$(t dg_svc_restart_fail "toutwaf-agent" "toutwaf-agent")"
   fi
   return 0
 }
@@ -6754,7 +8406,7 @@ apply_http3_config() {
     inlisten && !done && /^[[:space:]]+https:/ { print "  h3: " val "               # HTTP/3 (QUIC) on UDP at the https address(es), on by default: keep that UDP port open in the firewall"; done = 1 }
   ' "$f" >"$tmp" && cat "$tmp" >"$f"
   rm -f "$tmp"
-  if ! grep -Eq "^[[:space:]]+h3:[[:space:]]*$val" "$f"; then warn "could not write listen.h3 to $f (no listen.https line?): add it by hand"; else info "HTTP/3: listen.h3 is now $([ "$HTTP3" = 1 ] && echo on || echo off) in $f"; fi
+  if ! grep -Eq "^[[:space:]]+h3:[[:space:]]*$val" "$f"; then warn "$(t dg_h3_write "$f")"; else info "$(t dg_h3_now "$([ "$HTTP3" = 1 ] && echo on || echo off)" "$f")"; fi
 }
 
 INSTALLER_CONF=""
@@ -7068,7 +8720,7 @@ link_local_dp() {
     msg="$(tr '\n\t' '  ' <"$errf" 2>/dev/null | cut -c1-500)"; [ "$errf" = /dev/null ] || rm -f "$errf"
     DP_LINK=failed; warn "$(t dp_link_fail "${msg:-toutwaf-cp enroll-local rc=$rc}")"; warn "$(t dp_link_fail_hint)"
     if [ "$ACTION" = update ] && grep -q '^control_plane:' "$(p "$CONF_DIR/toutwaf-dp.yaml")" 2>/dev/null; then
-      info "the data plane was already linked to the console: its link is kept as it is, the update goes on"
+      info "$(t dg_dp_linked_keep)"
     fi
     return 0
   fi
@@ -7077,7 +8729,7 @@ link_local_dp() {
   case "$act" in added|refreshed) DP_LINK=linked;; repaired) DP_LINK=repaired;; remote) DP_LINK=remote;; *) DP_LINK=same;; esac
   if [[ "${blocks:-0}" =~ ^[0-9]+$ ]] && [ "${blocks:-0}" -gt 1 ] && [ "$chg" = true ]; then DP_LINK=repaired; fi
   [ "$chg" = true ] && DP_CFG_CHANGED=1
-  info "data plane link: $act (changed=$chg)"
+  info "$(t dg_dp_link_act "$act" "$chg")"
   return 0
 }
 
@@ -7100,7 +8752,7 @@ enable_firewall_module() {
     return 0
   fi
   [ "$errf" = /dev/null ] || rm -f "$errf"
-  FW_MODULE_RESULT=on; info "firewall module: enabled ($out)"
+  FW_MODULE_RESULT=on; info "$(t dg_fwmod_on "$out")"
   return 0
 }
 
@@ -7135,37 +8787,37 @@ install_backup_client() {
   want_cp || return 0
   [ "$DRY_RUN" = 0 ] || return 0
   local base="${BACKUP_CLIENT_BASE%/}" pem want rel asset got ver cur yanked tag x
-  case "$base" in https://*|file://*|http://127.0.0.1*|http://localhost*) ;; *) BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "--backup-client-base-url must be https://")"; return 0;; esac
-  case "$ARCH" in amd64|arm64) ;; *) BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "no ToutWAF Backup client for $ARCH")"; return 0;; esac
+  case "$base" in https://*|file://*|http://127.0.0.1*|http://localhost*) ;; *) BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_https)")"; return 0;; esac
+  case "$ARCH" in amd64|arm64) ;; *) BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_arch "$ARCH")")"; return 0;; esac
   pem="$(backup_client_pem)"
   if [ -z "$pem" ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_nokey)"; return 0; fi
   mkdir -p "$TMP/bkc" || return 0
   fetch "$base/channels/stable.json" "$TMP/bkc/channel.json" 2>/dev/null \
-    || fetch "$base/channel.json" "$TMP/bkc/channel.json" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "cannot download $base/channels/stable.json or $base/channel.json")"; return 0; }
+    || fetch "$base/channel.json" "$TMP/bkc/channel.json" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_dlchan "$base" "$base")")"; return 0; }
   ver="$BACKUP_CLIENT_VERSION"
   [ -n "$ver" ] || ver="$(sed -nE 's/^[[:space:]]*"version":[[:space:]]*"([^"]*)".*/\1/p' "$TMP/bkc/channel.json" | head -n1)"
-  if ! printf '%s' "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.-]+)?$'; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "no valid version in the channel")"; return 0; fi
+  if ! printf '%s' "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.-]+)?$'; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_nover)")"; return 0; fi
   yanked="$(sed -nE 's/^[[:space:]]*"yanked":[[:space:]]*\[(.*)\].*/\1/p' "$TMP/bkc/channel.json" | head -n1)"
-  if printf '%s' "$yanked" | grep -q "\"$ver\"" && [ "$FORCE" = 0 ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "version $ver was withdrawn")"; return 0; fi
+  if printf '%s' "$yanked" | grep -q "\"$ver\"" && [ "$FORCE" = 0 ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_yanked "$ver")")"; return 0; fi
   rel="$base/releases/$ver"; asset="toutwaf-backup-linux-$ARCH.tar.gz"
-  fetch "$rel/SHA256SUMS" "$TMP/bkc/SHA256SUMS" && fetch "$rel/SHA256SUMS.sig" "$TMP/bkc/SHA256SUMS.sig" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "cannot download the signed list of $ver")"; return 0; }
+  fetch "$rel/SHA256SUMS" "$TMP/bkc/SHA256SUMS" && fetch "$rel/SHA256SUMS.sig" "$TMP/bkc/SHA256SUMS.sig" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_dlsums "$ver")")"; return 0; }
   if ! ed25519_check "$pem" "$TMP/bkc/SHA256SUMS" "$TMP/bkc/SHA256SUMS.sig"; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_badsig)"; return 0; fi
   want="$(awk -v a="$asset" '$2==a || $2=="*"a {print $1; exit}' "$TMP/bkc/SHA256SUMS" | tr 'A-F' 'a-f')"
-  if ! printf '%s' "$want" | grep -Eq '^[0-9a-f]{64}$'; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$asset is not in the signed list")"; return 0; fi
-  fetch "$rel/$asset" "$TMP/bkc/$asset" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "cannot download $asset")"; return 0; }
+  if ! printf '%s' "$want" | grep -Eq '^[0-9a-f]{64}$'; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_notlisted "$asset")")"; return 0; fi
+  fetch "$rel/$asset" "$TMP/bkc/$asset" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_cannot_dl "$asset")")"; return 0; }
   got="$(sha256sum "$TMP/bkc/$asset" | awk '{print $1}')"
-  if [ "$got" != "$want" ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "SHA-256 of $asset does not match the signed list")"; return 0; fi
-  mkdir -p "$TMP/bkc/x" && tar -xzf "$TMP/bkc/$asset" -C "$TMP/bkc/x" --no-same-owner 2>>"$LOG" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "the archive cannot be read")"; return 0; }
+  if [ "$got" != "$want" ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_sha "$asset")")"; return 0; fi
+  mkdir -p "$TMP/bkc/x" && tar -xzf "$TMP/bkc/$asset" -C "$TMP/bkc/x" --no-same-owner 2>>"$LOG" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_archive)")"; return 0; }
   x="$TMP/bkc/x/toutwaf-backup-linux-$ARCH/toutwaf-backup"
-  if [ ! -f "$x" ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "the archive holds no toutwaf-backup")"; return 0; fi
+  if [ ! -f "$x" ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_noexe)")"; return 0; fi
   chmod 0755 "$x"
   tag="$("$x" engine describe 2>/dev/null | sed -nE 's/.*"contract":[[:space:]]*"([^"]*)".*/\1/p' | head -n1)"
-  if [ "$tag" != "toutwaf-backup-engine/1" ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "the client speaks '${tag:-nothing}', this ToutWAF drives toutwaf-backup-engine/1")"; return 0; fi
+  if [ "$tag" != "toutwaf-backup-engine/1" ]; then BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_contract "${tag:--}")")"; return 0; fi
   mkdir -p "$(p "$BIN_DIR")"
   cur="$(p "$BIN_DIR/toutwaf-backup")"
   if [ -f "$cur" ]; then cp -p "$cur" "$cur.prev" 2>/dev/null || true; fi
-  install -m 0755 "$x" "$cur.new.$$" && mv -f "$cur.new.$$" "$cur" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "cannot write $cur")"; return 0; }
-  BACKUP_CLIENT_RESULT=on; info "ToutWAF Backup client $ver installed in $cur (signature and SHA-256 verified)"
+  install -m 0755 "$x" "$cur.new.$$" && mv -f "$cur.new.$$" "$cur" || { BACKUP_CLIENT_RESULT=failed; warn "$(t bkc_fail "$(t dg_bkc_write "$cur")")"; return 0; }
+  BACKUP_CLIENT_RESULT=on; info "$(t dg_bkc_ok "$ver" "$cur")"
   return 0
 }
 
@@ -7413,11 +9065,11 @@ pkg_wait_lock() {
     waited=$((SECONDS - t0))
     who="$(ps -o pid=,etime=,args= -p "$pid" 2>/dev/null | head -n1 | sed 's/^ *//')"
     if [ "$waited" -ge "$max" ]; then
-      warn "the package manager is busy: process $pid has held its lock for more than $waited s (${who:-gone}); wait for it to end, or stop it, then run this again"
+      warn "$(t dg_pkg_busy "$pid" "$waited" "${who:-?}")"
       return 1
     fi
     if [ $((waited - said)) -ge 30 ]; then
-      said="$waited"; info "waiting for the package manager lock held by process $pid (${who:-?}); $waited s so far, giving up after $max s"
+      said="$waited"; info "$(t dg_pkg_wait "$pid" "${who:-?}" "$waited" "$max")"
     fi
     sleep "${TOUTWAF_PKG_LOCK_POLL:-3}"
   done
@@ -7458,7 +9110,7 @@ pkg_install() {
 install_pkgs() {
   [ "$STAGING" = 1 ] && return 0
   local fam="${FAMILY:-${FAMILY_GUESS:-}}" pm="" missing=() optional=() n
-  [ -n "$fam" ] || die "cannot install prerequisites automatically: no known package manager (dnf, yum, apt-get, zypper, pacman); install curl, tar, coreutils and libcap tools, then re-run"
+  [ -n "$fam" ] || die "$(t dg_prereq_nopm)"
   need() { n="$(pf_pkg "$fam" "$1")"; if [ -n "$n" ] && [ "$n" != "-" ]; then missing+=("$n"); fi; return 0; }
   have curl || need curl; have tar || need tar; have gzip || need gzip; have sha256sum || need coreutils; have awk || need awk
   if [ -z "$TARBALL" ]; then have openssl || need openssl; fi
@@ -7478,13 +9130,13 @@ install_pkgs() {
     if have dnf; then pm=dnf; elif have yum; then pm=yum; elif have apt-get; then pm=apt; elif have zypper; then pm=zypper; elif have pacman; then pm=pacman; fi
   fi
   if [ ${#missing[@]} -gt 0 ]; then
-    [ -n "$pm" ] || die "cannot install prerequisites automatically ($(jn "${missing[@]}")); install them and re-run"
+    [ -n "$pm" ] || die "$(t dg_prereq_cannot "$(jn "${missing[@]}")")"
     log "Installing prerequisites with $pm: $(jn "${missing[@]}")"
-    pkg_install "$pm" "${missing[@]}" || die "installing the prerequisites failed ($(jn "${missing[@]}")); install them and re-run"
+    pkg_install "$pm" "${missing[@]}" || die "$(t dg_prereq_failed "$(jn "${missing[@]}")")"
   fi
   if [ ${#optional[@]} -gt 0 ] && [ -n "$pm" ]; then
     log "Installing optional packages with $pm: $(jn "${optional[@]}")"
-    pkg_install "$pm" "${optional[@]}" || warn "optional package(s) not installed ($(jn "${optional[@]}")): log rotation will not run"
+    pkg_install "$pm" "${optional[@]}" || warn "$(t dg_prereq_optional "$(jn "${optional[@]}")")"
   fi
   return 0
 }
@@ -7586,7 +9238,7 @@ pubkey_id() { pubkey_raw "$1" | base64 -d | sha256sum | cut -c1-16; }
 
 resolve_release() {
   if [ "$VERSION" != latest ]; then
-    ver_valid "$VERSION" || die "--version must be latest or a version X.Y.Z or X.Y.Z.W (optionally followed by -pre-release such as -dev), not: $VERSION"
+    ver_valid "$VERSION" || die "$(t dg_version_bad "$VERSION")"
     VERSION="$(ver_canon "$VERSION")"
   fi
   local pinned=0; [ "$VERSION" != latest ] && pinned=1
@@ -7595,8 +9247,8 @@ resolve_release() {
       local other=dev; [ "$CHANNEL" != dev ] || other=stable
       die "$(t e_nover "$CHANNEL" "$other" "$other")"
     fi
-    [ "$pinned" = 1 ] || die "cannot read $(repo_base)/channel.json (channel $CHANNEL): check the network, use --base-url, --version or --tarball"
-    warn "cannot read channel.json: yanked / minimum-installer checks skipped"
+    [ "$pinned" = 1 ] || die "$(t dg_channel_read "$(repo_base)" "$CHANNEL")"
+    warn "$(t dg_channel_skip)"
   fi
   if [ -n "$CH_MIN" ] && semver_lt "$INSTALLER_VERSION" "$CH_MIN"; then die "$(t e_installer_old "$CH_MIN")"; fi
   if [ "$pinned" = 1 ]; then RESOLVED_VERSION="${VERSION#v}"; else RESOLVED_VERSION="$CH_VERSION"; fi
@@ -7801,14 +9453,14 @@ kt_engine() {
     printf '[test] TOUTWAF_TEST_NO_OPENSSL_ED25519: the Python fallback verifier is forced\n' >&2
   elif openssl_ed25519_ok; then KT_MODE=openssl; return 0; fi
   KT_PY="$(python3_bin)"
-  [ -n "$KT_PY" ] || die "cannot verify the Ed25519 release signature: this system's OpenSSL ($(openssl version 2>/dev/null | awk '{print $2}')) has no Ed25519 verification (OpenSSL >= 3.0 is needed) and no Python 3 was found for the built-in fallback verifier. The installation is refused (fail closed): install OpenSSL 3 or python3, or verify SHA256SUMS(.sig) yourself (see deploy/README.md, Release signature) and install from the archive with --tarball"
+  [ -n "$KT_PY" ] || die "$(t dg_sig_noverifier "$(openssl version 2>/dev/null | awk '{print $2}')")"
   ed25519_py "$TMP/ed25519.py"; KT_MODE=python
 }
 
 verify_signature() {
   local code rc=0 vrc=0
   kt_engine
-  [ "$(kt_id "$RELEASE_PUBKEY_DEFAULT")" = "$RELEASE_PUBKEY_ID" ] || die "internal error: the built-in release public key has id $(kt_id "$RELEASE_PUBKEY_DEFAULT"), expected $RELEASE_PUBKEY_ID"
+  [ "$(kt_id "$RELEASE_PUBKEY_DEFAULT")" = "$RELEASE_PUBKEY_ID" ] || die "$(t dg_sig_keyid "$(kt_id "$RELEASE_PUBKEY_DEFAULT")" "$RELEASE_PUBKEY_ID")"
   KT_TMP="$TMP"; KT_PIN="${TOUTWAF_RELEASE_PUBKEY:-}"; KT_EXTRA=""; KT_STATE_FILES="$(p "$CONF_DIR/trusted-keys.json")"; KT_NOSAVE=""
   [ -r "$(p "$CONF_DIR/release.pub")" ] && KT_EXTRA="$(p "$CONF_DIR/release.pub")"
   [ "$DRY_RUN" != 1 ] || KT_NOSAVE=1
@@ -7817,13 +9469,13 @@ verify_signature() {
   code="$(curl_s -fsSL --retry 3 --connect-timeout 15 -o "$TMP/SHA256SUMS.sig" -w '%{http_code}' "$1/SHA256SUMS.sig${2:-}" 2>>"$LOG")" || rc=$?
   if [ "$rc" != 0 ]; then
     if [ "$code" = 404 ] || [ "$rc" = 37 ]; then
-      die "release signature missing ($1/SHA256SUMS.sig): every release is signed, installation refused"
+      die "$(t dg_sig_missing "$1")"
     fi
-    die "cannot download the release signature ($1/SHA256SUMS.sig)"
+    die "$(t dg_sig_dl "$1")"
   fi
-  tr -d '[:space:]' <"$TMP/SHA256SUMS.sig" | base64 -d >"$TMP/sums.sig.bin" 2>/dev/null || die "release signature is not valid base64"
+  tr -d '[:space:]' <"$TMP/SHA256SUMS.sig" | base64 -d >"$TMP/sums.sig.bin" 2>/dev/null || die "$(t dg_sig_b64)"
   kt_verify_file "$TMP/SHA256SUMS" "$TMP/SHA256SUMS.sig" || vrc=$?
-  [ "$vrc" = 0 ] || die "release signature verification FAILED (not signed by any key this installation trusts: $(kt_ids))"
+  [ "$vrc" = 0 ] || die "$(t dg_sig_failed "$(kt_ids)")"
   info "$(t s_sigok "${KT_SIGNER:-?}")"
   SIG_OK_FOR="$RESOLVED_VERSION|$(release_build)"
 }
@@ -7858,7 +9510,7 @@ cmd_verify_self() {
   say "  install.sh SHA-256: $hx"
   resolve_release
   rel="$(repo_base)/releases/$RESOLVED_VERSION"; q="$(release_q "$(release_build)")"
-  fetch "$rel/SHA256SUMS$q" "$TMP/SHA256SUMS" || die "cannot download $rel/SHA256SUMS"
+  fetch "$rel/SHA256SUMS$q" "$TMP/SHA256SUMS" || die "$(t dg_cannot_dl "$rel/SHA256SUMS")"
   verify_signature "$rel" "$q"
   listed="$(sed -n 's/^\([0-9A-Fa-f]\{64\}\)[[:space:]][[:space:]]*\*\{0,1\}install\.sh[[:space:]]*$/\1/p' "$TMP/SHA256SUMS" | tr 'A-F' 'a-f' | tail -n1)"
   if [ -z "$listed" ]; then printf '%s\n' "$(t ins_vs_nolist "$RESOLVED_VERSION")" >&2; return 1; fi
@@ -7892,7 +9544,7 @@ obtain_binaries() {
     info "$(t s_sha)"
     verify_signature "$rel" "$q"
   else
-    [ -f "$tb" ] || die "tarball not found: $tb"
+    [ -f "$tb" ] || die "$(t dg_tarball_missing "$tb")"
   fi
   mkdir -p "$TMP/out"; tar -xzf "$tb" -C "$TMP/out"
   if [ -e "$TMP/out/toutwaf-dp" ] || [ -e "$TMP/out/toutwaf-cp" ]; then SRC_DIR="$TMP/out"
@@ -7901,7 +9553,7 @@ obtain_binaries() {
     for f in "$TMP"/out/*/bin/toutwaf-dp "$TMP"/out/*/bin/toutwaf-cp "$TMP"/out/*/toutwaf-dp "$TMP"/out/*/toutwaf-cp "$TMP"/out/*/*/bin/toutwaf-dp "$TMP"/out/*/*/bin/toutwaf-cp; do
       if [ -f "$f" ]; then d="$(dirname "$f")"; break; fi
     done
-    [ -n "$d" ] && SRC_DIR="$d" || die "no binaries in the archive (expected toutwaf-<version>-linux-$ARCH/bin/)"
+    [ -n "$d" ] && SRC_DIR="$d" || die "$(t dg_no_binaries "$ARCH")"
   fi
   read_archive_identity
   [ -n "$TARBALL" ] || check_archive_version
@@ -8024,13 +9676,13 @@ install_extras() {
   for f in "$EXTRAS_DIR"/agent-dist/* "$EXTRAS_DIR"/av-dist/*; do
     extras_wanted "$f" || continue
     dst="$(p "$DATA_DIR/$(basename "$(dirname "$f")")/$(basename "$f")")"
-    if run install -m 0640 -o "$own" -g "$grp" "$f" "$dst.new" && run mv -f "$dst.new" "$dst"; then n=$((n + 1)); recorded="$recorded\"$(basename "$f")\","; else warn "could not install $(basename "$f")"; run rm -f "$dst.new"; fi
+    if run install -m 0640 -o "$own" -g "$grp" "$f" "$dst.new" && run mv -f "$dst.new" "$dst"; then n=$((n + 1)); recorded="$recorded\"$(basename "$f")\","; else warn "$(t dg_install_fail "$(basename "$f")")"; run rm -f "$dst.new"; fi
   done
   if [ "$n" -gt 0 ] && [ "$DRY_RUN" = 0 ]; then
     local ej; ej="$(p "$DATA_DIR/extras.json")"
     printf '{"version":"%s","build":"%s","installed_at":"%s","files":[%s]}\n' "$EXTRAS_VERSION" "${EXTRAS_BUILD:-}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${recorded%,}" >"$ej.new" || true
     chown "$own:$grp" "$ej.new" 2>/dev/null || true; chmod 0644 "$ej.new" 2>/dev/null || true
-    mv -f "$ej.new" "$ej" || warn "could not record the extras in $ej"
+    mv -f "$ej.new" "$ej" || warn "$(t dg_extras_record "$ej")"
   fi
   EXTRAS_RESULT=ok; EXTRAS_COUNT="$n"
   info "$(t s_extras_ok "$n" "$DATA_DIR")"
@@ -8148,18 +9800,18 @@ link_cli() {
 }
 install_binary() {
   local name="$1" src="$SRC_DIR/$1" dst; dst="$(p "$BIN_DIR/$name")"
-  [ -e "$src" ] || { [ "$DRY_RUN" = 1 ] && return 0; die "$name missing from the release"; }
-  if [ -x "$dst" ] && [ "$FORCE" = 0 ] && same_file "$src" "$dst"; then info "$name already up to date"; return 1; fi
-  run install -d -m 0755 "$(p "$BIN_DIR")" || die "cannot create $BIN_DIR"
+  [ -e "$src" ] || { [ "$DRY_RUN" = 1 ] && return 0; die "$(t dg_rel_missing "$name")"; }
+  if [ -x "$dst" ] && [ "$FORCE" = 0 ] && same_file "$src" "$dst"; then info "$(t dg_uptodate "$name")"; return 1; fi
+  run install -d -m 0755 "$(p "$BIN_DIR")" || die "$(t dg_mkdir_fail "$BIN_DIR")"
   if [ -x "$dst" ]; then run cp -p "$dst" "$dst.prev"; fi
-  { run install -m 0755 "$src" "$dst.new" && run mv -f "$dst.new" "$dst"; } || die "cannot install $dst"
-  info "installed $dst"
+  { run install -m 0755 "$src" "$dst.new" && run mv -f "$dst.new" "$dst"; } || die "$(t dg_install_bin_fail "$dst")"
+  info "$(t dg_installed "$dst")"
   return 0
 }
 
 write_if_absent() {
   local dest="$1" mode="$2" own="$3"
-  if [ -e "$dest" ]; then cat >"$dest.dist"; chmod "$mode" "$dest.dist"; if [ "$STAGING" = 0 ]; then chown "$own" "$dest.dist"; fi; info "keeping existing $dest (new defaults in $(basename "$dest").dist)"; return 0; fi
+  if [ -e "$dest" ]; then cat >"$dest.dist"; chmod "$mode" "$dest.dist"; if [ "$STAGING" = 0 ]; then chown "$own" "$dest.dist"; fi; info "$(t dg_keep_conf "$dest" "$(basename "$dest")")"; return 0; fi
   cat >"$dest"; chmod "$mode" "$dest"; if [ "$STAGING" = 0 ]; then chown "$own" "$dest"; fi
   return 0
 }
@@ -8207,7 +9859,7 @@ EOF
   } | write_if_absent "$dest" 0640 "root:$SVC_USER"
   if [ "$fresh" = 0 ]; then apply_http3_config; fi
   if [ -n "$CP_CA" ] && [ -n "$CP_URL" ]; then
-    case "$CP_CA" in http://*|https://*) fetch "$CP_CA" "$(p "$CONF_DIR/certs/cp-ca.pem")";; *) [ -f "$CP_CA" ] || die "--cp-ca: file not found: $CP_CA"; cp "$CP_CA" "$(p "$CONF_DIR/certs/cp-ca.pem")";; esac
+    case "$CP_CA" in http://*|https://*) fetch "$CP_CA" "$(p "$CONF_DIR/certs/cp-ca.pem")";; *) [ -f "$CP_CA" ] || die "$(t dg_opt_nofile "--cp-ca" "$CP_CA")"; cp "$CP_CA" "$(p "$CONF_DIR/certs/cp-ca.pem")";; esac
     chmod 0640 "$(p "$CONF_DIR/certs/cp-ca.pem")"; if [ "$STAGING" = 0 ]; then chown "root:$SVC_USER" "$(p "$CONF_DIR/certs/cp-ca.pem")"; fi
   fi
   if [ "$fresh" = 1 ] && [ -z "$CP_URL" ] && [ ! -e "$(p "$CONF_DIR/policy.yaml")" ]; then
@@ -8233,8 +9885,8 @@ cp_config() {
   [ "$DRY_RUN" = 1 ] && return 0
   local pubhost="${PUBLIC_HOST:-$(fqdn)}" cpf lic; cpf="$(p "$CONF_DIR/toutwaf-cp.yaml")"; lic="$(licence_yaml)"
   if [ -n "$lic" ] && [ -e "$cpf" ]; then
-    if grep -q '^license:' "$cpf"; then warn "$cpf already has a license: section: the licence options are not applied (use: toutwafctl license pin / api-url)"
-    else printf '\n# common licence (added by the installer options --licence-api-url / --licence-pin)\n%s\n' "$lic" >>"$cpf"; info "licence site settings added to $cpf"; fi
+    if grep -q '^license:' "$cpf"; then warn "$(t dg_lic_exists "$cpf")"
+    else printf '\n# common licence (added by the installer options --licence-api-url / --licence-pin)\n%s\n' "$lic" >>"$cpf"; info "$(t dg_lic_added "$cpf")"; fi
     lic=""
   fi
   cat <<EOF | write_if_absent "$cpf" 0640 "root:$SVC_USER"
@@ -8253,7 +9905,7 @@ $(if [ "$NO_TELEMETRY" = 1 ]; then echo "  enabled: false"; elif [ "${TELEMETRY_
 ${lic:+# common licence of ToutPanel and ToutWAF (installer options --licence-api-url / --licence-pin)
 $lic}
 EOF
-  [ -z "$lic" ] || [ -z "$LICENCE_PINNED" ] || info "licence site key(s) pinned, fingerprint: $(printf '%s' "$LICENCE_PINNED" | cut -d' ' -f1 | paste -sd, -)"
+  [ -z "$lic" ] || [ -z "$LICENCE_PINNED" ] || info "$(t dg_lic_pinned "$(printf '%s' "$LICENCE_PINNED" | cut -d' ' -f1 | paste -sd, -)")"
   cat <<EOF | write_if_absent "$(p "$CONF_DIR/cp.env")" 0640 "root:$SVC_USER"
 TOUTWAF_CP_ARGS=--config $CONF_DIR/toutwaf-cp.yaml
 EOF
@@ -10630,7 +12282,8 @@ do_run() {
     && fetch index.json "$MAX_META" "$W/index.json" && fetch index.json.sig "$MAX_META" "$W/index.json.sig" || rc=1
   if [ "$rc" = 1 ]; then
     if [ "$ABSENT" = 1 ]; then withdraw_all "no patch is published"; return $?; fi
-    S_STATE=error; S_CODE=fetch; S_MSG="the patch branch could not be read (network)"; write_status; return 1
+    S_STATE=error; S_CODE=fetch; S_MSG="the patch branch could not be read (network)"; write_status
+    log "patch branch unreachable, will try again at the next timer run"; return 0
   fi
   kt_trust_init "$W"
   kt_verify_file "$W/patchkey.json" "$W/patchkey.json.sig" || { refuse signature "patchkey.json is not signed by the release key"; return 1; }
@@ -10666,6 +12319,7 @@ do_run() {
     case "$p" in console/*) continue;; node/*) ;; *) refuse path "path $p is not allowed"; return 1;; esac
     printf '%s' "$h" | grep -Eq '^[0-9a-f]{64}$' && [ "$s" -ge 0 ] 2>/dev/null && [ "$s" -le "$MAX_BLOB" ] || { refuse format "$p: bad SHA-256 or size"; return 1; }
     case "$p" in *..*|*//*|*[!A-Za-z0-9._@+/-]*) refuse path "path $p is not allowed"; return 1;; esac
+    case "$p" in node/freebsd/*|node/bin/freebsd-*) continue;; esac
     case "$p" in node/bin/linux-*) case "${p#node/bin/linux-}" in "$(arch_name)/"*) ;; amd64/*|arm64/*) continue;; esac;; esac
     d="$(dest_of "$p")"
     [ -n "$d" ] || { refuse path "path $p is not one a node installs"; return 1; }
@@ -11046,11 +12700,13 @@ EOF
 Description=ToutWAF signed hot patch of this node (toutwaf-patch)
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
 ExecStart=$BIN_DIR/toutwaf-patch run
 TimeoutStartSec=15min
+Nice=10
 PrivateTmp=yes
 ProtectHome=yes
 NoNewPrivileges=yes
@@ -11364,7 +13020,7 @@ se_fcontext() {
   if [ "$cur" = "$ty" ]; then return 0; fi
   if semanage fcontext -a -t "$ty" "$pat" >/dev/null 2>&1; then SE_RULES=$((SE_RULES + 1)); se_state_add fcontext "$ty|$pat"
   elif semanage fcontext -m -t "$ty" "$pat" >/dev/null 2>&1; then SE_RULES=$((SE_RULES + 1))
-  else SE_BAD=1; warn "SELinux: could not register the file context $ty for $pat (by hand: semanage fcontext -a -t $ty '$pat')"; fi
+  else SE_BAD=1; warn "$(t dg_se_fcontext "$ty" "$pat" "$ty" "$pat")"; fi
   return 0
 }
 se_port_type() {
@@ -11392,13 +13048,13 @@ se_mislabelled() {
 
 setup_selinux() {
   if [ "$STAGING" = 1 ]; then return 0; fi
-  if [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null || true)" = Y ]; then info "AppArmor is active: ToutWAF ships no AppArmor profile, the services are confined by their systemd sandbox only"; fi
+  if [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null || true)" = Y ]; then info "$(t dg_apparmor)"; fi
   have getenforce || return 0
   local mode; mode="$(getenforce 2>/dev/null)"; mode="$(printf '%s' "$mode" | tr 'A-Z' 'a-z')"
   [ -n "$mode" ] && [ "$mode" != disabled ] || return 0
   if [ "$NO_SELINUX" = 1 ]; then SELINUX_LINE="$(t sel_skip)"; log "SELinux ($mode): left untouched (--no-selinux)"; return 0; fi
   selinux_label_bin
-  have semanage || { warn "SELinux is $mode but semanage is missing; skipping file contexts and port labels. Install policycoreutils-python-utils and run the installer again. By hand: semanage fcontext -a -t var_lib_t '$DATA_DIR(/.*)?' && semanage fcontext -a -t var_log_t '$LOG_DIR(/.*)?' && restorecon -RF '$DATA_DIR' '$LOG_DIR'"; SELINUX_LINE="$(t sel_nosem "$mode")"; return 0; }
+  have semanage || { warn "$(t dg_se_nosemanage "$mode" "$DATA_DIR" "$LOG_DIR" "$DATA_DIR" "$LOG_DIR")"; SELINUX_LINE="$(t sel_nosem "$mode")"; return 0; }
   log "Configuring SELinux contexts ($mode)"
   local ty pat port
   while IFS='|' read -r ty pat; do [ -n "$ty" ] && se_fcontext "$ty" "$pat"; done < <(selinux_rules)
@@ -11417,7 +13073,7 @@ setup_selinux() {
   local n; n="$(se_mislabelled)"
   if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
     SELINUX_LINE="$(t sel_bad "$mode" "$n" "$CONF_DIR $DATA_DIR $LOG_DIR $BIN_DIR/toutwaf*")"
-    warn "SELinux: $n file(s) still carry a wrong label: restorecon -RFv $CONF_DIR $DATA_DIR $LOG_DIR $BIN_DIR/toutwaf*"
+    warn "$(t dg_se_labels "$n" "$CONF_DIR" "$DATA_DIR" "$LOG_DIR" "$BIN_DIR")"
   elif [ "$SE_BAD" = 1 ]; then
     SELINUX_LINE="$(t sel_bad "$mode" 0 "$CONF_DIR $DATA_DIR $LOG_DIR $BIN_DIR/toutwaf*")"
   else
@@ -11501,7 +13157,7 @@ dns_release_stub() {
         ln -sfn "$ln" "$rc" && dns_undo_add "ln -sfn '$prev' '$rc'";;
     esac
   fi
-  systemctl restart systemd-resolved >/dev/null 2>&1 || { warn "systemd-resolved did not restart after the change: check it (systemctl status systemd-resolved)"; return 1; }
+  systemctl restart systemd-resolved >/dev/null 2>&1 || { warn "$(t dg_resolved_restart)"; return 1; }
   return 0
 }
 dns_ufw_active() { have ufw && grep -qi 'status: active' <<<"$(ufw status 2>/dev/null | sed -n 1p)"; }
@@ -11587,7 +13243,7 @@ setup_firewall() {
   if [ "$STAGING" = 1 ] || [ "$OPEN_FW" = 0 ]; then return 0; fi
   if [ "$ACTION" = update ] && [ -z "$HTTP3" ] && [ "$udp_new" = 0 ]; then return 0; fi
   local fwh="$BIN_DIR/toutwaf-firewall" args=() out rc=0 backend
-  [ -x "$fwh" ] || { warn "toutwaf-firewall helper missing: firewall not configured"; return 0; }
+  [ -x "$fwh" ] || { warn "$(t dg_fwhelper_missing)"; return 0; }
   detect_installed
   if [ "$ACTION" != update ]; then [ "$INST_DP" = 1 ] && args+=(--dp "$HTTP_PORT,$HTTPS_PORT"); fi
   if [ "$INST_DP" = 1 ] && { [ "$ACTION" != update ] || [ -n "$HTTP3" ] || [ "$udp_new" = 1 ]; }; then
@@ -11599,7 +13255,7 @@ setup_firewall() {
   log "toutwaf-firewall open $(jn "${args[@]}") -> rc=$rc: $out"
   backend="$("$fwh" status 2>/dev/null | sed -n 's/^BACKEND=//p' | head -n1 || true)"
   case "$rc:$backend" in
-    0:firewalld|0:ufw) info "firewall ($backend): ports opened$([ "$(http3_on)" = 1 ] && echo " (UDP $HTTPS_PORT for HTTP/3 included)")";
+    0:firewalld|0:ufw) info "$(t dg_fw_opened "$backend")$([ "$(http3_on)" = 1 ] && echo " $(t dg_fw_h3 "$HTTPS_PORT")")";
       if [ "$INST_CP" = 1 ] && [ "$OPEN_CP_PORT" = 1 ]; then
         if [ -n "$CONSOLE_FROM" ]; then info "$(t fw_console_from "$CP_PORT" "$CONSOLE_FROM")"; else warn "$(t fw_console_open "$CP_PORT")"; fi
       fi;;
@@ -11607,14 +13263,14 @@ setup_firewall() {
     2:*) warn "$(t fw_manual "${backend:-?}")"; printf '%s\n' "$out" | sed -n '/^[a-z#]/{/^toutwaf-firewall/!p}' | while IFS= read -r l; do warn "    $l"; done;;
     *) warn "$(t fw_failed "$out")";;
   esac
-  if [ "$INST_CP" = 1 ]; then warn "$(t p_dpapi_warn) (--console-from / Settings > Firewall)"; fi
+  if [ "$INST_CP" = 1 ]; then warn "$(t dg_dpapi_where "$(t p_dpapi_warn)")"; fi
   return 0
 }
 
 set_caps() {
   [ "$STAGING" = 1 ] && return 0
   if want_dp && have setcap && [ -e "$BIN_DIR/toutwaf-dp" ]; then
-    run setcap 'cap_net_bind_service=+ep' "$BIN_DIR/toutwaf-dp" || warn "setcap failed (the systemd unit still grants the capability)"
+    run setcap 'cap_net_bind_service=+ep' "$BIN_DIR/toutwaf-dp" || warn "$(t dg_setcap)"
   fi
   return 0
 }
@@ -11777,11 +13433,11 @@ rollback_dp() {
     mv -f "$BIN_DIR/toutwaf-dp.prev" "$BIN_DIR/toutwaf-dp"
     selinux_label_bin
     systemctl restart toutwaf-dp || true
-    wait_healthy && warn "rolled back to the previous version" || warn "rollback copy also unhealthy: check 'journalctl -u toutwaf-dp'"
+    wait_healthy && warn "$(t dg_rolled_back)" || warn "$(t dg_rollback_bad "journalctl -u toutwaf-dp")"
   else
-    warn "no previous binary to roll back to; check 'journalctl -u toutwaf-dp'"
+    warn "$(t dg_no_prev "journalctl -u toutwaf-dp")"
   fi
-  die "toutwaf-dp did not become healthy ($(t w_rollback))"
+  die "$(t dg_not_healthy "toutwaf-dp" "$(t w_rollback)")"
 }
 DB_BACKUP_DIR=""
 rollback_cp() {
@@ -11793,11 +13449,11 @@ rollback_cp() {
     if [ -n "$DB_BACKUP_DIR" ] && [ -d "$DB_BACKUP_DIR" ]; then [ -e "$DB_BACKUP_DIR/toutwaf.db-wal" ] || rm -f "$DATA_DIR/toutwaf.db-wal" "$DATA_DIR/toutwaf.db-shm"; cp -dR --preserve=mode,timestamps --no-preserve=context,ownership "$DB_BACKUP_DIR"/. "$DATA_DIR"/ 2>/dev/null && chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR" 2>/dev/null || true; selinux_restore "$DATA_DIR"; fi
     selinux_label_bin
     systemctl restart toutwaf-cp || true
-    TOUTWAF_CP_PREP_HANDOFF=0 wait_cp_healthy && warn "rolled back to the previous version" || warn "rollback copy also unhealthy: check 'journalctl -u toutwaf-cp'"
+    TOUTWAF_CP_PREP_HANDOFF=0 wait_cp_healthy && warn "$(t dg_rolled_back)" || warn "$(t dg_rollback_bad "journalctl -u toutwaf-cp")"
   else
-    warn "no previous binary to roll back to; check 'journalctl -u toutwaf-cp'"
+    warn "$(t dg_no_prev "journalctl -u toutwaf-cp")"
   fi
-  die "toutwaf-cp did not become healthy ($(t w_rollback))"
+  die "$(t dg_not_healthy "toutwaf-cp" "$(t w_rollback)")"
 }
 
 db_size_bytes() { local f s t=0; for f in "$@"; do [ -f "$f" ] || continue; s="$(stat -c %s "$f" 2>/dev/null || echo 0)"; t=$((t + s)); done; printf '%s' "$t"; }
@@ -11811,7 +13467,7 @@ backup_sqlite_before_update() {
     st="$("$newcp" schema-status --db "$db" 2>>"$LOG" | tail -n1 || true)"
     applied="$(printf '%s' "$st" | sed -n 's/.*"applied":\([0-9][0-9]*\).*/\1/p')"; known="$(printf '%s' "$st" | sed -n 's/.*"known":\([0-9][0-9]*\).*/\1/p')"
     if [ -n "$applied" ] && [ -n "$known" ] && [ "$applied" -ge "$known" ]; then
-      info "no database migration is pending (schema $applied): the previous version reads the same database after a rollback, so no copy of it is made"
+      info "$(t dg_nomig "$applied")"
       return 0
     fi
   fi
@@ -11820,11 +13476,11 @@ backup_sqlite_before_update() {
     if runuser -u "$SVC_USER" -- "$(cp_exe)" db-snapshot --db "$db" --out "$slimtmp" --slim >>"$LOG" 2>&1 && mv "$slimtmp" "$dir/db/toutwaf.db" 2>>"$LOG"; then
       cp -a "$DATA_DIR"/master.key "$dir/db/" 2>/dev/null || true
       DB_BACKUP_DIR="$dir/db"
-      info "database copy before the update: $(( $(db_size_bytes "$dir/db/toutwaf.db") / 1024 / 1024 )) MB without the events journal (TOUTWAF_UPDATE_FULL_DB_COPY=1 for a whole copy)"
+      info "$(t dg_dbcopy_size "$(( $(db_size_bytes "$dir/db/toutwaf.db") / 1024 / 1024 ))")"
       return 0
     fi
     rm -f "$slimtmp" "$slimtmp.part"
-    info "the slim copy of the database could not be made (the installed control plane predates it?): the whole database is copied"
+    info "$(t dg_dbcopy_full)"
   fi
   sz="$(db_size_bytes "$db")"; wal="$(db_size_bytes "$db-wal")"
   local sz_mb=$((sz / 1024 / 1024)) wal_mb=$((wal / 1024 / 1024)) allow
@@ -11833,13 +13489,13 @@ backup_sqlite_before_update() {
   fmb="$(df -Pm "$DATA_DIR/backup" 2>/dev/null | awk 'NR==2 {print $4}' || true)"
   case "$fmb" in ""|*[!0-9]*) fmb="";; esac
   if [ -n "$fmb" ] && [ "$fmb" -lt "$need" ]; then
-    die "not enough free disk space on the disk of $DATA_DIR/backup: $fmb MB free, about $need MB needed for the copy of the database before the migration (toutwaf.db $sz_mb MB, toutwaf.db-wal $wal_mb MB). Nothing was changed. Free that space, move the data directory to a larger disk, reduce the retention of events, or delete the older copies in $DATA_DIR/backup/pre-update-*/db, then try again"
+    die "$(t dg_disk_low "$DATA_DIR" "$fmb" "$need" "$sz_mb" "$wal_mb" "$DATA_DIR")"
   fi
   if svc_active toutwaf-cp; then systemctl stop toutwaf-cp; fi
   if ! cp -a "$DATA_DIR"/toutwaf.db* "$DATA_DIR"/master.key "$dir/db/" 2>>"$LOG"; then
     rm -rf "$dir/db"
     if [ "$HAS_SYSTEMD" = 1 ]; then systemctl start toutwaf-cp 2>/dev/null || true; fi
-    die "the copy of the database before the update could not be completed (is the disk full? see $LOG). Nothing was replaced and the service was started again"
+    die "$(t dg_dbcopy_fail "$LOG")"
   fi
   DB_BACKUP_DIR="$dir/db"
 }
@@ -11847,8 +13503,8 @@ backup_sqlite_before_update() {
 update_confirmed_cleanup() {
   [ "$ACTION" = update ] || return 0
   [ "$DRY_RUN" = 0 ] || return 0
-  [ "${TOUTWAF_UPDATE_KEEP_COPIES:-0}" != 1 ] || { info "update confirmed; the copies made before it are kept (TOUTWAF_UPDATE_KEEP_COPIES=1)"; return 0; }
-  [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" != 1 ] || { info "the update program confirms the update after its health window and deletes the copies made for a rollback then"; return 0; }
+  [ "${TOUTWAF_UPDATE_KEEP_COPIES:-0}" != 1 ] || { info "$(t dg_upd_keep)"; return 0; }
+  [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" != 1 ] || { info "$(t dg_upd_helper)"; return 0; }
   local kb=0 f n
   if [ -n "$DB_BACKUP_DIR" ] && [ -d "$DB_BACKUP_DIR" ]; then
     n="$(du -sk "$DB_BACKUP_DIR" 2>/dev/null | awk '{print $1}')"; kb=$((kb + ${n:-0}))
@@ -11859,7 +13515,13 @@ update_confirmed_cleanup() {
     n="$(du -sk "$f" 2>/dev/null | awk '{print $1}')"; kb=$((kb + ${n:-0}))
     rm -f "$f"
   done
-  info "update confirmed: the copy of the database and the previous programs made for a rollback were deleted ($((kb / 1024)) MB given back)"
+  info "$(t dg_upd_done "$((kb / 1024))")"
+}
+
+bk_dump_present() {
+  local f
+  for f in "$1"/toutwaf-*.dump "$1"/toutwaf-*.sql.gz; do [ -s "$f" ] && return 0; done
+  return 1
 }
 
 backup_before_update() {
@@ -11873,14 +13535,14 @@ backup_before_update() {
       cp -a "$DATA_DIR"/master.key "$dir/db/" 2>/dev/null || true
       chown "$SVC_USER:$SVC_USER" "$dir" "$dir/db" 2>/dev/null || true
       if runuser -u "$SVC_USER" -- "$(cp_exe)" db backup --config "$CONF_DIR/toutwaf-cp.yaml" --dir "$dir/db" --keep 1 >>"$LOG" 2>&1 \
-         && [ -n "$(find "$dir/db" -maxdepth 1 -type f \( -name 'toutwaf-*.dump' -o -name 'toutwaf-*.sql.gz' \) -size +0 2>/dev/null | head -n1)" ]; then
+         && bk_dump_present "$dir/db"; then
         DB_BACKUP_DIR="$dir/db"
       else
         BK_DB_FAILED=1
-        warn "the database could not be dumped before the update (see the log): the migrations of the new version will run without this safety copy"
+        warn "$(t dg_dump_fail)"
       fi
     elif [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" = 1 ]; then
-      info "the database is looked after by the update program: no second copy here"
+      info "$(t dg_db_helper)"
     else
       backup_sqlite_before_update "$dir"
     fi
@@ -11889,7 +13551,7 @@ backup_before_update() {
   rm -f "$DATA_DIR"/backup/.pre-update-*.db "$DATA_DIR"/backup/.pre-update-*.db.part 2>/dev/null || true
   ls -1d "$DATA_DIR"/backup/pre-update-* 2>/dev/null | sort | head -n -5 | while IFS= read -r old; do rm -rf "$old"; done || true
   ls -1d "$DATA_DIR"/backup/pre-update-* 2>/dev/null | sort | head -n -1 | while IFS= read -r old; do [ ! -d "$old/db" ] || rm -rf "$old/db"; done || true
-  if [ "$BK_DB_FAILED" = 1 ]; then warn "backup written to $dir (configuration only: the database is NOT in it)"; else info "backup written to $dir"; fi
+  if [ "$BK_DB_FAILED" = 1 ]; then warn "$(t dg_bk_nodb "$dir")"; else info "$(t dg_bk_written "$dir")"; fi
   return 0
 }
 
@@ -12206,7 +13868,7 @@ db_print_grants() {
 
 db_apply_schema() {
   local cp rc out; cp="$(cp_exe)"
-  [ -x "$cp" ] || { warn "toutwaf-cp is not installed yet: the schema is applied at the first start"; return 0; }
+  [ -x "$cp" ] || { warn "$(t dg_schema_later)"; return 0; }
   if [ "$STAGING" = 0 ] && [ "$(id -u)" = 0 ]; then
     out="$(runuser -u "$SVC_USER" -- "$cp" db init --dsn-file "$(db_secret_file)" ${DB_TLS_MODE:+--tls-mode "$DB_TLS_MODE"} ${DB_CA:+--ca-file "$DB_CA"} 2>&1)" && rc=0 || rc=$?
   else
@@ -12269,7 +13931,7 @@ WantedBy=timers.target
 EOT
   if [ "$DRY_RUN" = 0 ]; then
     systemctl daemon-reload >>"$LOG" 2>&1 || true
-    systemctl enable --now toutwaf-db-backup.timer >>"$LOG" 2>&1 || warn "the backup timer could not be enabled"
+    systemctl enable --now toutwaf-db-backup.timer >>"$LOG" 2>&1 || warn "$(t dg_bktimer)"
   fi
   DB_BACKUP_SCHEDULED=1
 }
@@ -12801,9 +14463,9 @@ db_migrate_after_update() {
 cmd_db_migrate() {
   detect_installed
   [ "$INST_CP" = 1 ] || die "$(t not_installed)"
-  [ "$DB_ENGINE" != sqlite ] && [ "$DB_ENGINE" != postgres ] || die "--db-migrate moves the console to MariaDB: it cannot be combined with --db $DB_ENGINE"
+  [ "$DB_ENGINE" != sqlite ] && [ "$DB_ENGINE" != postgres ] || die "$(t dg_mig_engine "$DB_ENGINE")"
   [ "$HAS_SYSTEMD" = 1 ] || die "$(t db_mig_nosystemd)"
-  [ "$(id -u)" = 0 ] || die "--db-migrate needs root (it installs and starts MariaDB, and stops and starts the console)"
+  [ "$(id -u)" = 0 ] || die "$(t dg_mig_root)"
   load_existing_ports
   db_mig_resume_interrupted && return 0
   local e; e="$(db_existing_engine)"
@@ -12823,14 +14485,14 @@ install_agent_dist() {
   for src in "$(dirname "$SRC_DIR")/agent-dist" "$SRC_DIR/agent-dist"; do
     if [ -d "$src" ]; then d="$src"; break; fi
   done
-  [ -n "$d" ] || { info "this release carries no host agent builds (the Cluster page cannot enrol servers until you update)"; return 0; }
+  [ -n "$d" ] || { info "$(t dg_agentdist_none)"; return 0; }
   own="$([ "$STAGING" = 1 ] && id -un || echo "$SVC_USER")"; grp="$([ "$STAGING" = 1 ] && id -gn || echo "$SVC_USER")"
   run install -d -m 0750 -o "$own" -g "$grp" "$(p "$DATA_DIR/agent-dist")" || return 0
   for f in "$d"/toutwaf-agent-*; do
     [ -f "$f" ] || continue
-    run install -m 0640 -o "$own" -g "$grp" "$f" "$(p "$DATA_DIR/agent-dist/$(basename "$f")")" || warn "could not install $(basename "$f")"
+    run install -m 0640 -o "$own" -g "$grp" "$f" "$(p "$DATA_DIR/agent-dist/$(basename "$f")")" || warn "$(t dg_install_fail "$(basename "$f")")"
   done
-  info "host agent builds installed in $DATA_DIR/agent-dist"
+  info "$(t dg_agentdist_ok "$DATA_DIR")"
 }
 agent_refused() { [ "$NO_AGENT" = 1 ] || { [ "$WITH_AGENT" = 0 ] && [ "$(conf_get NO_AGENT)" = 1 ]; }; }
 dp_cp_get() {
@@ -12848,20 +14510,20 @@ node_agent_step() {
   case "$url" in https://*) ;; *) return 0;; esac
   if [[ "$url" =~ ^https://(127\.0\.0\.1|localhost|\[::1\])([:/]|$) ]]; then return 0; fi
   [ ! -f "$(p "$DATA_DIR/cloudlink/link.json")" ] || return 0
-  if agent_refused; then info "the ToutWAF agent is not installed on this node (--no-agent): it cannot take the DNS role until you run install.sh --update --agent"; return 0; fi
+  if agent_refused; then info "$(t dg_agent_refused)"; return 0; fi
   if [ "$STAGING" = 1 ] && [ "${TOUTWAF_AGENT_STAGING:-0}" != 1 ]; then return 0; fi
   if [ -x "$(p /usr/local/sbin/toutwaf-agent)" ] && [ -s "$(p /etc/toutwaf-agent/agent.json)" ]; then
-    local r; r="$(node_agent_install "$url" refresh)" && info "the ToutWAF agent: $r" || warn "the ToutWAF agent could not be refreshed: $r. It keeps running as it is; the console updates it by itself (it asks the agent to update)"
+    local r; r="$(node_agent_install "$url" refresh)" && info "$(t dg_agent_r "$r")" || warn "$(t dg_agent_refresh_fail "$r")"
     return 0
   fi
-  if [ "$STAGING" = 0 ] && [ "$HAS_SYSTEMD" = 0 ]; then warn "the ToutWAF agent was not installed: its service needs systemd (the node works; it cannot take the DNS role)"; return 0; fi
+  if [ "$STAGING" = 0 ] && [ "$HAS_SYSTEMD" = 0 ]; then warn "$(t dg_agent_nosystemd)"; return 0; fi
   progress "ToutWAF agent of this node"
   local why=""
   if why="$(node_agent_install "$url")"; then
     progress "ToutWAF agent installed and enrolled as '$why'"; log "ToutWAF agent installed and enrolled as '$why'"
-    say "  $(paint "$GRN" "$OKM") ToutWAF agent installed and enrolled as '$why': it opens no port and has no role; the console gives it one (DNS > Servers)"
+    say "  $(paint "$GRN" "$OKM") $(t dg_agent_enrolled "$why")"
   else
-    warn "the ToutWAF agent was not installed on this node: ${why:-unknown reason}. The node works as before; run 'install.sh --update' on it to try again, or use DNS > Servers > 'Install the DNS server on this node' in the console"
+    warn "$(t dg_agent_notinstalled "${why:-?}")"
   fi
   return 0
 }
@@ -12956,7 +14618,7 @@ cloud_prepare() {
     [ -n "$ENROLL_TOKEN" ] || die "$(t cloud_need_token)"
   fi
   if [ -n "$CLOUD_CA" ]; then
-    case "$CLOUD_CA" in http://*|https://*) die "$(t cloud_ca_local)";; *) [ -f "$CLOUD_CA" ] || die "--cloud-ca: file not found: $CLOUD_CA";; esac
+    case "$CLOUD_CA" in http://*|https://*) die "$(t cloud_ca_local)";; *) [ -f "$CLOUD_CA" ] || die "$(t dg_opt_nofile "--cloud-ca" "$CLOUD_CA")";; esac
   fi
   CP_URL="http://127.0.0.1:$CLOUDLINK_PORT"
   CLOUD_ENROL_TOKEN="$ENROLL_TOKEN"; ENROLL_TOKEN=""
@@ -12977,7 +14639,7 @@ cloud_link_enrol() {
     run install -d -m 0755 "$(p "$CONF_DIR/certs")"
     run cp "$CLOUD_CA" "$(p "$CONF_DIR/certs/cloud-ca.pem")"; run chmod 0644 "$(p "$CONF_DIR/certs/cloud-ca.pem")"
   fi
-  if [ -f "$dir/link.json" ] && [ -f "$dir/node.key" ]; then info "the node is already enrolled with this account"
+  if [ -f "$dir/link.json" ] && [ -f "$dir/node.key" ]; then info "$(t dg_already_enrolled)"
   else
     [ -n "$CLOUD_ENROL_TOKEN" ] || die "$(t cloud_need_token)"
     log "Enrolling this node with $CLOUD_URL"
@@ -13079,24 +14741,24 @@ phase_binaries() {
 keep_installer_copy() {
   [ "$DRY_RUN" = 0 ] || return 0
   [ -f "$0" ] && head -c 2 "$0" 2>/dev/null | grep -q '#!' || return 0
-  run install -m 0755 "$0" "$(p "$BIN_DIR/toutwaf-install")" || warn "could not keep a copy of the installer"
+  run install -m 0755 "$0" "$(p "$BIN_DIR/toutwaf-install")" || warn "$(t dg_keep_installer)"
 }
 phase_config() { if want_dp; then cloud_link_enrol; dp_config; fi; if want_cp; then cp_config; fi; return 0; }
 phase_units() { write_units; cloud_link_unit; tune_sysctl; set_caps; return 0; }
 prepare_panel() { prepare_panel_run; }
 
 start_services() {
-  if want_dp || want_cp; then systemctl enable --now toutwaf-upgrade.path >/dev/null 2>&1 || warn "could not enable toutwaf-upgrade.path"; fi
-  if want_dp || want_cp; then systemctl enable toutwaf-upgrade-guard.service >/dev/null 2>&1 || warn "could not enable toutwaf-upgrade-guard.service"; fi
-  if want_dp; then systemctl enable --now toutwaf-relay.path >/dev/null 2>&1 || warn "could not enable toutwaf-relay.path"; fi
-  if want_dp; then systemctl enable --now toutwaf-patch.timer >/dev/null 2>&1 || warn "could not enable toutwaf-patch.timer"; fi
-  if want_cp || want_dp; then systemctl enable --now toutwaf-firewall.path >/dev/null 2>&1 || warn "could not enable toutwaf-firewall.path"; fi
-  if want_cp; then systemctl enable --now toutwaf-blocklist.path >/dev/null 2>&1 || warn "could not enable toutwaf-blocklist.path"; fi
-  if want_cp; then systemctl enable --now toutwaf-vpn.path >/dev/null 2>&1 || warn "could not enable toutwaf-vpn.path"; fi
-  if want_cp; then systemctl enable --now toutwaf-fw.path >/dev/null 2>&1 || warn "could not enable toutwaf-fw.path"; fi
-  if want_cp; then systemctl enable --now toutwaf-jobs.path >/dev/null 2>&1 || warn "could not enable toutwaf-jobs.path"; fi
-  if want_cp; then systemctl enable --now toutwaf-time.path >/dev/null 2>&1 || warn "could not enable toutwaf-time.path"; fi
-  if want_cp || want_dp; then systemctl enable --now toutwaf-sysupdate.path >/dev/null 2>&1 || warn "could not enable toutwaf-sysupdate.path"; fi
+  if want_dp || want_cp; then systemctl enable --now toutwaf-upgrade.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-upgrade.path")"; fi
+  if want_dp || want_cp; then systemctl enable toutwaf-upgrade-guard.service >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-upgrade-guard.service")"; fi
+  if want_dp; then systemctl enable --now toutwaf-relay.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-relay.path")"; fi
+  if want_dp; then systemctl enable --now toutwaf-patch.timer >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-patch.timer")"; fi
+  if want_cp || want_dp; then systemctl enable --now toutwaf-firewall.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-firewall.path")"; fi
+  if want_cp; then systemctl enable --now toutwaf-blocklist.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-blocklist.path")"; fi
+  if want_cp; then systemctl enable --now toutwaf-vpn.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-vpn.path")"; fi
+  if want_cp; then systemctl enable --now toutwaf-fw.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-fw.path")"; fi
+  if want_cp; then systemctl enable --now toutwaf-jobs.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-jobs.path")"; fi
+  if want_cp; then systemctl enable --now toutwaf-time.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-time.path")"; fi
+  if want_cp || want_dp; then systemctl enable --now toutwaf-sysupdate.path >/dev/null 2>&1 || warn "$(t dg_enable_fail "toutwaf-sysupdate.path")"; fi
   if want_cp; then
     systemctl enable toutwaf-cp >/dev/null 2>&1 || true
     if svc_active toutwaf-cp && [ "$CHANGED" = 0 ] && [ "${CP_UNIT_CHANGED:-0}" = 0 ] && ! svc_stale toutwaf-cp "$(p "$BIN_DIR/toutwaf-cp")"; then :; else
@@ -13105,13 +14767,13 @@ start_services() {
       if ! wait_cp_healthy && ! autofix_unhealthy toutwaf-cp wait_cp_healthy noslow; then
         if [ "$ACTION" = update ]; then rollback_cp; fi
         svc_diag toutwaf-cp
-        warn "toutwaf-cp does not answer on :$CP_PORT yet (journalctl -u toutwaf-cp)"
+        warn "$(t dg_cp_noanswer "$CP_PORT")"
       fi
     fi
   fi
   if want_dp && [ -e "$(p /etc/systemd/system/toutwaf-cloudlink.service)" ]; then
     systemctl enable toutwaf-cloudlink >/dev/null 2>&1 || true
-    if svc_active toutwaf-cloudlink && [ "$CHANGED" = 0 ]; then :; else log "(Re)starting toutwaf-cloudlink"; systemctl restart toutwaf-cloudlink >>"$LOG" 2>&1 || warn "toutwaf-cloudlink did not start (journalctl -u toutwaf-cloudlink)"; fi
+    if svc_active toutwaf-cloudlink && [ "$CHANGED" = 0 ]; then :; else log "(Re)starting toutwaf-cloudlink"; systemctl restart toutwaf-cloudlink >>"$LOG" 2>&1 || warn "$(t dg_svc_start_fail "toutwaf-cloudlink" "toutwaf-cloudlink")"; fi
   fi
   if want_dp; then
     systemctl enable toutwaf-dp >/dev/null 2>&1 || true
@@ -13148,7 +14810,7 @@ noop_refresh() {
       if ! grep -qxF -- "$u" <<<"$before"; then
         u="${u#*  }"
         [ "$u" = toutwaf-upgrade.path ] && continue
-        run systemctl restart "$u" || warn "could not restart $u"
+        run systemctl restart "$u" || warn "$(t dg_restart_fail "$u")"
       fi
     done <<<"$after"
     if [ "$NO_START" = 0 ]; then step "$(t s_start)" start_services; fi
@@ -13178,7 +14840,7 @@ do_install_flow() {
   if [ "$DRY_RUN" = 1 ]; then
     local _tool
     for _tool in curl tar gzip awk sha256sum; do
-      if ! have "$_tool"; then say "  $BUL (dry-run) $_tool is not installed yet: download, verification and the steps after it are skipped"; return 0; fi
+      if ! have "$_tool"; then say "  $BUL $(t dg_dry_notinstalled "$_tool")"; return 0; fi
     done
   fi
   SRC_DIR=""
@@ -13233,7 +14895,7 @@ do_install_flow() {
     if [ "$NO_START" = 0 ]; then
       step "$(t s_start)" start_services
     else
-      say "  $BUL services installed but not started (--no-start)"
+      say "  $BUL $(t dg_nostart)"
     fi
     if [ "$NO_ENABLE" = 1 ]; then
       for u in toutwaf-cp toutwaf-dp toutwaf-upgrade.path toutwaf-upgrade-guard.service toutwaf-firewall.path toutwaf-blocklist.path toutwaf-vpn.path toutwaf-fw.path toutwaf-jobs.path toutwaf-time.path toutwaf-sysupdate.path toutwaf-relay.path; do systemctl disable "$u" >/dev/null 2>&1 || true; done
@@ -13353,7 +15015,7 @@ persist_log
 
 detect_installed
 if [ "$RESTORE" = 1 ] && [ "$INST_CP" = 1 ] && [ "$RESTORE_FORCE" = 0 ]; then
-  die "--restore is for a new, empty machine: ToutWAF is already installed here (--force-restore restores over it; the current data is kept in pre-restore-*)"
+  die "$(t dg_restore_installed)"
 fi
 if [ "$ACTION" = update ]; then
   [ "$INST_DP$INST_CP" != 00 ] || die "$(t not_installed)"
@@ -13400,7 +15062,7 @@ if [ "$FW_MODULE_RESULT" = on ]; then say "  $BUL $(t fwmod_done)"; fi
 if [ "$BACKUP_CLIENT_RESULT" = on ]; then say "  $BUL $(t bkc_done)"; fi
 if want_dp; then
   say "  ${D}data plane: systemctl status toutwaf-dp   config: $CONF_DIR/toutwaf-dp.yaml   health: curl http://127.0.0.1:9101/healthz$R"
-  if [ -z "$CP_URL" ] && { [ "$COMPONENT" != all ] || [ "$DP_LINK" = failed ]; }; then say "  ${D}policy: edit $CONF_DIR/policy.yaml (hot reloaded) - apps start in detect mode$R"; fi
+  if [ -z "$CP_URL" ] && { [ "$COMPONENT" != all ] || [ "$DP_LINK" = failed ]; }; then say "  ${D}$(t dg_policy_hint "$CONF_DIR")$R"; fi
 fi
 write_summary_file
 exit 0

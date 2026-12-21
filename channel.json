@@ -1,8 +1,8 @@
 {
   "channel": "stable",
-  "version": "0.8.0",
-  "build": "ac50702cc8fc",
-  "released_at": "2026-12-13T02:36:55Z",
+  "version": "0.8.1",
+  "build": "2b7c22f0d10b",
+  "released_at": "2026-12-21T08:35:11Z",
   "min_installer": "2",
   "notes_url": "CHANGELOG.md",
   "assets": [
@@ -10,36 +10,36 @@
       "name": "toutwaf-linux-amd64.tar.gz",
       "os": "linux",
       "arch": "amd64",
-      "size": 87190270,
-      "sha256": "202c627082db1a1d27f3d957f3c8d7de5b0c321e61b27c6d8c40877afbd20672"
+      "size": 88780457,
+      "sha256": "006d003d79fc63ad39018a96884b3f46bdf921324ee29d2f955f59a66a698c35"
     },
     {
       "name": "toutwaf-freebsd-amd64.tar.gz",
       "os": "freebsd",
       "arch": "amd64",
-      "size": 87052646,
-      "sha256": "4cf793068c0e02cde6727af0ca530004082e70b5e5d83fdbb8bd8e1a67c211fc"
+      "size": 88614760,
+      "sha256": "fa38409ba72a78e1d088ec843c594b45bebe89066948fd38fd2212e1996bb994"
     },
     {
       "name": "toutwaf-windows-amd64.zip",
       "os": "windows",
       "arch": "amd64",
-      "size": 90849272,
-      "sha256": "177e95efdb0cc448993792c7d6b8c149c297f981d01ed7b861a704d192d79d16"
+      "size": 92580113,
+      "sha256": "7706b3865356623fa64140c641396a12fed729c0b79c733940c982666b86e0ea"
     },
     {
       "name": "toutwaf-windows-arm64.zip",
       "os": "windows",
       "arch": "arm64",
-      "size": 87151861,
-      "sha256": "ae6dff709fd2e926b038c3bd47817890a2b331d3c712e2bd8fd4ad3f7e980bc3"
+      "size": 88748611,
+      "sha256": "790a17421aba6cd1b42fcd90fb565491a1c9c4415dbfea865b804ed640fcb53c"
     },
     {
       "name": "toutwaf-extras.tar.gz",
       "os": "any",
       "arch": "any",
-      "size": 23769997,
-      "sha256": "c941fdec22b11302047302e9dab78190fb9cfd3345c272bb482ed85dcf76a8c9",
+      "size": 23844818,
+      "sha256": "b6c642d6839a7aef44b6043150457a640fcadcdcfe5b69f4ddffb7117867bced",
       "kind": "extras",
       "part": 1,
       "parts": 1
@@ -236,6 +236,11 @@
       "version": "0.8.0",
       "released_at": "2026-12-13T02:36:55Z",
       "path": "releases/0.8.0/"
+    },
+    {
+      "version": "0.8.1",
+      "released_at": "2026-12-21T08:35:11Z",
+      "path": "releases/0.8.1/"
     }
   ],
   "public_key": "Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=",

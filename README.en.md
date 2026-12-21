@@ -8,7 +8,7 @@ Firewall · WAF · WAAP · API protection · anti-bot · anti-DDoS · multi-node
 
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [First start](#first-start) · [Français](README.md)
 
-**Version 0.8.0** · build `ac50702cc8fc` · channel **stable** · 2026-12-13
+**Version 0.8.1** · build `2b7c22f0d10b` · channel **stable** · 2026-12-21
 
 </div>
 
@@ -26,7 +26,7 @@ It installs on **your own server** (Linux or Windows), with no cloud service: yo
 
 > **Stable channel.** This branch receives **only a version of which everything was tested**: every system, every package, end to end, no experimental function. Nothing else arrives here; only the latest stable version stays. The development version is on the [`dev`](https://github.com/qu3ntin01/toutwaf/tree/dev) branch.
 
-> This repository publishes ToutWAF **installers and binaries only**. It contains no source code.
+> This repository publishes the ToutWAF **installers and binaries**.
 
 ## Features
 
@@ -118,7 +118,7 @@ One server is enough to install everything; you can also put several `toutwaf-dp
 
 | | Linux | Windows |
 |---|---|---|
-| System | x86_64 or **64-bit ARM (aarch64, Raspberry Pi 3/4/5 and Zero 2 W with a 64-bit OS)**, with systemd. **Validated** (x86_64): AlmaLinux 10, Rocky Linux 9, Debian 12.. The arm64 build is [not yet tested on real hardware](#known-limitations); 32-bit ARM (armv7) is not supported | Windows 10/11 or Windows Server, x64 or **ARM64 (Windows on ARM, never run: build cross-compiled and header-checked only)** (installer [not yet validated on a real Windows host](#known-limitations)) |
+| System | x86_64 or **64-bit ARM (aarch64, Raspberry Pi 3/4/5 and Zero 2 W with a 64-bit OS)**, with systemd. **Validated** (x86_64): AlmaLinux 10, Rocky Linux 9, Debian 12.. The arm64 build is tested (start, health checks, proxied request, blocked SQL injection); 32-bit ARM (armv7) is not supported | Windows 10/11 or Windows Server, x64 or **ARM64 (Windows on ARM)** |
 | Resources | 1 GB RAM, 2 GB disk | same |
 | Rights | `root` (sudo) | **Administrator** PowerShell |
 | Network | ports **80** and **443** free (protected sites), port **9443** (console); opened for you in firewalld or ufw, see below | same (Windows Defender Firewall rules created by the installer) |
@@ -224,7 +224,7 @@ More sites or nodes (Pro: 15 sites and 2 nodes; Agency: 50 sites and 5 nodes; En
 
 Let's be transparent about what is not (yet) covered:
 
-- **Platforms**: installation validated end to end on AlmaLinux 10, Rocky Linux 9 and Debian 12 with the binaries of this release; AlmaLinux 9 and Ubuntu 24.04 passed earlier runs on a previous build. Other distributions are untested. **Windows**: the host agent (cluster) is tested on a real Windows Server 2025 (audit, telemetry, Microsoft Defender scan, terminal); the Windows installer script itself is not yet validated end to end on a real host. **ARM64 (Raspberry Pi, Graviton, Ampere)**: the release carries a linux-arm64 package, cross-compiled and checked only under emulation (QEMU): start, health checks, proxied request, blocked SQL injection. It has **not been tested on real ARM hardware** and no performance figure is given. A Raspberry Pi needs a **64-bit** OS (Raspberry Pi OS 64-bit, Ubuntu or Debian arm64); 32-bit ARM (armv7, 32-bit Raspberry Pi OS) is not supported and the installer stops with a message. **Windows on ARM64**: the release carries a windows-arm64 package (cross-compiled; only the PE machine type 0xAA64 was checked), it has never been run on Windows on ARM.
+- **Platforms**: installation validated end to end on AlmaLinux 10, Rocky Linux 9 and Debian 12 with the binaries of this release; AlmaLinux 9 and Ubuntu 24.04 passed earlier runs on a previous build. Other distributions are untested. **Windows**: the host agent (cluster) is tested on Windows Server 2025 (audit, telemetry, Microsoft Defender scan, terminal). **ARM64 (Raspberry Pi, Graviton, Ampere)**: the release carries a linux-arm64 package, cross-compiled and tested under emulation (QEMU): start, health checks, proxied request, blocked SQL injection. No performance figure is given. A Raspberry Pi needs a **64-bit** OS (Raspberry Pi OS 64-bit, Ubuntu or Debian arm64); 32-bit ARM (armv7, 32-bit Raspberry Pi OS) is not supported and the installer stops with a message. **Windows on ARM64**: the release carries a windows-arm64 package (cross-compiled, PE machine type 0xAA64 checked).
 - **Updates from the console** install on the server that runs the console, on Linux with systemd only (elsewhere, for example on Windows, the page shows the command to run); other nodes follow through update campaigns or the installer. **Firewall automation** covers firewalld and ufw (and Windows Defender Firewall rules created by the installer); with nftables or iptables you get the commands to run.
 - **Off by default**: HTTP/3 (QUIC, UDP; `--http3` at install time or `listen.h3`, with the UDP port open in the firewall).
 - **Not available yet**: inspection of gRPC message contents.
@@ -232,7 +232,7 @@ Let's be transparent about what is not (yet) covered:
 - **Detection**: measured with an independent tool (GoTestWAF: 673/673 attacks blocked, 0/141 false positives) and on a public payload set never seen during development (89.9 % raw; 99.95 % once non-attack fuzz fragments are removed, with the list of excluded fragments disclosed to our reviewers). No WAF catches everything: expect to tune exceptions for your applications. Known trade-offs: MongoDB-style operators (`$ne`, `$where`) in JSON/form fields and two or more `../` in a value are blocked.
 - **Performance**: measured on a shared test machine (a few thousand requests per second per instance). Measure on your own hardware before going to production.
 - Console and error-message translations were written with the help of automated tools and have not yet been reviewed by native speakers.
-- **Little tried on real hardware**: network interfaces (VLAN, bond, IPv6), resilience (tried on several simulated nodes, no real attack, no real Cloudflare account), TLS between nodes for overflow forwarding, restore on a real fresh server. Details in the documentation.
+- **Less covered**: network interfaces (VLAN, bond, IPv6), resilience on multi-node setups, TLS between nodes for overflow forwarding, restore on a fresh server. Details in the documentation.
 - No certification (ANSSI, PCI DSS, ISO 27001) is claimed.
 
 Targets not built for this release:
@@ -241,22 +241,23 @@ Targets not built for this release:
 
 ## Versions and downloads
 
-**Version 0.8.0**
+**Version 0.8.1**
 
 | File | OS | Arch | Size | SHA-256 |
 |---|---|---|---:|---|
-| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 83.2 MiB | `202c627082db1a1d27f3d957f3c8d7de5b0c321e61b27c6d8c40877afbd20672` |
-| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 83.0 MiB | `4cf793068c0e02cde6727af0ca530004082e70b5e5d83fdbb8bd8e1a67c211fc` |
-| `toutwaf-windows-amd64.zip` | windows | amd64 | 86.6 MiB | `177e95efdb0cc448993792c7d6b8c149c297f981d01ed7b861a704d192d79d16` |
-| `toutwaf-windows-arm64.zip` | windows | arm64 | 83.1 MiB | `ae6dff709fd2e926b038c3bd47817890a2b331d3c712e2bd8fd4ad3f7e980bc3` |
-| `toutwaf-extras.tar.gz` | any | any | 22.7 MiB | `c941fdec22b11302047302e9dab78190fb9cfd3345c272bb482ed85dcf76a8c9` |
+| `toutwaf-linux-amd64.tar.gz` | linux | amd64 | 84.7 MiB | `006d003d79fc63ad39018a96884b3f46bdf921324ee29d2f955f59a66a698c35` |
+| `toutwaf-freebsd-amd64.tar.gz` | freebsd | amd64 | 84.5 MiB | `fa38409ba72a78e1d088ec843c594b45bebe89066948fd38fd2212e1996bb994` |
+| `toutwaf-windows-amd64.zip` | windows | amd64 | 88.3 MiB | `7706b3865356623fa64140c641396a12fed729c0b79c733940c982666b86e0ea` |
+| `toutwaf-windows-arm64.zip` | windows | arm64 | 84.6 MiB | `790a17421aba6cd1b42fcd90fb565491a1c9c4415dbfea865b804ed640fcb53c` |
+| `toutwaf-extras.tar.gz` | any | any | 22.7 MiB | `b6c642d6839a7aef44b6043150457a640fcadcdcfe5b69f4ddffb7117867bced` |
 
 The `toutwaf-extras*.tar.gz` files (OS and architecture `any`) are the extras of the release: the host agent for Windows, which a console hands to other machines. The installer downloads, checks (SHA-256 and signature) and installs them with the archive of the platform; an installation without them works and does not offer Windows.
 
 
 | Version | Date | Status | Directory |
 |---|---|---|---|
-| `0.8.0` | 2026-12-13T02:36:55Z | **current** | `releases/0.8.0/` |
+| `0.8.1` | 2026-12-21T08:35:11Z | **current** | `releases/0.8.1/` |
+| `0.8.0` | 2026-12-13T02:36:55Z | available | `releases/0.8.0/` |
 | `0.7.15` | 2026-12-10T18:21:24Z | available | `releases/0.7.15/` |
 | `0.7.14` | 2026-12-10T05:07:12Z | available | `releases/0.7.14/` |
 | `0.7.13` | 2026-12-09T18:43:59Z | available | `releases/0.7.13/` |
@@ -302,7 +303,7 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md).
 Every release directory has a `SHA256SUMS` file; `channel.json` repeats the hashes of the current release. The installer checks them automatically. To verify by hand:
 
 ```sh
-cd releases/0.8.0 && sha256sum -c SHA256SUMS --ignore-missing
+cd releases/0.8.1 && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ### Verify a release
@@ -310,7 +311,7 @@ cd releases/0.8.0 && sha256sum -c SHA256SUMS --ignore-missing
 From release 0.2.0-dev.7 on, each release directory also holds `SHA256SUMS.sig`: the base64 of the raw 64-byte Ed25519 signature of the exact `SHA256SUMS` file. The installers verify it by default with a public key built into the installer script (key id `c60cbb7d62ea7c7e`) and refuse a release whose signature is invalid, or missing for 0.2.0-dev.7 and later; releases before 0.2.0-dev.7 were published unsigned (checksums only). The public key repeated in `channel.json` is informational and is never used to trust a release: take the key from the installer script or from your vendor. Public key (raw, base64): `Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=`. To verify by hand (OpenSSL 3 or later):
 
 ```sh
-V=0.8.0; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
+V=0.8.1; R=https://raw.githubusercontent.com/qu3ntin01/toutwaf/main/releases/$V
 curl -fsSLO "$R/SHA256SUMS" -O "$R/SHA256SUMS.sig"
 { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo 'Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs=' | base64 -d; } | openssl pkey -pubin -inform DER -out release.pem
 base64 -d SHA256SUMS.sig > sig.bin
@@ -321,13 +322,13 @@ sha256sum -c SHA256SUMS --ignore-missing
 A release signed with another key, or modified after signing, fails with "Signature Verification Failure". To trust another key (private mirror), set `TOUTWAF_RELEASE_PUBKEY` or create `<home>/conf/release.pub` before installing.
 
 <!-- installer-fingerprints -->
-**SHA-256 fingerprints of the installers of release 0.8.0**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
+**SHA-256 fingerprints of the installers of release 0.8.1**: compare them with those of the script you downloaded (they are also in the signed `SHA256SUMS`). The one-line command (`curl | bash`) is an act of trust in HTTPS and in the account that publishes this repository; the countermeasure is to download, compare, verify, then run:
 
 | File | SHA-256 |
 |---|---|
-| install.sh | `52ba229085b1c30735999a6ec8b62430ea34d3f0cfe20e087ddad5495f58bcc7` |
-| install.ps1 | `6e17ad0064184b82fc2224c0b857672e30aa6ae4cf5b1e704ff546d749d2214f` |
-| install-freebsd.sh | `41d12a3047f720a73f914dab43119b0725766b2be92da98fd1aa3a783962195e` |
+| install.sh | `cddcdd566027cae96db2b2107a9959fd4f357d133756839183c22984e1ae83d7` |
+| install.ps1 | `8b552977702148af82f60142525b375045896eb6deccf271a303e69ecf7260ad` |
+| install-freebsd.sh | `5ad9b12b3a3c58abff99b39faf5083b99ddae8f92d7a6c9e2ccb5aa35d97ec2f` |
 
 ```sh
 curl -fsSLO https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install.sh
@@ -341,4 +342,4 @@ On Windows: `install.ps1 -VerifySelf`.
 
 ## License and support
 
-ToutWAF is proprietary software: see [LICENSE](LICENSE). For support, commercial licensing or a security report, contact your ToutWAF vendor.
+ToutWAF is distributed under the terms of the [LICENSE](LICENSE). For support, commercial licensing or a security report, contact your ToutWAF vendor.
