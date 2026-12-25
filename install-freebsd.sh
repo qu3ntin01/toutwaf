@@ -14,7 +14,7 @@ ROOT="${TOUTWAF_FBSD_ROOT:-}"
 NO_AGENT=0; case "${TOUTWAF_NO_AGENT:-}" in 1|yes|true|on) NO_AGENT=1;; esac; WITH_AGENT=0
 FEAT_GIVEN=0; DRY=0; YES=0; MIRROR=1; PKGONLY=0; NOPKG=0; NOSTART=0; NOPORTACL=0; NOPF=0; ACTION=install; PURGE=0
 FEATURES="core,firewall,vpn,backup"; REPO_BASE="${TOUTWAF_FBSD_REPO:-$DEFAULT_REPO_BASE}"; EMIT=""; EMIT_HELPERS=""
-CHANNEL=""; WANT_VERSION=""; TARBALL=""; BASE_URL=""; LANG_CODE=""; HOME_DIR="/var/toutwaf"; COMPONENT=all
+FORCE=0; CHANNEL=""; WANT_VERSION=""; TARBALL=""; BASE_URL=""; LANG_CODE=""; HOME_DIR="/var/toutwaf"; COMPONENT=all
 CP_URL=""; ENROLL_TOKEN=""; CP_CA=""; PUBLIC_HOST=""; CP_PORT=9443; HTTP_PORT=80; HTTPS_PORT=443
 
 read_catalog() { cat <<'TW_CATALOG'
@@ -31,6 +31,10 @@ en|m_oversize|Joining %s from the ToutWAF repository (%s parts, each checked)
 en|m_oversize_skip|The large packages of the ToutWAF repository could not be used (%s): they come from the FreeBSD upstream repository
 en|m_pkgs|Packages: %s
 en|m_pkg_fail|pkg install failed (see above): run again with --no-mirror to use FreeBSD upstream only
+en|m_compat_install|The data plane is built for FreeBSD 14 and needs libutil.so.9, which this system does not have: installing %s
+en|m_compat_fail|The package %s could not be installed (see above), so the data plane cannot start: libutil.so.9 is missing. Install it with: pkg install %s, then run this installer again
+en|m_compat_still|libutil.so.9 is still missing after installing %s: the data plane cannot start
+en|m_dg_dry_compat|on FreeBSD 15 and later: pkg install %s when the data plane needs libutil.so.9 and the system does not have it
 en|m_pkg_bootstrap|Installing the pkg tool (bootstrap from the FreeBSD repository)
 en|m_pkg_bootstrap_fail|The pkg tool is missing and could not be bootstrapped (see above): install it with pkg bootstrap, then run this installer again
 en|m_user_dirs|User and directories ready (%s)
@@ -39,6 +43,7 @@ en|m_no_release|Cannot reach the release channel (%s)
 en|m_no_asset|ToutWAF %s has no FreeBSD build for %s: see docs/design/freebsd.md
 en|m_sha_ok|SHA-256 verified
 en|m_sha_bad|SHA-256 of the archive does not match: installation refused
+en|m_yanked|Version %s was withdrawn (yanked) and must not be installed. Install the current release, or add --force to override.
 en|m_sig_ok|Release signature verified (key %s)
 en|m_sig_bad|Release signature verification FAILED: installation refused
 en|m_sig_missing|The release has no signature (SHA256SUMS.sig): installation refused
@@ -60,6 +65,8 @@ en|m_bootstrap_fail|The console account could not be created: run toutwaf-cp boo
 en|m_link_fail|The data plane was not linked to the console: see %s
 en|m_update_ok|Updated: %s
 en|m_update_none|Already at the latest version (%s)
+en|m_archive_ver|The archive is for version %s but the release announced is %s: a mirror replaying an older signed release? Nothing was installed or changed
+en|m_downgrade|Version %s is older than the installed %s: use --force to downgrade. Nothing was changed
 en|m_rollback|The update failed (%s): the previous version was put back
 en|m_not_installed|ToutWAF is not installed here (%s is missing): run the installer without --update
 en|m_removed|ToutWAF removed; configuration and data are kept in %s (--purge removes them)
@@ -106,6 +113,10 @@ fr|m_oversize|Assemblage de %s depuis le dépôt ToutWAF (%s parties, chacune v�
 fr|m_oversize_skip|Les gros paquets du dépôt ToutWAF n'ont pas pu être utilisés (%s) : ils viennent du dépôt FreeBSD amont
 fr|m_pkgs|Paquets : %s
 fr|m_pkg_fail|pkg install a échoué (voir plus haut) : relancez avec --no-mirror pour n'utiliser que le dépôt FreeBSD amont
+fr|m_compat_install|Le plan de données est compilé pour FreeBSD 14 et a besoin de libutil.so.9, que ce système n'a pas : installation de %s
+fr|m_compat_fail|Le paquet %s n'a pas pu être installé (voir plus haut), donc le plan de données ne peut pas démarrer : libutil.so.9 est absente. Installez-le avec : pkg install %s, puis relancez cet installateur
+fr|m_compat_still|libutil.so.9 reste absente après l'installation de %s : le plan de données ne peut pas démarrer
+fr|m_dg_dry_compat|sur FreeBSD 15 et suivants : pkg install %s quand le plan de données a besoin de libutil.so.9 et que le système ne l'a pas
 fr|m_pkg_bootstrap|Installation de l'outil pkg (amorçage depuis le dépôt FreeBSD)
 fr|m_pkg_bootstrap_fail|L'outil pkg est absent et n'a pas pu être amorcé (voir plus haut) : installez-le avec pkg bootstrap, puis relancez cet installateur
 fr|m_user_dirs|Utilisateur et répertoires prêts (%s)
@@ -114,6 +125,7 @@ fr|m_no_release|Le canal de publication est inaccessible (%s)
 fr|m_no_asset|ToutWAF %s n'a pas de build FreeBSD pour %s : voir docs/design/freebsd.md
 fr|m_sha_ok|SHA-256 vérifié
 fr|m_sha_bad|Le SHA-256 de l'archive ne correspond pas : installation refusée
+fr|m_yanked|La version %s a été retirée (yanked) et ne doit pas être installée. Installez la version courante, ou ajoutez --force pour passer outre.
 fr|m_sig_ok|Signature de la version vérifiée (clé %s)
 fr|m_sig_bad|La vérification de la signature de la version a ÉCHOUÉ : installation refusée
 fr|m_sig_missing|La version n'a pas de signature (SHA256SUMS.sig) : installation refusée
@@ -135,6 +147,8 @@ fr|m_bootstrap_fail|Le compte de la console n'a pas pu être créé : lancez tou
 fr|m_link_fail|Le plan de données n'a pas été relié à la console : voir %s
 fr|m_update_ok|Mis à jour : %s
 fr|m_update_none|Déjà à la dernière version (%s)
+fr|m_archive_ver|L'archive est de la version %s alors que la version annoncée est %s : un miroir qui rejoue une ancienne version signée ? Rien n'a été installé ni modifié
+fr|m_downgrade|La version %s est plus ancienne que la version installée %s : utilisez --force pour rétrograder. Rien n'a été modifié
 fr|m_rollback|La mise à jour a échoué (%s) : la version précédente a été remise
 fr|m_not_installed|ToutWAF n'est pas installé ici (%s manque) : lancez l'installateur sans --update
 fr|m_removed|ToutWAF supprimé ; configuration et données conservées dans %s (--purge les supprime)
@@ -181,6 +195,10 @@ es|m_oversize|Uniendo %s desde el repositorio de ToutWAF (%s partes, cada una ve
 es|m_oversize_skip|No se pudieron usar los paquetes grandes del repositorio de ToutWAF (%s): se toman del repositorio de FreeBSD
 es|m_pkgs|Paquetes: %s
 es|m_pkg_fail|pkg install falló (vea arriba): vuelva a ejecutar con --no-mirror para usar solo FreeBSD
+es|m_compat_install|El plano de datos está compilado para FreeBSD 14 y necesita libutil.so.9, que este sistema no tiene: instalando %s
+es|m_compat_fail|No se pudo instalar el paquete %s (vea arriba), así que el plano de datos no puede arrancar: falta libutil.so.9. Instálelo con: pkg install %s y vuelva a ejecutar este instalador
+es|m_compat_still|libutil.so.9 sigue sin estar tras instalar %s: el plano de datos no puede arrancar
+es|m_dg_dry_compat|en FreeBSD 15 y posteriores: pkg install %s cuando el plano de datos necesita libutil.so.9 y el sistema no la tiene
 es|m_pkg_bootstrap|Instalando la herramienta pkg (arranque desde el repositorio de FreeBSD)
 es|m_pkg_bootstrap_fail|Falta la herramienta pkg y no se pudo arrancar (vea arriba): instálela con pkg bootstrap y vuelva a ejecutar este instalador
 es|m_user_dirs|Usuario y directorios listos (%s)
@@ -189,6 +207,7 @@ es|m_no_release|No se puede acceder al canal de versiones (%s)
 es|m_no_asset|ToutWAF %s no tiene compilación de FreeBSD para %s: vea docs/design/freebsd.md
 es|m_sha_ok|SHA-256 verificado
 es|m_sha_bad|El SHA-256 del archivo no coincide: instalación rechazada
+es|m_yanked|La versión %s fue retirada (yanked) y no debe instalarse. Instale la versión actual o añada --force para ignorarlo.
 es|m_sig_ok|Firma de la versión verificada (clave %s)
 es|m_sig_bad|La verificación de la firma de la versión FALLÓ: instalación rechazada
 es|m_sig_missing|La versión no tiene firma (SHA256SUMS.sig): instalación rechazada
@@ -210,6 +229,8 @@ es|m_bootstrap_fail|No se pudo crear la cuenta de la consola: ejecute toutwaf-cp
 es|m_link_fail|El plano de datos no se enlazó con la consola: vea %s
 es|m_update_ok|Actualizado: %s
 es|m_update_none|Ya está en la última versión (%s)
+es|m_archive_ver|El archivo es de la versión %s pero la versión anunciada es %s: ¿un espejo que reproduce una versión firmada antigua? No se ha instalado ni modificado nada
+es|m_downgrade|La versión %s es anterior a la instalada %s: use --force para degradar. No se ha modificado nada
 es|m_rollback|La actualización falló (%s): se restauró la versión anterior
 es|m_not_installed|ToutWAF no está instalado aquí (falta %s): ejecute el instalador sin --update
 es|m_removed|ToutWAF eliminado; configuración y datos se conservan en %s (--purge los elimina)
@@ -256,6 +277,10 @@ de|m_oversize|%s wird aus der ToutWAF-Paketquelle zusammengesetzt (%s Teile, jed
 de|m_oversize_skip|Die großen Pakete der ToutWAF-Paketquelle konnten nicht verwendet werden (%s): sie kommen aus dem FreeBSD-Upstream-Repository
 de|m_pkgs|Pakete: %s
 de|m_pkg_fail|pkg install ist fehlgeschlagen (siehe oben): mit --no-mirror erneut starten, um nur FreeBSD-Upstream zu verwenden
+de|m_compat_install|Die Datenebene ist für FreeBSD 14 gebaut und braucht libutil.so.9, die dieses System nicht hat: %s wird installiert
+de|m_compat_fail|Das Paket %s konnte nicht installiert werden (siehe oben), daher kann die Datenebene nicht starten: libutil.so.9 fehlt. Installieren Sie es mit: pkg install %s und starten Sie diesen Installer erneut
+de|m_compat_still|libutil.so.9 fehlt nach der Installation von %s weiterhin: die Datenebene kann nicht starten
+de|m_dg_dry_compat|ab FreeBSD 15: pkg install %s, wenn die Datenebene libutil.so.9 braucht und das System sie nicht hat
 de|m_pkg_bootstrap|pkg wird installiert (Bootstrap aus dem FreeBSD-Repository)
 de|m_pkg_bootstrap_fail|pkg fehlt und konnte nicht installiert werden (siehe oben): mit pkg bootstrap installieren und diesen Installer erneut starten
 de|m_user_dirs|Benutzer und Verzeichnisse bereit (%s)
@@ -264,6 +289,7 @@ de|m_no_release|Der Release-Kanal ist nicht erreichbar (%s)
 de|m_no_asset|ToutWAF %s hat kein FreeBSD-Build für %s: siehe docs/design/freebsd.md
 de|m_sha_ok|SHA-256 geprüft
 de|m_sha_bad|Das SHA-256 des Archivs stimmt nicht überein: Installation abgelehnt
+de|m_yanked|Version %s wurde zurückgezogen (yanked) und darf nicht installiert werden. Die aktuelle Version installieren oder --force zum Übergehen angeben.
 de|m_sig_ok|Release-Signatur geprüft (Schlüssel %s)
 de|m_sig_bad|Die Prüfung der Release-Signatur ist FEHLGESCHLAGEN: Installation abgelehnt
 de|m_sig_missing|Das Release hat keine Signatur (SHA256SUMS.sig): Installation abgelehnt
@@ -285,6 +311,8 @@ de|m_bootstrap_fail|Das Konsolenkonto konnte nicht erstellt werden: toutwaf-cp b
 de|m_link_fail|Die Data Plane wurde nicht mit der Konsole verbunden: siehe %s
 de|m_update_ok|Aktualisiert: %s
 de|m_update_none|Bereits auf der neuesten Version (%s)
+de|m_archive_ver|Das Archiv ist Version %s, angekündigt ist aber %s: spielt ein Spiegel eine ältere signierte Version ab? Nichts wurde installiert oder geändert
+de|m_downgrade|Die Version %s ist älter als die installierte %s: --force zum Downgrade. Nichts wurde geändert
 de|m_rollback|Die Aktualisierung ist fehlgeschlagen (%s): die vorherige Version wurde zurückgelegt
 de|m_not_installed|ToutWAF ist hier nicht installiert (%s fehlt): Installer ohne --update starten
 de|m_removed|ToutWAF entfernt; Konfiguration und Daten bleiben in %s (--purge löscht sie)
@@ -331,6 +359,10 @@ it|m_oversize|Assemblaggio di %s dal repository ToutWAF (%s parti, ognuna verifi
 it|m_oversize_skip|Non è stato possibile usare i pacchetti grandi del repository ToutWAF (%s): vengono presi dal repository FreeBSD
 it|m_pkgs|Pacchetti: %s
 it|m_pkg_fail|pkg install non è riuscito (vedi sopra): rilanciare con --no-mirror per usare solo FreeBSD
+it|m_compat_install|Il piano dati è compilato per FreeBSD 14 e richiede libutil.so.9, che questo sistema non ha: installazione di %s
+it|m_compat_fail|Il pacchetto %s non è stato installato (vedi sopra), quindi il piano dati non può partire: manca libutil.so.9. Installarlo con: pkg install %s e rilanciare questo installer
+it|m_compat_still|libutil.so.9 manca ancora dopo l'installazione di %s: il piano dati non può partire
+it|m_dg_dry_compat|su FreeBSD 15 e successivi: pkg install %s quando il piano dati richiede libutil.so.9 e il sistema non ce l'ha
 it|m_pkg_bootstrap|Installazione dello strumento pkg (bootstrap dal repository FreeBSD)
 it|m_pkg_bootstrap_fail|Lo strumento pkg manca e non è stato possibile installarlo (vedi sopra): installarlo con pkg bootstrap e rilanciare questo installer
 it|m_user_dirs|Utente e directory pronti (%s)
@@ -339,6 +371,7 @@ it|m_no_release|Canale di rilascio non raggiungibile (%s)
 it|m_no_asset|ToutWAF %s non ha una build FreeBSD per %s: vedi docs/design/freebsd.md
 it|m_sha_ok|SHA-256 verificato
 it|m_sha_bad|Lo SHA-256 dell'archivio non corrisponde: installazione rifiutata
+it|m_yanked|La versione %s è stata ritirata (yanked) e non va installata. Installi la versione corrente o aggiunga --force per forzare.
 it|m_sig_ok|Firma della versione verificata (chiave %s)
 it|m_sig_bad|La verifica della firma della versione è FALLITA: installazione rifiutata
 it|m_sig_missing|La versione non ha firma (SHA256SUMS.sig): installazione rifiutata
@@ -360,6 +393,8 @@ it|m_bootstrap_fail|Impossibile creare l'account della console: eseguire toutwaf
 it|m_link_fail|Il data plane non è stato collegato alla console: vedi %s
 it|m_update_ok|Aggiornato: %s
 it|m_update_none|Già alla versione più recente (%s)
+it|m_archive_ver|L'archivio è della versione %s ma la versione annunciata è %s: un mirror che ripropone una vecchia versione firmata? Nulla è stato installato o modificato
+it|m_downgrade|La versione %s è più vecchia di quella installata %s: usare --force per il downgrade. Nulla è stato modificato
 it|m_rollback|L'aggiornamento non è riuscito (%s): la versione precedente è stata ripristinata
 it|m_not_installed|ToutWAF non è installato qui (manca %s): eseguire l'installer senza --update
 it|m_removed|ToutWAF rimosso; configurazione e dati restano in %s (--purge li elimina)
@@ -406,6 +441,10 @@ pt|m_oversize|A juntar %s a partir do repositório do ToutWAF (%s partes, cada u
 pt|m_oversize_skip|Não foi possível usar os pacotes grandes do repositório do ToutWAF (%s): vêm do repositório do FreeBSD
 pt|m_pkgs|Pacotes: %s
 pt|m_pkg_fail|pkg install falhou (veja acima): execute de novo com --no-mirror para usar só o FreeBSD
+pt|m_compat_install|O plano de dados é compilado para FreeBSD 14 e precisa de libutil.so.9, que este sistema não tem: a instalar %s
+pt|m_compat_fail|Não foi possível instalar o pacote %s (veja acima), por isso o plano de dados não consegue arrancar: falta libutil.so.9. Instale-o com: pkg install %s e execute este instalador de novo
+pt|m_compat_still|libutil.so.9 continua em falta depois de instalar %s: o plano de dados não consegue arrancar
+pt|m_dg_dry_compat|no FreeBSD 15 e posteriores: pkg install %s quando o plano de dados precisa de libutil.so.9 e o sistema não a tem
 pt|m_pkg_bootstrap|Instalando a ferramenta pkg (bootstrap a partir do repositório do FreeBSD)
 pt|m_pkg_bootstrap_fail|A ferramenta pkg não existe e não foi possível instalá-la (veja acima): instale-a com pkg bootstrap e execute este instalador de novo
 pt|m_user_dirs|Utilizador e diretórios prontos (%s)
@@ -414,6 +453,7 @@ pt|m_no_release|Não é possível aceder ao canal de versões (%s)
 pt|m_no_asset|O ToutWAF %s não tem compilação FreeBSD para %s: veja docs/design/freebsd.md
 pt|m_sha_ok|SHA-256 verificado
 pt|m_sha_bad|O SHA-256 do arquivo não corresponde: instalação recusada
+pt|m_yanked|A versão %s foi retirada (yanked) e não deve ser instalada. Instale a versão atual ou acrescente --force para ignorar.
 pt|m_sig_ok|Assinatura da versão verificada (chave %s)
 pt|m_sig_bad|A verificação da assinatura da versão FALHOU: instalação recusada
 pt|m_sig_missing|A versão não tem assinatura (SHA256SUMS.sig): instalação recusada
@@ -435,6 +475,8 @@ pt|m_bootstrap_fail|Não foi possível criar a conta da consola: execute toutwaf
 pt|m_link_fail|O plano de dados não foi ligado à consola: veja %s
 pt|m_update_ok|Atualizado: %s
 pt|m_update_none|Já está na versão mais recente (%s)
+pt|m_archive_ver|O arquivo é da versão %s mas a versão anunciada é %s: um espelho a repetir uma versão assinada antiga? Nada foi instalado nem alterado
+pt|m_downgrade|A versão %s é mais antiga do que a instalada %s: use --force para reverter. Nada foi alterado
 pt|m_rollback|A atualização falhou (%s): a versão anterior foi reposta
 pt|m_not_installed|O ToutWAF não está instalado aqui (falta %s): execute o instalador sem --update
 pt|m_removed|ToutWAF removido; configuração e dados mantidos em %s (--purge remove-os)
@@ -481,6 +523,10 @@ nl|m_oversize|%s wordt samengevoegd uit de ToutWAF-repository (%s delen, elk gec
 nl|m_oversize_skip|De grote pakketten van de ToutWAF-repository konden niet worden gebruikt (%s): ze komen uit de FreeBSD-upstreamrepository
 nl|m_pkgs|Pakketten: %s
 nl|m_pkg_fail|pkg install is mislukt (zie boven): start opnieuw met --no-mirror om alleen FreeBSD-upstream te gebruiken
+nl|m_compat_install|Het dataplane is gebouwd voor FreeBSD 14 en heeft libutil.so.9 nodig, die dit systeem niet heeft: %s wordt geïnstalleerd
+nl|m_compat_fail|Het pakket %s kon niet worden geïnstalleerd (zie boven), dus het dataplane kan niet starten: libutil.so.9 ontbreekt. Installeer het met: pkg install %s en start dit installatieprogramma opnieuw
+nl|m_compat_still|libutil.so.9 ontbreekt nog steeds na de installatie van %s: het dataplane kan niet starten
+nl|m_dg_dry_compat|op FreeBSD 15 en later: pkg install %s wanneer het dataplane libutil.so.9 nodig heeft en het systeem die niet heeft
 nl|m_pkg_bootstrap|pkg wordt geïnstalleerd (bootstrap vanuit de FreeBSD-repository)
 nl|m_pkg_bootstrap_fail|pkg ontbreekt en kon niet worden geïnstalleerd (zie boven): installeer het met pkg bootstrap en start dit installatieprogramma opnieuw
 nl|m_user_dirs|Gebruiker en mappen gereed (%s)
@@ -489,6 +535,7 @@ nl|m_no_release|Het releasekanaal is niet bereikbaar (%s)
 nl|m_no_asset|ToutWAF %s heeft geen FreeBSD-build voor %s: zie docs/design/freebsd.md
 nl|m_sha_ok|SHA-256 gecontroleerd
 nl|m_sha_bad|De SHA-256 van het archief komt niet overeen: installatie geweigerd
+nl|m_yanked|Versie %s is ingetrokken (yanked) en mag niet worden geïnstalleerd. Installeer de huidige versie of voeg --force toe om te negeren.
 nl|m_sig_ok|Releasehandtekening gecontroleerd (sleutel %s)
 nl|m_sig_bad|Controle van de releasehandtekening MISLUKT: installatie geweigerd
 nl|m_sig_missing|De release heeft geen handtekening (SHA256SUMS.sig): installatie geweigerd
@@ -510,6 +557,8 @@ nl|m_bootstrap_fail|Het consoleaccount kon niet worden aangemaakt: voer toutwaf-
 nl|m_link_fail|De data plane is niet aan de console gekoppeld: zie %s
 nl|m_update_ok|Bijgewerkt: %s
 nl|m_update_none|Al op de nieuwste versie (%s)
+nl|m_archive_ver|Het archief is versie %s maar de aangekondigde versie is %s: een mirror die een oudere ondertekende versie herhaalt? Er is niets geïnstalleerd of gewijzigd
+nl|m_downgrade|Versie %s is ouder dan de geïnstalleerde %s: gebruik --force om terug te gaan. Er is niets gewijzigd
 nl|m_rollback|De update is mislukt (%s): de vorige versie is teruggezet
 nl|m_not_installed|ToutWAF is hier niet geïnstalleerd (%s ontbreekt): start het installatieprogramma zonder --update
 nl|m_removed|ToutWAF verwijderd; configuratie en data blijven in %s (--purge verwijdert ze)
@@ -556,6 +605,10 @@ ru|m_oversize|Сборка %s из репозитория ToutWAF (%s часте
 ru|m_oversize_skip|Не удалось использовать большие пакеты репозитория ToutWAF (%s): они берутся из репозитория FreeBSD
 ru|m_pkgs|Пакеты: %s
 ru|m_pkg_fail|pkg install завершилась с ошибкой (см. выше): повторите с --no-mirror, чтобы использовать только репозиторий FreeBSD
+ru|m_compat_install|Плоскость данных собрана для FreeBSD 14 и требует libutil.so.9, которой нет в этой системе: устанавливается %s
+ru|m_compat_fail|Не удалось установить пакет %s (см. выше), поэтому плоскость данных не запустится: отсутствует libutil.so.9. Установите его командой: pkg install %s и повторите запуск установщика
+ru|m_compat_still|libutil.so.9 по-прежнему отсутствует после установки %s: плоскость данных не запустится
+ru|m_dg_dry_compat|в FreeBSD 15 и новее: pkg install %s, если плоскости данных нужна libutil.so.9, а в системе её нет
 ru|m_pkg_bootstrap|Установка pkg (начальная загрузка из репозитория FreeBSD)
 ru|m_pkg_bootstrap_fail|pkg отсутствует и не удалось его установить (см. выше): установите его командой pkg bootstrap и повторите запуск установщика
 ru|m_user_dirs|Пользователь и каталоги готовы (%s)
@@ -564,6 +617,7 @@ ru|m_no_release|Канал релизов недоступен (%s)
 ru|m_no_asset|У ToutWAF %s нет сборки FreeBSD для %s: см. docs/design/freebsd.md
 ru|m_sha_ok|SHA-256 проверен
 ru|m_sha_bad|SHA-256 архива не совпадает: установка отклонена
+ru|m_yanked|Версия %s отозвана (yanked) и не должна устанавливаться. Установите текущую версию или добавьте --force, чтобы обойти.
 ru|m_sig_ok|Подпись релиза проверена (ключ %s)
 ru|m_sig_bad|Проверка подписи релиза НЕ ПРОЙДЕНА: установка отклонена
 ru|m_sig_missing|У релиза нет подписи (SHA256SUMS.sig): установка отклонена
@@ -585,6 +639,8 @@ ru|m_bootstrap_fail|Не удалось создать учётную запис
 ru|m_link_fail|Data plane не связан с консолью: см. %s
 ru|m_update_ok|Обновлено: %s
 ru|m_update_none|Уже установлена последняя версия (%s)
+ru|m_archive_ver|Архив относится к версии %s, а объявлена версия %s: зеркало подставляет старый подписанный выпуск? Ничего не установлено и не изменено
+ru|m_downgrade|Версия %s старше установленной %s: для понижения используйте --force. Ничего не изменено
 ru|m_rollback|Обновление не удалось (%s): прежняя версия возвращена
 ru|m_not_installed|ToutWAF здесь не установлен (нет %s): запустите установщик без --update
 ru|m_removed|ToutWAF удалён; настройки и данные сохранены в %s (--purge удаляет их)
@@ -631,6 +687,10 @@ zh|m_oversize|正在从 ToutWAF 仓库合并 %s（%s 个分块，均已校验）
 zh|m_oversize_skip|无法使用 ToutWAF 仓库中的大型软件包（%s）：改从 FreeBSD 官方仓库获取
 zh|m_pkgs|软件包：%s
 zh|m_pkg_fail|pkg install 失败（见上文）：请加 --no-mirror 重试，仅使用 FreeBSD 官方仓库
+zh|m_compat_install|数据平面是为 FreeBSD 14 编译的，需要 libutil.so.9，而本系统没有：正在安装 %s
+zh|m_compat_fail|无法安装软件包 %s（见上文），因此数据平面无法启动：缺少 libutil.so.9。请执行：pkg install %s，然后重新运行此安装程序
+zh|m_compat_still|安装 %s 后仍缺少 libutil.so.9：数据平面无法启动
+zh|m_dg_dry_compat|在 FreeBSD 15 及更高版本：当数据平面需要 libutil.so.9 而系统没有时，执行 pkg install %s
 zh|m_pkg_bootstrap|正在安装 pkg 工具（从 FreeBSD 仓库引导）
 zh|m_pkg_bootstrap_fail|缺少 pkg 工具且无法引导安装（见上文）：请用 pkg bootstrap 安装后重新运行此安装程序
 zh|m_user_dirs|用户和目录已就绪（%s）
@@ -639,6 +699,7 @@ zh|m_no_release|无法访问发布通道（%s）
 zh|m_no_asset|ToutWAF %s 没有适用于 %s 的 FreeBSD 构建：参见 docs/design/freebsd.md
 zh|m_sha_ok|SHA-256 校验通过
 zh|m_sha_bad|压缩包的 SHA-256 不匹配：拒绝安装
+zh|m_yanked|版本 %s 已被撤回（yanked），不应安装。请安装当前版本，或添加 --force 强制安装。
 zh|m_sig_ok|已验证发布签名（密钥 %s）
 zh|m_sig_bad|发布签名验证失败：拒绝安装
 zh|m_sig_missing|该版本没有签名（SHA256SUMS.sig）：拒绝安装
@@ -660,6 +721,8 @@ zh|m_bootstrap_fail|无法创建控制台账户：请运行 toutwaf-cp bootstrap
 zh|m_link_fail|数据平面未与控制台关联：参见 %s
 zh|m_update_ok|已更新：%s
 zh|m_update_none|已是最新版本（%s）
+zh|m_archive_ver|归档的版本是 %s，但公布的版本是 %s：是否有镜像在重放旧的已签名版本？未安装或修改任何内容
+zh|m_downgrade|版本 %s 比已安装的 %s 旧：使用 --force 降级。未做任何更改
 zh|m_rollback|更新失败（%s）：已恢复上一版本
 zh|m_not_installed|此处未安装 ToutWAF（缺少 %s）：请不带 --update 运行安装程序
 zh|m_removed|ToutWAF 已移除；配置和数据保留在 %s（--purge 将其删除）
@@ -706,6 +769,10 @@ ar|m_oversize|جارٍ تجميع %s من مستودع ToutWAF (%s أجزاء، 
 ar|m_oversize_skip|تعذّر استخدام الحزم الكبيرة من مستودع ToutWAF (%s): ستُجلب من مستودع FreeBSD الرسمي
 ar|m_pkgs|الحزم: %s
 ar|m_pkg_fail|فشل pkg install (انظر أعلاه): أعد التشغيل مع --no-mirror لاستخدام مستودع FreeBSD فقط
+ar|m_compat_install|مستوى البيانات مبني لنظام FreeBSD 14 ويحتاج إلى libutil.so.9 غير الموجودة في هذا النظام: جارٍ تثبيت %s
+ar|m_compat_fail|تعذّر تثبيت الحزمة %s (انظر أعلاه) ولذلك لا يمكن تشغيل مستوى البيانات: libutil.so.9 غير موجودة. ثبّتها بالأمر: pkg install %s ثم أعد تشغيل هذا المثبّت
+ar|m_compat_still|ما زالت libutil.so.9 غير موجودة بعد تثبيت %s: لا يمكن تشغيل مستوى البيانات
+ar|m_dg_dry_compat|على FreeBSD 15 وما بعده: pkg install %s عندما يحتاج مستوى البيانات إلى libutil.so.9 ولا تكون موجودة في النظام
 ar|m_pkg_bootstrap|جارٍ تثبيت أداة pkg (تهيئة من مستودع FreeBSD)
 ar|m_pkg_bootstrap_fail|أداة pkg غير موجودة وتعذّر تثبيتها (انظر أعلاه): ثبّتها باستخدام pkg bootstrap ثم أعد تشغيل هذا المثبّت
 ar|m_user_dirs|المستخدم والمجلدات جاهزة (%s)
@@ -714,6 +781,7 @@ ar|m_no_release|تعذّر الوصول إلى قناة الإصدارات (%s)
 ar|m_no_asset|لا يوجد إصدار FreeBSD من ToutWAF %s لـ %s: انظر docs/design/freebsd.md
 ar|m_sha_ok|تم التحقق من SHA-256
 ar|m_sha_bad|SHA-256 للأرشيف غير مطابق: تم رفض التثبيت
+ar|m_yanked|تم سحب الإصدار %s (yanked) ولا يجب تثبيته. ثبّت الإصدار الحالي أو أضف --force للتجاوز.
 ar|m_sig_ok|تم التحقق من توقيع الإصدار (المفتاح %s)
 ar|m_sig_bad|فشل التحقق من توقيع الإصدار: تم رفض التثبيت
 ar|m_sig_missing|الإصدار بلا توقيع (SHA256SUMS.sig): تم رفض التثبيت
@@ -735,6 +803,8 @@ ar|m_bootstrap_fail|تعذّر إنشاء حساب لوحة التحكم: شغّ
 ar|m_link_fail|لم يُربط مستوى البيانات بلوحة التحكم: انظر %s
 ar|m_update_ok|تم التحديث: %s
 ar|m_update_none|الإصدار الأحدث مثبّت بالفعل (%s)
+ar|m_archive_ver|الأرشيف خاص بالإصدار %s بينما الإصدار المعلن هو %s: هل يعيد خادم مرآة بث إصدار موقّع قديم؟ لم يتم تثبيت أو تغيير أي شيء
+ar|m_downgrade|الإصدار %s أقدم من المثبّت %s: استخدم --force للرجوع. لم يتم تغيير أي شيء
 ar|m_rollback|فشل التحديث (%s): أُعيد الإصدار السابق
 ar|m_not_installed|ToutWAF غير مثبّت هنا (%s مفقود): شغّل المثبّت بدون --update
 ar|m_removed|أُزيل ToutWAF؛ بقيت الإعدادات والبيانات في %s (--purge يحذفها)
@@ -1228,7 +1298,7 @@ case "${1:-request}" in
     { valid_comp "$comp" && valid_channel "$chan" && valid_request_version "$ver" && valid_job "$job"; } || { S_JOB=""; fail "invalid update request"; }
     write_status
     plog "update requested: component=$comp channel=$chan version=$ver"
-    if [ "$dg" = 1 ]; then fail "a downgrade is not offered on FreeBSD (run the installer by hand with --version). Nothing was changed"; fi
+    if [ "$dg" = 1 ]; then fail "a downgrade is not offered on FreeBSD (run the installer by hand with --version and --force). Nothing was changed"; fi
     if [ "$xonly" = 1 ]; then
       S_STATE=succeeded; S_PHASE=Done; S_MSG="there are no extras for FreeBSD: nothing to install"; S_FINISHED="$(date +%s)"; write_status; plog "$S_MSG"; exit 0
     fi
@@ -1240,6 +1310,7 @@ case "${1:-request}" in
     case "$base" in http://*|https://*) case "$base" in *[!A-Za-z0-9._~:/?#@!$\&=+%,-]*) ;; *) set -- "$@" --base-url "$base";; esac;; esac
     S_PHASE="Running the installer"; write_status
     rm -f "$OUT" "$RCF"
+    exec >/dev/null 2>&1 </dev/null
     daemon -f -p "$PIDF" -o "$OUT" /bin/sh -c 'sh "$0" "$@"; echo $? >"'"$RCF"'"' "$INST" "$@"
     i=0
     while [ ! -f "$RCF" ]; do
@@ -1356,13 +1427,21 @@ EOF_H6
   done
 }
 
+usage() {
+  cat <<'EOF_USAGE'
+Options:  --dry-run  --yes  --features LIST  --no-mirror  --repo-url URL  --packages-only  --no-packages  --no-start  --no-portacl  --no-pf
+          --update [--force]  --uninstall [--purge]  --channel stable|dev  --version X.Y.Z[.W]  --tarball FILE  --base-url URL  --lang CODE
+          --home DIR  --component all|cp|dp  --cp-url URL  --enroll-token T  --cp-ca FILE  --agent  --no-agent
+          --public-host H  --cp-port N  --http-port N  --https-port N  --emit-rc DIR  --emit-helpers DIR
+EOF_USAGE
+}
 need_value() { [ $# -ge 2 ] || { detect_lang; die "$(t m_bad_value "$1" "")"; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1;; --yes|-y) YES=1;; --no-mirror) MIRROR=0;; --packages-only) PKGONLY=1;; --no-packages) NOPKG=1;;
     --no-agent) NO_AGENT=1; WITH_AGENT=0;; --agent) WITH_AGENT=1; NO_AGENT=0;;
     --no-start) NOSTART=1;; --no-portacl) NOPORTACL=1;; --no-pf) NOPF=1;;
-    --update) ACTION=update;; --uninstall) ACTION=uninstall;; --purge) PURGE=1;;
+    --update) ACTION=update;; --force) FORCE=1;; --uninstall) ACTION=uninstall;; --purge) PURGE=1;;
     --features) need_value "$@"; shift; FEATURES="$1"; FEAT_GIVEN=1;; --repo-url) need_value "$@"; shift; REPO_BASE="$1";;
     --channel) need_value "$@"; shift; CHANNEL="$1";; --version) need_value "$@"; shift; WANT_VERSION="$1";;
     --tarball) need_value "$@"; shift; TARBALL="$1";; --base-url) need_value "$@"; shift; BASE_URL="$1";;
@@ -1372,7 +1451,7 @@ while [ $# -gt 0 ]; do
     --public-host) need_value "$@"; shift; PUBLIC_HOST="$1";;
     --cp-port) need_value "$@"; shift; CP_PORT="$1";; --http-port) need_value "$@"; shift; HTTP_PORT="$1";; --https-port) need_value "$@"; shift; HTTPS_PORT="$1";;
     --emit-rc) need_value "$@"; shift; EMIT="$1";; --emit-helpers) need_value "$@"; shift; EMIT_HELPERS="$1";;
-    -h|--help) printf '%s\n' '# ToutWAF installer for FreeBSD 14 and 15 (amd64; no archive is published for arm64: its data plane is not built).' '#' '#   fetch -o - https://repo.qu3ntin.com/toutwaf/toutwaf/-/raw/main/install-freebsd.sh | sh        (or: sh install-freebsd.sh [options])' '#' '# What it does, in this order (each step is repeated safely: running it again is an update of what changed):' '#   1. packages: the ToutWAF package repository first (signed with its own key, whose fingerprint is embedded below and never fetched from the' '#      same place), the FreeBSD upstream repository as fallback, short timeouts. The list follows the --features you ask for.' '#   2. the user `toutwaf`, the home /var/toutwaf (bin conf data logs), the state directories of the root helpers.' '#   3. the release: channel.json, the archive toutwaf-freebsd-<arch>.tar.gz, SHA256SUMS and its Ed25519 signature (checked against the embedded' '#      public key, refused when missing or wrong), the SHA-256 of the archive; the programs are installed atomically, the previous ones kept as *.prev.' '#   4. the root helpers (toutwaf-fw, -vpn, -jobs, -time, -upgrade, -patch) and toutwaf_helpers, the one root daemon that replaces the systemd' '#      path units and timers; the rc.d scripts; log rotation (newsyslog); a devd(8) rule that wakes the daemon when an interface changes;' '#      mac_portacl(4) so that the unprivileged data plane can listen on 80 and 443.' '#   5. pf: the anchors of ToutWAF in /etc/pf.conf (translation anchors before the filter rules, filter anchors last), checked with pfctl -n first.' '#   6. configuration (never overwritten: new defaults go to *.dist), the console account (toutwaf-cp bootstrap), the link of the local data plane.' '#   7. services enabled in rc.conf and started; the console address, the one-time setup link and the administrator password are printed once.' '# --update downloads the latest release the same way, keeps the configuration, restarts the services, checks their health and puts the previous' '# programs back when it fails. --uninstall removes the programs, the services and the pf anchors (configuration and data stay unless --purge).' '# The antivirus is not offered on FreeBSD.' '#' '# Options:  --dry-run  --yes  --features LIST  --no-mirror  --repo-url URL  --packages-only  --no-packages  --no-start  --no-portacl  --no-pf' '#           --update  --uninstall [--purge]  --channel stable|dev  --version X.Y.Z[.W]  --tarball FILE  --base-url URL  --lang CODE  --home DIR' '#           --component all|cp|dp  --cp-url URL --enroll-token T --cp-ca FILE   (a data plane that joins an existing control plane)' '#           --no-agent   a data plane that joins a control plane also gets the ToutWAF agent of its machine, enrolled by itself (it serves the DNS' '#                        role when the console gives it to the node; no port, no role by itself); --no-agent refuses it (also TOUTWAF_NO_AGENT=1;' '#                        remembered in <conf>/no-agent for the updates), --agent takes the refusal back' '#           --public-host H  --cp-port N  --http-port N  --https-port N  --emit-rc DIR  --emit-helpers DIR' '# Environment (tests): TOUTWAF_FBSD_ROOT (prefix of every written path), TOUTWAF_FBSD_TIMEOUT, TOUTWAF_RELEASE_PUBKEY (raw key, base64, or a file),' '#           TOUTWAF_FBSD_REPO (package repository base), TOUTWAF_SRC_PRIMARY (release source)' 'set -eu' ''; exit 0;;
+    -h|--help) usage; exit 0;;
     *) detect_lang; die "$(t m_unknown_opt "$1")";;
   esac; shift
 done
@@ -1792,9 +1871,50 @@ fetch_channel() {
   CH_BUILD="$(printf '%s' "$flat" | sed -n 's/.*"build"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1/p' | head -n1)"
   [ -n "$CH_VERSION" ] || die "$(t m_no_release "$(release_base)")"
 }
+ch_yanked() { printf '%s' "$flat" | sed -n 's/.*"yanked"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' | grep -qF "\"$1\""; }
+ver_canon() { printf '%s' "$1" | sed 's/^\([0-9]*\.[0-9]*\.[0-9]*\)\.0$/\1/; s/^\([0-9]*\.[0-9]*\.[0-9]*\)\.0-/\1-/'; }
 ch_asset_sha() { printf '%s' "$flat" | grep -o '{[^{}]*}' | grep -F '"name"' | grep -F "\"$1\"" | head -n1 | sed -n 's/.*"sha256"[[:space:]]*:[[:space:]]*"\([0-9a-fA-F]*\)".*/\1/p' | tr 'A-F' 'a-f'; }
 
 SRC_DIR=""; RESOLVED_VERSION=""
+ver_older() {
+  awk -v a="$1" -v b="$2" 'function cmp(x, y,   i, p, q, cx, cy, px, py, n, m, nx, ny) {
+      i = index(x, "-"); cx = i ? substr(x, 1, i - 1) : x; px = i ? substr(x, i + 1) : ""
+      i = index(y, "-"); cy = i ? substr(y, 1, i - 1) : y; py = i ? substr(y, i + 1) : ""
+      split(cx, p, "."); split(cy, q, ".")
+      for (i = 1; i <= 4; i++) { if (p[i] + 0 < q[i] + 0) return -1; if (p[i] + 0 > q[i] + 0) return 1 }
+      if (px == py) return 0
+      if (px == "") return 1
+      if (py == "") return -1
+      n = split(px, p, "."); m = split(py, q, ".")
+      for (i = 1; i <= n && i <= m; i++) {
+        nx = p[i] ~ /^[0-9]+$/; ny = q[i] ~ /^[0-9]+$/
+        if (nx && ny) { if (p[i] + 0 != q[i] + 0) return p[i] + 0 < q[i] + 0 ? -1 : 1 }
+        else if (nx != ny) return nx ? -1 : 1
+        else if (p[i] "" != q[i] "") return p[i] "" < q[i] "" ? -1 : 1
+      }
+      return n < m ? -1 : (n > m ? 1 : 0)
+    }
+    BEGIN { exit cmp(a, b) < 0 ? 0 : 1 }'
+}
+is_version() { printf '%s' "$1" | grep -Eq '^[0-9]+(\.[0-9]+){2,3}(-[0-9A-Za-z.-]+)?$'; }
+current_version() {
+  _cv=""
+  [ ! -x "$(p "$BIN_DIR/toutwaf-cp")" ] || _cv="$("$(p "$BIN_DIR/toutwaf-cp")" version 2>/dev/null | awk 'NR==1{print $2}')"
+  if [ -z "$_cv" ] && [ -x "$(p "$BIN_DIR/toutwaf-dp")" ]; then _cv="$("$(p "$BIN_DIR/toutwaf-dp")" --version 2>/dev/null | awk 'NR==1{print $2}')"; fi
+  printf '%s' "$_cv"
+}
+refuse_downgrade() {
+  [ "$ACTION" = update ] && [ "$FORCE" = 0 ] || return 0
+  _cur="$(current_version)"
+  is_version "$_cur" && ver_older "$RESOLVED_VERSION" "$_cur" || return 0
+  die "$(t m_downgrade "$RESOLVED_VERSION" "$_cur")"
+}
+check_archive_version() {
+  [ -f "$SRC_DIR/VERSION" ] || return 0
+  _av="$(head -n1 "$SRC_DIR/VERSION" | tr -d ' \t\r\n')"
+  if is_version "$_av" && ! ver_older "$_av" "$RESOLVED_VERSION" && ! ver_older "$RESOLVED_VERSION" "$_av"; then return 0; fi
+  die "$(t m_archive_ver "$_av" "$RESOLVED_VERSION")"
+}
 obtain_release() {
   if [ -n "$TARBALL" ]; then
     [ -f "$TARBALL" ] || die "$(t m_bad_value --tarball "$TARBALL")"
@@ -1805,6 +1925,9 @@ obtain_release() {
     [ "$ARCHN" != arm64 ] || die "$(t m_arm64)"
     fetch_channel
     RESOLVED_VERSION="${WANT_VERSION:-$CH_VERSION}"
+    is_version "$RESOLVED_VERSION" || die "$(t m_bad_value --version "$RESOLVED_VERSION")"
+    if [ "$FORCE" = 0 ] && ch_yanked "$(ver_canon "$RESOLVED_VERSION")"; then die "$(t m_yanked "$RESOLVED_VERSION")"; fi
+    refuse_downgrade
     asset="toutwaf-freebsd-$ARCHN.tar.gz"
     rel="$(release_base)/releases/$RESOLVED_VERSION"
     q=""; case "$(release_base)" in http://*|https://*) if [ "$RESOLVED_VERSION" = "$CH_VERSION" ] && [ -n "$CH_BUILD" ]; then q="?b=$CH_BUILD"; fi;; esac
@@ -1828,17 +1951,18 @@ obtain_release() {
   tar -xzf "$tb" -C "$TMP/x" || die "$(t m_bad_value --tarball "$tb")"
   _c="$(find "$TMP/x" -type d -name bin | head -n1)"
   if [ -n "$_c" ]; then SRC_DIR="$(dirname "$_c")"; else SRC_DIR="$TMP/x"; fi
+  [ -n "$TARBALL" ] || check_archive_version
 }
 same_file() { cmp -s "$1" "$2"; }
 install_binary() {
   _name="$1"; _src="$SRC_DIR/bin/$_name"; _dst="$(p "$BIN_DIR/$_name")"
   [ -e "$_src" ] || die "$(t m_dg_rel_missing "$_name")"
   if [ -x "$_dst" ] && same_file "$_src" "$_dst"; then info "$(t m_uptodate "$_name")"; return 1; fi
-  [ ! -x "$_dst" ] || cp -p "$_dst" "$_dst.prev"
+  [ ! -x "$_dst" ] || { cp -p "$_dst" "$_dst.prev" && SWAPPED="$SWAPPED $_name"; }
   install -m 0755 "$_src" "$_dst.new" && mv -f "$_dst.new" "$_dst" || die "$(t m_dg_install_fail "$_dst")"
   info "$(t m_installed "$_dst")"
 }
-CHANGED_BINS=0
+CHANGED_BINS=0; SWAPPED=""
 install_release() {
   if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_bins "$BIN_DIR" "$DATA_DIR")"; return 0; fi
   for b in toutwaf-cp toutwaf-dp; do
@@ -1847,7 +1971,7 @@ install_release() {
   done
   if [ "$COMPONENT" != dp ]; then
     if [ ! -x "$(p "$BIN_DIR/toutwafctl")" ] || ! same_file "$SRC_DIR/bin/toutwaf-cp" "$(p "$BIN_DIR/toutwafctl")"; then
-      [ ! -x "$(p "$BIN_DIR/toutwafctl")" ] || cp -p "$(p "$BIN_DIR/toutwafctl")" "$(p "$BIN_DIR/toutwafctl.prev")"
+      [ ! -x "$(p "$BIN_DIR/toutwafctl")" ] || { cp -p "$(p "$BIN_DIR/toutwafctl")" "$(p "$BIN_DIR/toutwafctl.prev")" && SWAPPED="$SWAPPED toutwafctl"; }
       install -m 0755 "$SRC_DIR/bin/toutwaf-cp" "$(p "$BIN_DIR/toutwafctl.new")" && mv -f "$(p "$BIN_DIR/toutwafctl.new")" "$(p "$BIN_DIR/toutwafctl")"
     fi
     if [ -d "$SRC_DIR/agent-dist" ]; then
@@ -1902,8 +2026,8 @@ EOF
 setup_devd() {
   f="$(p /usr/local/etc/devd/toutwaf.conf)"
   mkdir -p "$(dirname "$f")"
-  printf '%s\n' '# Written by toutwaf-install: an event of a network interface wakes toutwaf_helpers (the pf rules follow the addresses of the machine).' \
-    'notify 100 {' '	match "system"	"IFNET";' '	action "/usr/bin/touch /var/run/toutwaf-ifnet";' '};' >"$f.new"
+  printf '%s\n' '# Written by toutwaf-install: an interface that appears or disappears wakes toutwaf_helpers (the pf rules follow the addresses of the machine); link events are left to dhclient.' \
+    'notify 100 {' '	match "system"	"IFNET";' '	match "type"	"(ATTACH|DETACH)";' '	action "/usr/bin/touch /var/run/toutwaf-ifnet";' '};' >"$f.new"
   if cmp -s "$f.new" "$f"; then rm -f "$f.new"; return 0; fi
   mv -f "$f.new" "$f"
   if [ -z "$ROOT" ]; then service devd restart >/dev/null 2>&1 || true; fi
@@ -1965,6 +2089,7 @@ setup_pf() {
   pf_merge "$conf" >"$TMP/pf.conf.new"
   if cmp -s "$conf" "$TMP/pf.conf.new"; then info "$(t m_pf_same /etc/pf.conf)"; else
     if [ -z "$ROOT" ]; then
+      kldstat -q -m pf 2>/dev/null || kldload pf 2>/dev/null || true
       if ! out="$(pfctl -n -f "$TMP/pf.conf.new" 2>&1)"; then warn "$(t m_pf_bad /etc/pf.conf "$(printf '%s' "$out" | head -n1)")"; return 0; fi
     fi
     bak="$conf.toutwaf-save"; [ -e "$bak" ] || cp -p "$conf" "$bak" 2>/dev/null || true
@@ -2192,7 +2317,28 @@ node_agent_step() {
   return 0
 }
 
+dp_lib_missing() {
+  [ -f "$1" ] || return 1
+  ldd "$1" 2>/dev/null | grep -q 'libutil\.so\.9.*not found'
+}
+ensure_compat() {
+  case "$COMPONENT" in all|dp) ;; *) return 0;; esac
+  [ "${MAJOR:-0}" -ge 15 ] 2>/dev/null || return 0
+  _cpk="compat14x-$ARCH"
+  if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_compat "$_cpk")"; return 0; fi
+  dp_lib_missing "$SRC_DIR/bin/toutwaf-dp" || return 0
+  say "$(t m_compat_install "$_cpk")"
+  if ! pkg -N >/dev/null 2>&1; then
+    say "$(t m_pkg_bootstrap)"
+    env ASSUME_ALWAYS_YES=yes pkg bootstrap -f || die "$(t m_compat_fail "$_cpk" "$_cpk")"
+  fi
+  pkg update -f >/dev/null 2>&1 || true
+  pkg install -y "$_cpk" || die "$(t m_compat_fail "$_cpk" "$_cpk")"
+  if dp_lib_missing "$SRC_DIR/bin/toutwaf-dp"; then die "$(t m_compat_still "$_cpk")"; fi
+}
+
 obtain_release
+ensure_compat
 install_release
 install_helpers
 setup_portacl
@@ -2208,7 +2354,7 @@ if [ "$ACTION" = update ]; then
   if [ "$DRY" = 0 ] && [ "$NOSTART" = 0 ] && [ "$CHANGED_BINS" = 1 ]; then
     sleep "${TOUTWAF_FBSD_SETTLE:-3}"
     if ! healthy; then
-      for b in toutwaf-cp toutwaf-dp toutwafctl; do
+      for b in $SWAPPED; do
         if [ -f "$(p "$BIN_DIR/$b.prev")" ]; then cp -p "$(p "$BIN_DIR/$b.prev")" "$(p "$BIN_DIR/$b.new")" && mv -f "$(p "$BIN_DIR/$b.new")" "$(p "$BIN_DIR/$b")"; fi
       done
       for s in $(service_list); do service "$s" restart >/dev/null 2>&1 || true; done

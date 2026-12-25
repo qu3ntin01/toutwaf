@@ -6070,6 +6070,7 @@ ver|void|*|unsupported|init|-|-
 distro|nixos|-|NixOS|-|major|-
 ver|nixos|*|unsupported|layout|-|-
 freebsd|14.5|tested|amd64
+freebsd|15.1|tested|amd64
 TW_PLATFORMS
 }
 PLATFORMS="$(read_platforms)"
@@ -9969,6 +9970,7 @@ Restart=always
 RestartSec=1s
 OOMScoreAdjust=-500
 $(sd_opt 240 MemoryHigh=85%)
+TimeoutStartSec=10min
 TimeoutStopSec=40s
 WatchdogSec=60s
 LimitNOFILE=1048576
@@ -10521,7 +10523,7 @@ downgrade_grant() {
   return 0
 }
 fetch_installer() {
-  local t="$1" want="$2" out="$3" d ch build="" q="" k listed got rc
+  local t="$1" want="$2" out="$3" d ch build="" q="" k listed got rc arch asset asum av
   VWHY=""
   d="$(mktemp -d)" || { VWHY="no temporary directory"; return 1; }
   if [ "$want" = latest ] || [ -z "$want" ]; then
@@ -10560,9 +10562,52 @@ fetch_installer() {
   head -c2 "$out" | grep -q '^#!' || { VWHY="install.sh is not a script"; rm -rf "$d"; return 1; }
   got="$(sha256sum "$out" | cut -d' ' -f1)"
   [ "$got" = "$listed" ] || { VWHY="install.sh does not match the signed SHA256SUMS of $want (listed ${listed:0:12}, downloaded ${got:0:12})"; rm -rf "$d"; return 1; }
+  case "$(uname -m)" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) arch="$(uname -m)";; esac
+  asset="toutwaf-linux-$arch.tar.gz"
+  asum="$(sed -n "s/^\([0-9A-Fa-f]\{64\}\)[[:space:]][[:space:]]*\*\{0,1\}toutwaf-linux-$arch\.tar\.gz[[:space:]]*\$/\1/p" "$d/SHA256SUMS" | tr 'A-F' 'a-f' | tail -n1)"
+  [ -n "$asum" ] || { VWHY="the signed SHA256SUMS of $want does not list $asset"; rm -rf "$d"; return 1; }
+  av="$(archive_version "$t/releases/$want/$asset$q" "$asum" "$d" "toutwaf-$want-linux-$arch")" || { VWHY="$asset of $want cannot be downloaded or does not match the signed SHA256SUMS"; rm -rf "$d"; return 1; }
+  { valid_version "$av" && [ "$av" != latest ]; } || { VWHY="the signed archive of $want names no version: it cannot be told from an older release"; rm -rf "$d"; return 1; }
+  [ "$(ver_canon "$av")" = "$(ver_canon "$want")" ] || { VWHY="the signed files are the ones of version $av, not of $want (an older release replayed by this source?)"; rm -rf "$d"; return 1; }
   SVER="$want"
   rm -rf "$d"
   return 0
+}
+ver_canon() { local v="${1:-}" c p=""; c="${v%%-*}"; case "$v" in *-*) p="-${v#*-}";; esac; [[ "$c" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.0$ ]] && c="${c%.0}"; printf '%s%s' "$c" "$p"; }
+ver_older() {
+  local LC_ALL=C i x y p="" q="" nx ny
+  local -a a b
+  { valid_version "${1:-}" && valid_version "${2:-}" && [ "$1" != latest ] && [ "$2" != latest ]; } || return 1
+  IFS=. read -ra a <<<"${1%%-*}"; IFS=. read -ra b <<<"${2%%-*}"
+  for i in 0 1 2 3; do
+    x="${a[i]:-0}"; y="${b[i]:-0}"
+    [ "$x" -ge "$y" ] || return 0
+    [ "$x" -le "$y" ] || return 1
+  done
+  case "$1" in *-*) p="${1#*-}";; esac
+  case "$2" in *-*) q="${2#*-}";; esac
+  [ -n "$p" ] || return 1
+  [ -n "$q" ] || return 0
+  IFS=. read -ra a <<<"$p"; IFS=. read -ra b <<<"$q"
+  for ((i = 0; i < ${#a[@]} && i < ${#b[@]}; i++)); do
+    x="${a[i]}"; y="${b[i]}"
+    [ "$x" != "$y" ] || continue
+    nx=0; ny=0; [[ "$x" =~ ^[0-9]+$ ]] && nx=1; [[ "$y" =~ ^[0-9]+$ ]] && ny=1
+    if [ "$nx$ny" = 11 ]; then
+      if [ "${#x}" != "${#y}" ]; then [ "${#x}" -lt "${#y}" ]; return; fi
+    elif [ "$nx" = 1 ]; then return 0
+    elif [ "$ny" = 1 ]; then return 1
+    fi
+    [[ "$x" < "$y" ]]; return
+  done
+  [ "${#a[@]}" -lt "${#b[@]}" ]
+}
+archive_version() {
+  local url="$1" sum="$2" d="$3" top="$4" ta=()
+  if tar --version 2>/dev/null | grep -q 'GNU tar'; then ta=(--wildcards --no-wildcards-match-slash '*/VERSION'); else ta=("$top/VERSION"); fi
+  { curl_s -fsSL --connect-timeout 15 --max-time 900 "$url" 2>>"$plogf" | tee /dev/fd/9 2>/dev/null | sha256sum | cut -d' ' -f1 >"$d/asum"; } 9>&1 | tar -xzO -f - "${ta[@]}" >"$d/aver" 2>/dev/null
+  [ "$(cat "$d/asum" 2>/dev/null)" = "$sum" ] || return 1
+  head -n1 "$d/aver" 2>/dev/null | tr -d ' \t\r\n' | cut -c1-80
 }
 trap on_exit EXIT
 
@@ -10646,6 +10691,9 @@ case "${1:-request}" in
       [ -n "${TOUTWAF_INSTALLER_URL:-}" ] && SVER="$ver"
       downgrade_grant "$SVER" || fail "ALLOW_DOWNGRADE needs the flag of root, and $VWHY. As root: toutwafctl upgrade-host allow-downgrade --version ${SVER:-X}. Nothing was changed"
       plog "downgrade allowed by $CONF_DIR/allow-downgrade for $SVER (consumed by this update)"
+    fi
+    if [ "$dg" != 1 ] && [ -n "$SVER" ] && ver_older "$SVER" "$S_FROM"; then
+      fail "the release $SVER is older than the installed $S_FROM: refused. To go back on purpose, as root: toutwafctl upgrade-host allow-downgrade --version $SVER. Nothing was changed"
     fi
     xonly="$(req_get EXTRAS_ONLY)"
     if [ "$xonly" = 1 ]; then args=(--extras-only --component "$comp" --channel "$chan" --yes --no-color --quiet)
@@ -13426,30 +13474,46 @@ svc_diag() {
   return 0
 }
 
+CP_REPLACED=0
 rollback_dp() {
   svc_diag toutwaf-dp
+  local tried=0 back=0
   warn "$(t w_rollback)"
   if [ -x "$BIN_DIR/toutwaf-dp.prev" ]; then
+    tried=1
     mv -f "$BIN_DIR/toutwaf-dp.prev" "$BIN_DIR/toutwaf-dp"
     selinux_label_bin
     systemctl restart toutwaf-dp || true
-    wait_healthy && warn "$(t dg_rolled_back)" || warn "$(t dg_rollback_bad "journalctl -u toutwaf-dp")"
+    if wait_healthy; then back=1; fi
+  fi
+  if [ "$back" = 0 ] && [ "$ACTION" = update ] && [ "$CP_REPLACED" = 1 ] && [ "${TOUTWAF_UPDATE_DB_HANDLED:-0}" != 1 ] && [ -x "$BIN_DIR/toutwaf-cp.prev" ]; then
+    tried=1
+    systemctl stop toutwaf-cp 2>/dev/null || true
+    restore_cp || warn "$(t dg_rollback_bad "journalctl -u toutwaf-cp")"
+    systemctl restart toutwaf-dp || true
+    if wait_healthy; then back=1; fi
+  fi
+  if [ "$back" = 1 ]; then warn "$(t dg_rolled_back)"
+  elif [ "$tried" = 1 ]; then warn "$(t dg_rollback_bad "journalctl -u toutwaf-dp")"
   else
     warn "$(t dg_no_prev "journalctl -u toutwaf-dp")"
   fi
   die "$(t dg_not_healthy "toutwaf-dp" "$(t w_rollback)")"
 }
 DB_BACKUP_DIR=""
+restore_cp() {
+  mv -f "$BIN_DIR/toutwaf-cp.prev" "$BIN_DIR/toutwaf-cp"
+  if [ -n "$DB_BACKUP_DIR" ] && [ -d "$DB_BACKUP_DIR" ]; then [ -e "$DB_BACKUP_DIR/toutwaf.db-wal" ] || rm -f "$DATA_DIR/toutwaf.db-wal" "$DATA_DIR/toutwaf.db-shm"; cp -dR --preserve=mode,timestamps --no-preserve=context,ownership "$DB_BACKUP_DIR"/. "$DATA_DIR"/ 2>/dev/null && chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR" 2>/dev/null || true; selinux_restore "$DATA_DIR"; fi
+  selinux_label_bin
+  systemctl restart toutwaf-cp || true
+  TOUTWAF_CP_PREP_HANDOFF=0 wait_cp_healthy
+}
 rollback_cp() {
   svc_diag toutwaf-cp
   warn "$(t w_rollback)"
   systemctl stop toutwaf-cp 2>/dev/null || true
   if [ -x "$BIN_DIR/toutwaf-cp.prev" ]; then
-    mv -f "$BIN_DIR/toutwaf-cp.prev" "$BIN_DIR/toutwaf-cp"
-    if [ -n "$DB_BACKUP_DIR" ] && [ -d "$DB_BACKUP_DIR" ]; then [ -e "$DB_BACKUP_DIR/toutwaf.db-wal" ] || rm -f "$DATA_DIR/toutwaf.db-wal" "$DATA_DIR/toutwaf.db-shm"; cp -dR --preserve=mode,timestamps --no-preserve=context,ownership "$DB_BACKUP_DIR"/. "$DATA_DIR"/ 2>/dev/null && chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR" 2>/dev/null || true; selinux_restore "$DATA_DIR"; fi
-    selinux_label_bin
-    systemctl restart toutwaf-cp || true
-    TOUTWAF_CP_PREP_HANDOFF=0 wait_cp_healthy && warn "$(t dg_rolled_back)" || warn "$(t dg_rollback_bad "journalctl -u toutwaf-cp")"
+    restore_cp && warn "$(t dg_rolled_back)" || warn "$(t dg_rollback_bad "journalctl -u toutwaf-cp")"
   else
     warn "$(t dg_no_prev "journalctl -u toutwaf-cp")"
   fi
@@ -14730,7 +14794,7 @@ phase_binaries() {
     if install_binary toutwafctl; then CHANGED=1; fi
   fi
   if want_cp; then
-    if install_binary toutwaf-cp; then CHANGED=1; fi
+    if install_binary toutwaf-cp; then CHANGED=1; CP_REPLACED=1; fi
     keep_installer_copy
     install_agent_dist
     install_extras

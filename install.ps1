@@ -90,7 +90,7 @@ $ConfFile = Join-Path $ConfDir 'installer.conf'
 $script:WinMinClient = 17763
 $script:WinMinServer = 14393
 $script:WinEditions = @(
-    @{ Kind = 'client'; Name = 'Windows 11'; Build = 22000; Status = 'tested'; Tested = @(26200) }
+    @{ Kind = 'client'; Name = 'Windows 11'; Build = 22000; Status = 'tested'; Tested = @(26100, 26200) }
     @{ Kind = 'client'; Name = 'Windows 10'; Build = 17763; Status = 'tested'; Tested = @(19044) }
     @{ Kind = 'server'; Name = 'Windows Server 2025'; Build = 26100; Status = 'tested'; Tested = @(26100) }
     @{ Kind = 'server'; Name = 'Windows Server 2022'; Build = 20348; Status = 'tested'; Tested = @(20348) }
@@ -6607,6 +6607,11 @@ function Invoke-Links {
     return 0
 }
 
+function Remove-ProgramFiles([string]$dir) {
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return }
+    Get-ChildItem -LiteralPath $dir -Force -File | Where-Object { $_.Name -like 'toutwaf*' } | Remove-Item -Force
+    if (-not @(Get-ChildItem -LiteralPath $dir -Force).Count) { Remove-Item -LiteralPath $dir -Force }
+}
 function Invoke-Uninstall {
     Write-Banner
     Box-Top (T 'un_title'); Box-Bottom
@@ -6626,7 +6631,7 @@ function Invoke-Uninstall {
     $path = [Environment]::GetEnvironmentVariable('Path', 'Machine')
     if ($path -like "*$InstallDir*") { [Environment]::SetEnvironmentVariable('Path', (($path -split ';' | Where-Object { $_ -and $_ -ne $InstallDir }) -join ';'), 'Machine') }
     Start-Sleep -Seconds 1
-    if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir }
+    Remove-ProgramFiles $InstallDir
     if ($Purge -and (Test-Path $DataRoot)) { Remove-Item -Recurse -Force $DataRoot; Write-Out ('  {0}{1}{2} {3}' -f $script:Grn, $script:OkM, $script:R, (T 'un_purged')) }
     else { Write-Out ('  {0}{1}{2} {3}' -f $script:Grn, $script:OkM, $script:R, (T 'un_kept' @($ConfDir, $DataDir))) }
     Write-Out ('  ' + (T 'done'))
@@ -6718,12 +6723,14 @@ function Use-ViaRepo {
     Write-Info (T 'pw_repo_src' @($base))
 }
 function Save-FromSources([string]$relPath, [string]$out, [string]$query = '', [int]$timeout = 30) {
+    $retry = 0
     while ($true) {
         try { Invoke-WebRequest -UseBasicParsing -Uri ((Get-RepoBase) + '/' + $relPath + $query) -OutFile $out -TimeoutSec $timeout; return }
         catch {
             if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
             Write-InstallLog "download $relPath from $(Get-RepoBase): $($_.Exception.Message)"
-            if (-not $BaseUrl -and -not $env:TOUTWAF_BASE_URL -and (Step-SrcFallback)) { continue }
+            if ((Test-WebTransient $_.Exception) -and $retry -lt $script:RetryWaits.Count) { Start-Sleep -Milliseconds $script:RetryWaits[$retry]; $retry++; continue }
+            if (-not $BaseUrl -and -not $env:TOUTWAF_BASE_URL -and (Step-SrcFallback)) { $retry = 0; continue }
             throw
         }
     }
@@ -6811,9 +6818,17 @@ function Test-SemverLess([string]$a, [string]$b) {
 }
 $script:ChEmpty = $false
 $script:ChQuery = ''
+$script:RetryWaits = @(400, 1200)
+function Test-WebTransient($err) {
+    $r = $err.Response
+    if ($null -eq $r) { return $true }
+    $c = [int]$r.StatusCode
+    return ($c -ge 500 -or $c -eq 429)
+}
 function Get-ChannelJson {
     $script:ChEmpty = $false
-    foreach ($attempt in 1, 2, 3) {
+    $retry = 0
+    for ($attempt = 1; $attempt -le 6; $attempt++) {
         try {
             $r = Invoke-WebRequest -UseBasicParsing -Uri ((Get-RepoBase) + '/channel.json' + $script:ChQuery) -TimeoutSec 20
             $j = $r.Content | ConvertFrom-Json
@@ -6822,7 +6837,8 @@ function Get-ChannelJson {
             break
         } catch {
             Write-InstallLog "channel.json: $($_.Exception.Message)"
-            if (-not $BaseUrl -and -not $env:TOUTWAF_BASE_URL -and (Step-SrcFallback)) { continue }
+            if ((Test-WebTransient $_.Exception) -and $retry -lt $script:RetryWaits.Count) { Start-Sleep -Milliseconds $script:RetryWaits[$retry]; $retry++; continue }
+            if (-not $BaseUrl -and -not $env:TOUTWAF_BASE_URL -and (Step-SrcFallback)) { $retry = 0; continue }
             break
         }
     }
