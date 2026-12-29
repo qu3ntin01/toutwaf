@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "version": "0.9.0",
+  "build": "e2717127df44",
+  "channel": "stable",
+  "released_at": "2026-12-29T23:50:10Z",
+  "assets": [
+    {
+      "name": "toutwaf-linux-amd64.tar.gz",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 90217588,
+      "sha256": "ffa2e129eccc69ea6894f983117322a30ab03b12f5924c41be6d06babd36a961"
+    },
+    {
+      "name": "toutwaf-freebsd-amd64.tar.gz",
+      "os": "freebsd",
+      "arch": "amd64",
+      "size": 89821167,
+      "sha256": "0796f8e93a1e68cb5503beb6c068d6ec521c31289155c654bc9fd10fd9063f4e"
+    },
+    {
+      "name": "toutwaf-windows-amd64.zip",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 93847509,
+      "sha256": "1f8ac38a7db283eb99073f0013987b7adcaf913533dd05bdd1149867d9b470a6"
+    },
+    {
+      "name": "toutwaf-windows-arm64.zip",
+      "os": "windows",
+      "arch": "arm64",
+      "size": 90048272,
+      "sha256": "ba01dde3b1a11b7913212137673e590b94a7db2df2f277b351dba46aed7aa291"
+    },
+    {
+      "name": "toutwaf-extras.tar.gz",
+      "os": "any",
+      "arch": "any",
+      "size": 24070772,
+      "sha256": "70928d5f29c28726376717e50584c9019f4f6343cb89a7300552b6af13ba8ce1",
+      "kind": "extras",
+      "part": 1,
+      "parts": 1
+    }
+  ],
+  "skipped": [
+    {
+      "target": "linux-arm64",
+      "reason": "disabled in settings"
+    },
+    {
+      "target": "freebsd-arm64",
+      "reason": "disabled in settings"
+    }
+  ],
+  "notes": "## ToutWAF 0.9.0 : console repensée, exceptions guidées, suivi après publication, coffre de sauvegarde\n\nTraductions : `NOTES-0.9.0.\u003clangue\u003e.md` (ar, de, en, es, it, nl, pt, ru, zh).\n\n### Changements de comportement à la mise à jour\n\n- **Thèmes :** la console propose trois thèmes, Aurora (par défaut), Orbit et Crystal. Les anciens thèmes sont retirés ; un choix enregistré devient Aurora, avec le mode clair ou sombre et la couleur d'accent conservés.\n- **Listes d'autorisation expirées :** quand tous les pays ou tous les numéros de réseau (ASN) autorisés ont expiré, les pays ou réseaux identifiés sont refusés jusqu'à ce que vous ajoutiez une entrée ou désactiviez la liste. Vérifiez vos listes avant de mettre à jour.\n- **Rôles limités à un site :** ils n'accèdent qu'aux actions qui concernent leurs sites. Vérifiez les comptes concernés.\n- **Suivi après publication :** actif par défaut, il vous avertit sans rien annuler.\n\n### Nouveau\n\n- **Console.** Nouvelle apparence sur ordinateur et téléphone. Les fiches s'ouvrent dans des fenêtres à menu latéral, avec une adresse de page complète et un retour d'une fenêtre à l'autre ; les listes se rafraîchissent après une modification. Favoris et pages récentes avec Aurora.\n- **Exceptions guidées.** « Laisser passer cette requête » : ToutWAF rejoue la requête refusée et propose les exceptions qui la laissent passer. Rien n'est créé sans votre confirmation.\n- **Après publication.** Après chaque publication, ToutWAF compare les refus avec la version précédente. Vous choisissez : être averti, revenir automatiquement à la version précédente, ou ne rien surveiller.\n- **Alertes :** nouveaux réglages et mise en sourdine d'un problème pendant une durée choisie.\n- **Coffre de sauvegarde.** Liez un serveur ToutPanel Backup installé sur une autre machine, après vérification de l'empreinte de son certificat. Attribuez chaque machine et chaque site à une organisation. Les organisations consultent l'état et l'historique de leurs sites (« Sauvegardes de mes sites »).\n- **Sauvegarde par client.** Une organisation peut lancer la sauvegarde de son site et en restaurer une copie ; rien n'est écrasé. Elle peut autoriser son prestataire à consulter, ou aussi à sauvegarder et restaurer. Sur une machine partagée, seul l'administrateur de la plateforme le fait.\n- « Tout sauvegarder » : une seule action demande la sauvegarde de toutes les machines inscrites sur le serveur de sauvegarde, avec un résultat par machine. ToutWAF lui-même et les serveurs non inscrits ne sont pas couverts.\n- Bouton « Télécharger » : la copie restaurée d'un site se récupère depuis la console, sous forme d'archive.\n- Installation du serveur de sauvegarde par SSH : depuis la console, ToutWAF installe un serveur ToutPanel Backup sur une autre machine puis le lie.\n- Alerte de sauvegarde : une sauvegarde de site en échec déclenche une alerte, et le site n'est plus affiché comme protégé.\n- **Protection d'API :** avertissement quand le refus des clients non enregistrés ne peut pas s'appliquer ; la restriction d'adresses d'un webhook peut être retirée, la signature restant vérifiée.\n- **Mises à jour système :** les paquets qui seraient supprimés sont nommés et peuvent être acceptés pour une seule exécution manuelle. Les nœuds et serveurs à agent doivent avoir le nouveau moteur.\n\n### Détection\n\n- Moins de faux refus : aux niveaux stricts, des signaux seulement descriptifs ne s'additionnent plus jusqu'au blocage ; une redirection OAuth vers la machine de l'utilisateur n'est plus prise pour une attaque.\n- Davantage de charges d'attaque reconnues.\n\n### Sécurité\n\n- Contrôles d'accès renforcés entre organisations et pour les rôles limités.\n- Inspection des requêtes et vérification des adresses contactées par ToutWAF renforcées.\n- La mise à jour est recommandée.\n\n### Ce qui est corrigé\n\n- La simulation et le rejeu d'une requête utilisent le vrai moteur ; si celui-ci ne répond pas, la console l'indique.\n- Mises à jour système (dnf, yum) : le remplacement d'un ancien noyau n'est plus compté comme une suppression de paquet ; un serveur en attente d'accord n'interrompt plus la vague.\n- La liste des machines du réseau local reste ouverte quand on revient sur le champ.\n- Le menu ne replie plus la section qu'on vient d'ouvrir.\n- Évènements envoyés par les nœuds : un lot renvoyé n'est compté qu'une fois, un lot trop gros ou abîmé est refusé, et la file d'attente du nœud continue d'avancer.\n\n### Ressources\n\n- Une seule langue est chargée au démarrage de la console, et ses fichiers sont compressés à l'envoi. Lectures des évènements revues côté plan de contrôle. Sous Linux, le moteur utilise un autre allocateur mémoire (mimalloc). Aucun chiffre de performance n'est annoncé.\n\n### Mise à jour\n\nDepuis la 0.8.2 : depuis la console, puis mettre à jour les agents des nœuds.\n\n### Non prouvé, limites\n\n- Coffre de sauvegarde : essai réel réussi en machine virtuelle avec un serveur ToutPanel Backup (liaison, sauvegarde, restauration identique, isolation entre clients) ; les autres fonctions du coffre sont couvertes par des tests automatisés.\n- Mises à jour système : pas d'essai sur une machine dnf réelle ni sur un nœud sans SSH.\n- Non vérifié pour cette version sur les machines des clients : installation, mise à jour, retour arrière et mises à jour système sur chaque système de la liste.\n- Non vérifié pour cette version : installateur et service sur Windows (amd64 et arm64), cartes ARM 64 bits et FreeBSD.\n- Non vérifié pour cette version avec des services et équipements tiers réels : ToutPanel, autorité de certification, registrar DNS, box et pare-feu, messagerie, ToutDNS et ToutPVR.\n- Non vérifié pour cette version en conditions réelles : parcours de console, réseaux multiples, base MariaDB, rotation des clés, flotte de nœuds et protection d'API.\n- Non vérifié : Firefox, Safari et les navigateurs mobiles.\n- Non vérifié pour cette version : endurance sur plusieurs heures et débit jusqu'à 25 Gbit/s.\n- Non relu : les traductions, par des locuteurs natifs.\n- Non réalisé : test d'intrusion par un tiers, audit de confidentialité indépendant et relecture juridique.\n- Non vérifié : la copie de secours hors ligne de la clé de signature.\n- Non clos : des défauts relevés par les audits de novembre 2026 (sécurité, ventes, fonctions) restent ouverts dans cette version\n- Non inclus dans cette version : les modules d'intégration sont des téléchargements séparés, non testés par la porte de cette version"
+}
