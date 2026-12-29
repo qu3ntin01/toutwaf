@@ -647,6 +647,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = 'the archive holds no toutwaf-backup'
         'dg_bkc_contract' = 'the client speaks ''{0}'', this ToutWAF drives toutwaf-backup-engine/1'
         'dg_bkc_write' = 'cannot write {0}'
+        'dg_data_owner' = 'The folder {0} already exists and belongs to an account without administrator rights. Nothing was changed. Check its content, then remove it or give it to the Administrators group, and run the installer again.'
         'pw_repo_sha' = 'index.json does not match index.json.sha256'
         'pw_repo_sig' = 'index.json is not signed by the ToutWAF repository key'
         'pw_repo_channel' = 'the repository serves the {0} channel, not {1}'
@@ -1233,6 +1234,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = 'l''archive ne contient pas toutwaf-backup'
         'dg_bkc_contract' = 'le client parle ''{0}'', ce ToutWAF pilote toutwaf-backup-engine/1'
         'dg_bkc_write' = 'impossible d''\u00e9crire {0}'
+        'dg_data_owner' = 'Le dossier {0} existe d\u00e9j\u00e0 et appartient \u00e0 un compte sans droits d\u2019administrateur. Rien n\u2019a \u00e9t\u00e9 modifi\u00e9. V\u00e9rifiez son contenu, puis supprimez-le ou donnez-le au groupe Administrateurs, et relancez l\u2019installateur.'
         'pw_repo_sha' = 'index.json ne correspond pas \u00e0 index.json.sha256'
         'pw_repo_sig' = 'index.json n''est pas sign\u00e9 par la cl\u00e9 du d\u00e9p\u00f4t ToutWAF'
         'pw_repo_channel' = 'le d\u00e9p\u00f4t sert le canal {0}, pas {1}'
@@ -1819,6 +1821,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = 'el archivo no contiene toutwaf-backup'
         'dg_bkc_contract' = 'el cliente habla ''{0}''; este ToutWAF maneja toutwaf-backup-engine/1'
         'dg_bkc_write' = 'no se puede escribir {0}'
+        'dg_data_owner' = 'La carpeta {0} ya existe y pertenece a una cuenta sin derechos de administrador. No se ha cambiado nada. Compruebe su contenido, despu\u00e9s elim\u00ednela o as\u00edgnela al grupo Administradores y vuelva a ejecutar el instalador.'
         'pw_repo_sha' = 'index.json no coincide con index.json.sha256'
         'pw_repo_sig' = 'index.json no est\u00e1 firmado con la clave del repositorio de ToutWAF'
         'pw_repo_channel' = 'el repositorio sirve el canal {0}, no {1}'
@@ -2405,6 +2408,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = 'das Archiv enth\u00e4lt kein toutwaf-backup'
         'dg_bkc_contract' = 'der Client spricht ''{0}'', dieses ToutWAF steuert toutwaf-backup-engine/1'
         'dg_bkc_write' = '{0} kann nicht geschrieben werden'
+        'dg_data_owner' = 'Der Ordner {0} ist bereits vorhanden und geh\u00f6rt einem Konto ohne Administratorrechte. Es wurde nichts ge\u00e4ndert. Pr\u00fcfen Sie den Inhalt, l\u00f6schen Sie den Ordner oder \u00fcbertragen Sie ihn an die Gruppe Administratoren und starten Sie das Installationsprogramm erneut.'
         'pw_repo_sha' = 'index.json stimmt nicht mit index.json.sha256 \u00fcberein'
         'pw_repo_sig' = 'index.json ist nicht mit dem Schl\u00fcssel des ToutWAF-Repositorys signiert'
         'pw_repo_channel' = 'das Repository liefert den Kanal {0}, nicht {1}'
@@ -2991,6 +2995,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = 'l''archivio non contiene toutwaf-backup'
         'dg_bkc_contract' = 'il client parla ''{0}'', questo ToutWAF gestisce toutwaf-backup-engine/1'
         'dg_bkc_write' = 'impossibile scrivere {0}'
+        'dg_data_owner' = 'La cartella {0} esiste gi\u00e0 e appartiene a un account senza diritti di amministratore. Nulla \u00e8 stato modificato. Controllare il contenuto, quindi eliminarla o assegnarla al gruppo Administrators ed eseguire di nuovo il programma di installazione.'
         'pw_repo_sha' = 'index.json non corrisponde a index.json.sha256'
         'pw_repo_sig' = 'index.json non \u00e8 firmato con la chiave del repository ToutWAF'
         'pw_repo_channel' = 'il repository serve il canale {0}, non {1}'
@@ -3577,6 +3582,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = 'o arquivo n\u00e3o cont\u00e9m toutwaf-backup'
         'dg_bkc_contract' = 'o cliente fala ''{0}''; este ToutWAF controla toutwaf-backup-engine/1'
         'dg_bkc_write' = 'n\u00e3o \u00e9 poss\u00edvel escrever {0}'
+        'dg_data_owner' = 'A pasta {0} j\u00e1 existe e pertence a uma conta sem direitos de administrador. Nada foi alterado. Verifique o conte\u00fado, depois elimine-a ou atribua-a ao grupo Administradores e execute novamente o instalador.'
         'pw_repo_sha' = 'index.json n\u00e3o corresponde a index.json.sha256'
         'pw_repo_sig' = 'index.json n\u00e3o est\u00e1 assinado pela chave do reposit\u00f3rio ToutWAF'
         'pw_repo_channel' = 'o reposit\u00f3rio serve o canal {0}, n\u00e3o {1}'
@@ -4163,6 +4169,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = 'het archief bevat geen toutwaf-backup'
         'dg_bkc_contract' = 'de client spreekt ''{0}'', deze ToutWAF stuurt toutwaf-backup-engine/1 aan'
         'dg_bkc_write' = '{0} kan niet worden geschreven'
+        'dg_data_owner' = 'De map {0} bestaat al en is van een account zonder beheerdersrechten. Er is niets gewijzigd. Controleer de inhoud, verwijder de map daarna of geef haar aan de groep Administrators en start het installatieprogramma opnieuw.'
         'pw_repo_sha' = 'index.json komt niet overeen met index.json.sha256'
         'pw_repo_sig' = 'index.json is niet ondertekend met de sleutel van de ToutWAF-repository'
         'pw_repo_channel' = 'de repository levert het kanaal {0}, niet {1}'
@@ -4749,6 +4756,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = '\u0432 \u0430\u0440\u0445\u0438\u0432\u0435 \u043d\u0435\u0442 toutwaf-backup'
         'dg_bkc_contract' = '\u043a\u043b\u0438\u0435\u043d\u0442 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442 ''{0}'', \u0430 \u044d\u0442\u043e\u0442 ToutWAF \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0441 toutwaf-backup-engine/1'
         'dg_bkc_write' = '\u043d\u0435 \u0443\u0434\u0430\u0451\u0442\u0441\u044f \u0437\u0430\u043f\u0438\u0441\u0430\u0442\u044c {0}'
+        'dg_data_owner' = '\u041f\u0430\u043f\u043a\u0430 {0} \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442 \u0438 \u043f\u0440\u0438\u043d\u0430\u0434\u043b\u0435\u0436\u0438\u0442 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438 \u0431\u0435\u0437 \u043f\u0440\u0430\u0432 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u0430. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e. \u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0441\u043e\u0434\u0435\u0440\u0436\u0438\u043c\u043e\u0435, \u0437\u0430\u0442\u0435\u043c \u0443\u0434\u0430\u043b\u0438\u0442\u0435 \u043f\u0430\u043f\u043a\u0443 \u0438\u043b\u0438 \u043f\u0435\u0440\u0435\u0434\u0430\u0439\u0442\u0435 \u0435\u0451 \u0433\u0440\u0443\u043f\u043f\u0435 \u00ab\u0410\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u044b\u00bb \u0438 \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a \u0441\u043d\u043e\u0432\u0430.'
         'pw_repo_sha' = 'index.json \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u0435\u0442 \u0441 index.json.sha256'
         'pw_repo_sig' = 'index.json \u043d\u0435 \u043f\u043e\u0434\u043f\u0438\u0441\u0430\u043d \u043a\u043b\u044e\u0447\u043e\u043c \u0440\u0435\u043f\u043e\u0437\u0438\u0442\u043e\u0440\u0438\u044f ToutWAF'
         'pw_repo_channel' = '\u0440\u0435\u043f\u043e\u0437\u0438\u0442\u043e\u0440\u0438\u0439 \u043e\u0442\u0434\u0430\u0451\u0442 \u043a\u0430\u043d\u0430\u043b {0}, \u0430 \u043d\u0435 {1}'
@@ -5335,6 +5343,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = '\u5f52\u6863\u4e2d\u6ca1\u6709 toutwaf-backup'
         'dg_bkc_contract' = '\u5ba2\u6237\u7aef\u4f7f\u7528\u7684\u662f ''{0}''\uff0c\u800c\u6b64 ToutWAF \u9a71\u52a8\u7684\u662f toutwaf-backup-engine/1'
         'dg_bkc_write' = '\u65e0\u6cd5\u5199\u5165 {0}'
+        'dg_data_owner' = '\u6587\u4ef6\u5939 {0} \u5df2\u5b58\u5728\uff0c\u4e14\u5c5e\u4e8e\u6ca1\u6709\u7ba1\u7406\u5458\u6743\u9650\u7684\u8d26\u6237\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002\u8bf7\u68c0\u67e5\u5176\u5185\u5bb9\uff0c\u7136\u540e\u5c06\u5176\u5220\u9664\u6216\u5c06\u6240\u6709\u8005\u8bbe\u4e3a Administrators \u7ec4\uff0c\u518d\u91cd\u65b0\u8fd0\u884c\u5b89\u88c5\u7a0b\u5e8f\u3002'
         'pw_repo_sha' = 'index.json \u4e0e index.json.sha256 \u4e0d\u7b26'
         'pw_repo_sig' = 'index.json \u672a\u4f7f\u7528 ToutWAF \u4ed3\u5e93\u5bc6\u94a5\u7b7e\u540d'
         'pw_repo_channel' = '\u4ed3\u5e93\u63d0\u4f9b\u7684\u662f {0} \u901a\u9053\uff0c\u800c\u4e0d\u662f {1}'
@@ -5921,6 +5930,7 @@ $script:Catalog = @{
         'dg_bkc_noexe' = '\u0644\u0627 \u064a\u062d\u062a\u0648\u064a \u0627\u0644\u0623\u0631\u0634\u064a\u0641 \u0639\u0644\u0649 toutwaf-backup'
         'dg_bkc_contract' = '\u064a\u062a\u062d\u062f\u062b \u0627\u0644\u0639\u0645\u064a\u0644 ''{0}''\u060c \u0628\u064a\u0646\u0645\u0627 \u064a\u0642\u0648\u062f ToutWAF \u0647\u0630\u0627 toutwaf-backup-engine/1'
         'dg_bkc_write' = '\u064a\u062a\u0639\u0630\u0651\u0631 \u0643\u062a\u0627\u0628\u0629 {0}'
+        'dg_data_owner' = '\u0627\u0644\u0645\u062c\u0644\u062f {0} \u0645\u0648\u062c\u0648\u062f \u0628\u0627\u0644\u0641\u0639\u0644 \u0648\u064a\u0645\u0644\u0643\u0647 \u062d\u0633\u0627\u0628 \u0644\u0627 \u064a\u062a\u0645\u062a\u0639 \u0628\u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0627\u0644\u0645\u0633\u0624\u0648\u0644. \u0644\u0645 \u064a\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0623\u064a \u0634\u064a\u0621. \u062a\u062d\u0642\u0651\u0642 \u0645\u0646 \u0645\u062d\u062a\u0648\u0627\u0647\u060c \u062b\u0645 \u0627\u062d\u0630\u0641\u0647 \u0623\u0648 \u0627\u0646\u0642\u0644 \u0645\u0644\u0643\u064a\u062a\u0647 \u0625\u0644\u0649 \u0645\u062c\u0645\u0648\u0639\u0629 \u0627\u0644\u0645\u0633\u0624\u0648\u0644\u064a\u0646 \u0648\u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0645\u062b\u0628\u0651\u062a.'
         'pw_repo_sha' = '\u0644\u0627 \u064a\u0637\u0627\u0628\u0642 index.json \u0627\u0644\u0645\u0644\u0641 index.json.sha256'
         'pw_repo_sig' = 'index.json \u063a\u064a\u0631 \u0645\u0648\u0642\u064e\u0651\u0639 \u0628\u0645\u0641\u062a\u0627\u062d \u0645\u0633\u062a\u0648\u062f\u0639 ToutWAF'
         'pw_repo_channel' = '\u064a\u0642\u062f\u0651\u0645 \u0627\u0644\u0645\u0633\u062a\u0648\u062f\u0639 \u0627\u0644\u0642\u0646\u0627\u0629 {0}\u060c \u0648\u0644\u064a\u0633 {1}'
@@ -7397,6 +7407,18 @@ function Invoke-LinkLocalDp {
     Write-InstallLog "data plane link: $act (changed=$chg)"
 }
 
+function Get-TrustedOwners {
+    $ids = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+    try { $ids += @(Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction Stop | ForEach-Object { $_.SID.Value }) } catch { $null = $_ }
+    return $ids
+}
+
+function Assert-DataRootOwner {
+    if ($env:OS -ne 'Windows_NT' -or -not (Test-Path -LiteralPath $DataRoot)) { return }
+    $owner = (Get-Acl -LiteralPath $DataRoot).GetOwner([Security.Principal.SecurityIdentifier]).Value
+    if ((Get-TrustedOwners) -notcontains $owner) { throw (T 'dg_data_owner' @($DataRoot)) }
+}
+
 function Set-Acls {
     icacls $DataRoot /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
     icacls $DataDir /grant '*S-1-5-19:(OI)(CI)M' | Out-Null
@@ -7610,6 +7632,7 @@ function Invoke-InstallFlow([string]$action) {
     New-Item -ItemType Directory -Path $tmp | Out-Null
     $script:DbBackup = ''
     try {
+        Assert-DataRootOwner
         $script:NewBuild = ''
         if (-not $ZipPath) { Resolve-Release }
         if ($action -eq 'update' -and -not $ZipPath -and -not $Force) {

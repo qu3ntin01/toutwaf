@@ -5514,6 +5514,16 @@ nl|dg_bkc_write|%s kan niet worden geschreven
 ru|dg_bkc_write|не удаётся записать %s
 zh|dg_bkc_write|无法写入 %s
 ar|dg_bkc_write|يتعذّر كتابة %s
+en|dg_data_owner|The folder %s already exists and belongs to an account without administrator rights. Nothing was changed. Check its content, then remove it or give it to the Administrators group, and run the installer again.
+fr|dg_data_owner|Le dossier %s existe déjà et appartient à un compte sans droits d’administrateur. Rien n’a été modifié. Vérifiez son contenu, puis supprimez-le ou donnez-le au groupe Administrateurs, et relancez l’installateur.
+es|dg_data_owner|La carpeta %s ya existe y pertenece a una cuenta sin derechos de administrador. No se ha cambiado nada. Compruebe su contenido, después elimínela o asígnela al grupo Administradores y vuelva a ejecutar el instalador.
+de|dg_data_owner|Der Ordner %s ist bereits vorhanden und gehört einem Konto ohne Administratorrechte. Es wurde nichts geändert. Prüfen Sie den Inhalt, löschen Sie den Ordner oder übertragen Sie ihn an die Gruppe Administratoren und starten Sie das Installationsprogramm erneut.
+it|dg_data_owner|La cartella %s esiste già e appartiene a un account senza diritti di amministratore. Nulla è stato modificato. Controllare il contenuto, quindi eliminarla o assegnarla al gruppo Administrators ed eseguire di nuovo il programma di installazione.
+pt|dg_data_owner|A pasta %s já existe e pertence a uma conta sem direitos de administrador. Nada foi alterado. Verifique o conteúdo, depois elimine-a ou atribua-a ao grupo Administradores e execute novamente o instalador.
+nl|dg_data_owner|De map %s bestaat al en is van een account zonder beheerdersrechten. Er is niets gewijzigd. Controleer de inhoud, verwijder de map daarna of geef haar aan de groep Administrators en start het installatieprogramma opnieuw.
+ru|dg_data_owner|Папка %s уже существует и принадлежит учётной записи без прав администратора. Ничего не изменено. Проверьте содержимое, затем удалите папку или передайте её группе «Администраторы» и запустите установщик снова.
+zh|dg_data_owner|文件夹 %s 已存在，且属于没有管理员权限的账户。未做任何更改。请检查其内容，然后将其删除或将所有者设为 Administrators 组，再重新运行安装程序。
+ar|dg_data_owner|المجلد %s موجود بالفعل ويملكه حساب لا يتمتع بصلاحيات المسؤول. لم يتم تغيير أي شيء. تحقّق من محتواه، ثم احذفه أو انقل ملكيته إلى مجموعة المسؤولين وأعد تشغيل المثبّت.
 en|pw_repo_sha|index.json does not match index.json.sha256
 fr|pw_repo_sha|index.json ne correspond pas à index.json.sha256
 es|pw_repo_sha|index.json no coincide con index.json.sha256
