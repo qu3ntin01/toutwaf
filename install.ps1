@@ -90,7 +90,7 @@ $ConfFile = Join-Path $ConfDir 'installer.conf'
 $script:WinMinClient = 17763
 $script:WinMinServer = 14393
 $script:WinEditions = @(
-    @{ Kind = 'client'; Name = 'Windows 11'; Build = 22000; Status = 'tested'; Tested = @(26100, 26200) }
+    @{ Kind = 'client'; Name = 'Windows 11'; Build = 26100; Status = 'tested'; Tested = @(26100, 26200) }
     @{ Kind = 'client'; Name = 'Windows 10'; Build = 17763; Status = 'tested'; Tested = @(19044) }
     @{ Kind = 'server'; Name = 'Windows Server 2025'; Build = 26100; Status = 'tested'; Tested = @(26100) }
     @{ Kind = 'server'; Name = 'Windows Server 2022'; Build = 20348; Status = 'tested'; Tested = @(20348) }
@@ -98,6 +98,7 @@ $script:WinEditions = @(
     @{ Kind = 'server'; Name = 'Windows Server 2016'; Build = 14393; Status = 'tested'; Tested = @(14393) }
 )
 $script:WinArchOk = @('amd64', 'arm64')
+$script:WinRetiredClient = @(@{ From = 19042; To = 19043 }, @{ From = 22000; To = 26099 })
 
 $script:Catalog = @{
     'en' = @{
@@ -280,6 +281,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} reports no version (rolling or testing release): treated as expected. Continuing.'
         'cp_w_glibc' = 'The glibc version could not be determined; continuing.'
         'cp_w_skip' = '-SkipOsCheck: the compatibility check is bypassed. This system is NOT supported: continuing at your own risk.'
+        'cp_w_retired' = 'This version of the system is no longer supported. The existing installation is updated anyway: move to a supported version soon.'
+        'cp_r_wretired' = '{0} {1} is no longer supported.'
         'cp_w_stage' = 'Staging (--destdir): the compatibility verdict is informational only, nothing is refused.'
         'cp_refused' = 'This system is not compatible with ToutWAF:'
         'cp_r_old' = '{0} {1} is older than the minimum supported version ({2}).'
@@ -867,6 +870,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} ne d\u00e9clare aucune version (distribution en continu ou testing) : trait\u00e9 comme attendu. On continue.'
         'cp_w_glibc' = 'La version de glibc n''a pas pu \u00eatre d\u00e9termin\u00e9e ; on continue.'
         'cp_w_skip' = '-SkipOsCheck : le contr\u00f4le de compatibilit\u00e9 est ignor\u00e9. Ce syst\u00e8me n''est PAS pris en charge : vous continuez \u00e0 vos risques.'
+        'cp_w_retired' = 'Cette version du syst\u00e8me n\u2019est plus prise en charge. L\u2019installation existante est tout de m\u00eame mise \u00e0 jour : passez bient\u00f4t \u00e0 une version prise en charge.'
+        'cp_r_wretired' = '{0} {1} n\u2019est plus pris en charge.'
         'cp_w_stage' = 'Pr\u00e9paration (--destdir) : le verdict de compatibilit\u00e9 est informatif, rien n''est refus\u00e9.'
         'cp_refused' = 'Ce syst\u00e8me n''est pas compatible avec ToutWAF :'
         'cp_r_old' = '{0} {1} est plus ancien que la version minimale prise en charge ({2}).'
@@ -1454,6 +1459,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} no declara versi\u00f3n (rolling o testing): se trata como esperado. Se contin\u00faa.'
         'cp_w_glibc' = 'No se pudo determinar la versi\u00f3n de glibc; se contin\u00faa.'
         'cp_w_skip' = '-SkipOsCheck: se omite la comprobaci\u00f3n de compatibilidad. Este sistema NO es compatible: contin\u00faa bajo su responsabilidad.'
+        'cp_w_retired' = 'Esta versi\u00f3n del sistema ya no es compatible. La instalaci\u00f3n existente se actualiza igualmente: pase pronto a una versi\u00f3n compatible.'
+        'cp_r_wretired' = '{0} {1} ya no es compatible.'
         'cp_w_stage' = 'Preparaci\u00f3n (--destdir): el veredicto de compatibilidad es informativo, no se rechaza nada.'
         'cp_refused' = 'Este sistema no es compatible con ToutWAF:'
         'cp_r_old' = '{0} {1} es anterior a la versi\u00f3n m\u00ednima compatible ({2}).'
@@ -2041,6 +2048,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} meldet keine Version (Rolling oder Testing): wird als erwartet behandelt. Es geht weiter.'
         'cp_w_glibc' = 'Die glibc-Version konnte nicht ermittelt werden; es geht weiter.'
         'cp_w_skip' = '-SkipOsCheck: die Kompatibilit\u00e4tspr\u00fcfung wird \u00fcbergangen. Dieses System wird NICHT unterst\u00fctzt: Fortfahren auf eigenes Risiko.'
+        'cp_w_retired' = 'Diese Systemversion wird nicht mehr unterst\u00fctzt. Die vorhandene Installation wird dennoch aktualisiert: Wechseln Sie bald auf eine unterst\u00fctzte Version.'
+        'cp_r_wretired' = '{0} {1} wird nicht mehr unterst\u00fctzt.'
         'cp_w_stage' = 'Staging (--destdir): das Kompatibilit\u00e4tsergebnis ist nur informativ, nichts wird abgelehnt.'
         'cp_refused' = 'Dieses System ist nicht mit ToutWAF kompatibel:'
         'cp_r_old' = '{0} {1} ist \u00e4lter als die minimal unterst\u00fctzte Version ({2}).'
@@ -2628,6 +2637,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} non dichiara una versione (rolling o testing): trattato come previsto. Si continua.'
         'cp_w_glibc' = 'Impossibile determinare la versione di glibc; si continua.'
         'cp_w_skip' = '-SkipOsCheck: il controllo di compatibilit\u00e0 \u00e8 ignorato. Questo sistema NON \u00e8 supportato: si continua a proprio rischio.'
+        'cp_w_retired' = 'Questa versione del sistema non \u00e8 pi\u00f9 supportata. L\u2019installazione esistente viene comunque aggiornata: passare presto a una versione supportata.'
+        'cp_r_wretired' = '{0} {1} non \u00e8 pi\u00f9 supportato.'
         'cp_w_stage' = 'Staging (--destdir): il verdetto di compatibilit\u00e0 \u00e8 solo informativo, nulla viene rifiutato.'
         'cp_refused' = 'Questo sistema non \u00e8 compatibile con ToutWAF:'
         'cp_r_old' = '{0} {1} \u00e8 pi\u00f9 vecchio della versione minima supportata ({2}).'
@@ -3215,6 +3226,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} n\u00e3o declara vers\u00e3o (rolling ou testing): tratado como esperado. A continuar.'
         'cp_w_glibc' = 'N\u00e3o foi poss\u00edvel determinar a vers\u00e3o da glibc; continuando.'
         'cp_w_skip' = '-SkipOsCheck: a verifica\u00e7\u00e3o de compatibilidade foi ignorada. Este sistema N\u00c3O \u00e9 suportado: a continuar por sua conta e risco.'
+        'cp_w_retired' = 'Esta vers\u00e3o do sistema j\u00e1 n\u00e3o \u00e9 suportada. A instala\u00e7\u00e3o existente \u00e9 atualizada mesmo assim: mude em breve para uma vers\u00e3o suportada.'
+        'cp_r_wretired' = '{0} {1} j\u00e1 n\u00e3o \u00e9 suportado.'
         'cp_w_stage' = 'Staging (--destdir): o veredito de compatibilidade \u00e9 apenas informativo, nada \u00e9 recusado.'
         'cp_refused' = 'Este sistema n\u00e3o \u00e9 compat\u00edvel com o ToutWAF:'
         'cp_r_old' = '{0} {1} \u00e9 mais antigo do que a vers\u00e3o m\u00ednima suportada ({2}).'
@@ -3802,6 +3815,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} meldt geen versie (rolling of testing): behandeld als verwacht. Er wordt doorgegaan.'
         'cp_w_glibc' = 'De glibc-versie kon niet worden bepaald; er wordt doorgegaan.'
         'cp_w_skip' = '-SkipOsCheck: de compatibiliteitscontrole wordt overgeslagen. Dit systeem wordt NIET ondersteund: doorgaan op eigen risico.'
+        'cp_w_retired' = 'Deze systeemversie wordt niet meer ondersteund. De bestaande installatie wordt toch bijgewerkt: stap binnenkort over op een ondersteunde versie.'
+        'cp_r_wretired' = '{0} {1} wordt niet meer ondersteund.'
         'cp_w_stage' = 'Staging (--destdir): het compatibiliteitsoordeel is slechts informatief, er wordt niets geweigerd.'
         'cp_refused' = 'Dit systeem is niet compatibel met ToutWAF:'
         'cp_r_old' = '{0} {1} is ouder dan de minimaal ondersteunde versie ({2}).'
@@ -4389,6 +4404,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} \u043d\u0435 \u0441\u043e\u043e\u0431\u0449\u0430\u0435\u0442 \u0432\u0435\u0440\u0441\u0438\u044e (rolling \u0438\u043b\u0438 testing): \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f \u043e\u0436\u0438\u0434\u0430\u0435\u043c\u043e \u0441\u043e\u0432\u043c\u0435\u0441\u0442\u0438\u043c\u043e\u0439. \u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u0435\u043c.'
         'cp_w_glibc' = '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0438\u0442\u044c \u0432\u0435\u0440\u0441\u0438\u044e glibc; \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u0435\u043c.'
         'cp_w_skip' = '-SkipOsCheck: \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0441\u043e\u0432\u043c\u0435\u0441\u0442\u0438\u043c\u043e\u0441\u0442\u0438 \u043f\u0440\u043e\u043f\u0443\u0449\u0435\u043d\u0430. \u042d\u0442\u0430 \u0441\u0438\u0441\u0442\u0435\u043c\u0430 \u041d\u0415 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f: \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u0435\u043c \u043d\u0430 \u0432\u0430\u0448 \u0440\u0438\u0441\u043a.'
+        'cp_w_retired' = '\u042d\u0442\u0430 \u0432\u0435\u0440\u0441\u0438\u044f \u0441\u0438\u0441\u0442\u0435\u043c\u044b \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f. \u0421\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044e\u0449\u0430\u044f \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0432\u0441\u0451 \u0440\u0430\u0432\u043d\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u044f\u0435\u0442\u0441\u044f: \u0432\u0441\u043a\u043e\u0440\u0435 \u043f\u0435\u0440\u0435\u0439\u0434\u0438\u0442\u0435 \u043d\u0430 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043c\u0443\u044e \u0432\u0435\u0440\u0441\u0438\u044e.'
+        'cp_r_wretired' = '{0} {1} \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f.'
         'cp_w_stage' = 'Staging (--destdir): \u0432\u0435\u0440\u0434\u0438\u043a\u0442 \u0441\u043e\u0432\u043c\u0435\u0441\u0442\u0438\u043c\u043e\u0441\u0442\u0438 \u043d\u043e\u0441\u0438\u0442 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u043e\u043d\u043d\u044b\u0439 \u0445\u0430\u0440\u0430\u043a\u0442\u0435\u0440, \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043e\u0442\u043a\u043b\u043e\u043d\u044f\u0435\u0442\u0441\u044f.'
         'cp_refused' = '\u042d\u0442\u0430 \u0441\u0438\u0441\u0442\u0435\u043c\u0430 \u043d\u0435\u0441\u043e\u0432\u043c\u0435\u0441\u0442\u0438\u043c\u0430 \u0441 ToutWAF:'
         'cp_r_old' = '{0} {1} \u0441\u0442\u0430\u0440\u0448\u0435 \u043c\u0438\u043d\u0438\u043c\u0430\u043b\u044c\u043d\u043e\u0439 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043c\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 ({2}).'
@@ -4976,6 +4993,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} \u672a\u62a5\u544a\u7248\u672c\uff08\u6eda\u52a8\u6216\u6d4b\u8bd5\u7248\uff09\uff1a\u6309\u9884\u671f\u517c\u5bb9\u5904\u7406\u3002\u7ee7\u7eed\u3002'
         'cp_w_glibc' = '\u65e0\u6cd5\u786e\u5b9a glibc \u7248\u672c\uff1b\u7ee7\u7eed\u3002'
         'cp_w_skip' = '-SkipOsCheck\uff1a\u5df2\u8df3\u8fc7\u517c\u5bb9\u6027\u68c0\u67e5\u3002\u6b64\u7cfb\u7edf\u4e0d\u53d7\u652f\u6301\uff1a\u98ce\u9669\u81ea\u8d1f\uff0c\u7ee7\u7eed\u3002'
+        'cp_w_retired' = '\u6b64\u7cfb\u7edf\u7248\u672c\u5df2\u4e0d\u518d\u53d7\u652f\u6301\u3002\u73b0\u6709\u5b89\u88c5\u4ecd\u4f1a\u66f4\u65b0\uff1a\u8bf7\u5c3d\u5feb\u5347\u7ea7\u5230\u53d7\u652f\u6301\u7684\u7248\u672c\u3002'
+        'cp_r_wretired' = '{0} {1} \u5df2\u4e0d\u518d\u53d7\u652f\u6301\u3002'
         'cp_w_stage' = '\u6682\u5b58\u6a21\u5f0f\uff08--destdir\uff09\uff1a\u517c\u5bb9\u6027\u7ed3\u8bba\u4ec5\u4f9b\u53c2\u8003\uff0c\u4e0d\u4f1a\u62d2\u7edd\u3002'
         'cp_refused' = '\u6b64\u7cfb\u7edf\u4e0e ToutWAF \u4e0d\u517c\u5bb9\uff1a'
         'cp_r_old' = '{0} {1} \u4f4e\u4e8e\u652f\u6301\u7684\u6700\u4f4e\u7248\u672c\uff08{2}\uff09\u3002'
@@ -5563,6 +5582,8 @@ $script:Catalog = @{
         'cp_w_nover' = '{0} \u0644\u0627 \u064a\u0639\u0644\u0646 \u0639\u0646 \u0625\u0635\u062f\u0627\u0631 (\u062a\u062d\u062f\u064a\u062b \u0645\u0633\u062a\u0645\u0631 \u0623\u0648 \u0627\u062e\u062a\u0628\u0627\u0631\u064a): \u064a\u064f\u0639\u0627\u0645\u0644 \u0643\u0645\u062a\u0648\u0642\u0639. \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629.'
         'cp_w_glibc' = '\u062a\u0639\u0630\u0631 \u062a\u062d\u062f\u064a\u062f \u0625\u0635\u062f\u0627\u0631 glibc\u061b \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629.'
         'cp_w_skip' = '-SkipOsCheck: \u062a\u0645 \u062a\u062c\u0627\u0648\u0632 \u0641\u062d\u0635 \u0627\u0644\u062a\u0648\u0627\u0641\u0642. \u0647\u0630\u0627 \u0627\u0644\u0646\u0638\u0627\u0645 \u063a\u064a\u0631 \u0645\u062f\u0639\u0648\u0645: \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0639\u0644\u0649 \u0645\u0633\u0624\u0648\u0644\u064a\u062a\u0643.'
+        'cp_w_retired' = '\u0644\u0645 \u064a\u0639\u062f \u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u0646\u0638\u0627\u0645 \u0647\u0630\u0627 \u0645\u062f\u0639\u0648\u0645\u064b\u0627. \u0633\u064a\u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0627\u0644\u062a\u062b\u0628\u064a\u062a \u0627\u0644\u062d\u0627\u0644\u064a \u0631\u063a\u0645 \u0630\u0644\u0643: \u0627\u0646\u062a\u0642\u0644 \u0642\u0631\u064a\u0628\u064b\u0627 \u0625\u0644\u0649 \u0625\u0635\u062f\u0627\u0631 \u0645\u062f\u0639\u0648\u0645.'
+        'cp_r_wretired' = '\u0644\u0645 \u064a\u0639\u062f {0} {1} \u0645\u062f\u0639\u0648\u0645\u064b\u0627.'
         'cp_w_stage' = '\u0627\u0644\u062a\u062c\u0647\u064a\u0632 (--destdir): \u0646\u062a\u064a\u062c\u0629 \u0627\u0644\u062a\u0648\u0627\u0641\u0642 \u0644\u0644\u0639\u0644\u0645 \u0641\u0642\u0637 \u0648\u0644\u0627 \u064a\u064f\u0631\u0641\u0636 \u0634\u064a\u0621.'
         'cp_refused' = '\u0647\u0630\u0627 \u0627\u0644\u0646\u0638\u0627\u0645 \u063a\u064a\u0631 \u0645\u062a\u0648\u0627\u0641\u0642 \u0645\u0639 ToutWAF:'
         'cp_r_old' = '{0} {1} \u0623\u0642\u062f\u0645 \u0645\u0646 \u0627\u0644\u062d\u062f \u0627\u0644\u0623\u062f\u0646\u0649 \u0644\u0644\u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u0645\u062f\u0639\u0648\u0645 ({2}).'
@@ -6235,7 +6256,7 @@ function Get-WindowsCompat {
         }
     }
     $reasons = New-Object System.Collections.Generic.List[string]
-    $name = ''; $status = 'expected'
+    $name = ''; $status = 'expected'; $retired = $false
     $min = if ($kind -eq 'server') { $script:WinMinServer } else { $script:WinMinClient }
     $match = $null
     foreach ($e in $script:WinEditions) { if ($e.Kind -eq $kind -and $build -ge $e.Build -and (-not $match -or $e.Build -gt $match.Build)) { $match = $e } }
@@ -6243,12 +6264,16 @@ function Get-WindowsCompat {
     elseif (-not $match) {
         $minName = (@($script:WinEditions | Where-Object { $_.Kind -eq $kind -and $_.Build -eq $min }) | Select-Object -First 1).Name
         $reasons.Add((T 'cp_r_old' @($(if ($kind -eq 'server') { 'Windows Server' } else { 'Windows' }), "build $build", "$minName, build $min")))
+    } elseif ($kind -eq 'client' -and @($script:WinRetiredClient | Where-Object { $build -ge $_.From -and $build -le $_.To }).Count -gt 0) {
+        $retired = $true
+        $reasons.Add((T 'cp_r_wretired' @($(if ($build -ge 22000) { 'Windows 11' } else { 'Windows 10' }), "build $build")))
     } else { $name = $match.Name; $status = $match.Status; $isAmd = ($arch -in @('X64', 'AMD64')); if ($status -eq 'tested' -and -not ($isAmd -and (@($match.Tested) -contains $build))) { $status = 'expected' } }
     $archId = switch ($arch) { { $_ -in @('X64', 'AMD64') } { 'amd64' } { $_ -in @('Arm64', 'ARM64') } { 'arm64' } default { $arch } }
     if ($script:WinArchOk -notcontains $archId) { $reasons.Add((T 'cp_r_arch' @($archId, ($script:WinArchOk -join ' ')))) }
+    if ($reasons.Count -ne 1) { $retired = $false }
     if ($reasons.Count -gt 0) { $status = 'unsupported' }
     $label = if ($name) { $name } elseif ($caption) { $caption } else { 'Windows' }
-    return @{ Label = $label; Build = $build; Arch = $archId; Status = $status; Reasons = @($reasons) }
+    return @{ Label = $label; Build = $build; Arch = $archId; Status = $status; Reasons = @($reasons); Retired = $retired }
 }
 function Write-WindowsCompat($c) {
     Write-Host ''
@@ -6669,6 +6694,7 @@ function Get-RepoBase {
     if ($BaseUrl) { return $BaseUrl.TrimEnd('/') }
     if ($env:TOUTWAF_BASE_URL) { return $env:TOUTWAF_BASE_URL.TrimEnd('/') }
     $root = if ($script:SrcRoot) { $script:SrcRoot } else { $script:SrcPrimary }
+    if ($script:RepoNextBranch -and $root -eq $script:RepoWindows) { return "$root/$script:RepoNextBranch" }
     return "$root/$(Get-ChannelBranch)"
 }
 $script:SrcFallback2 = ''
@@ -6681,9 +6707,11 @@ function Step-SrcFallback {
 }
 $script:RepoWindows = if ($env:TOUTWAF_REPO_WINDOWS_URL) { $env:TOUTWAF_REPO_WINDOWS_URL.TrimEnd('/') } else { 'https://repo.qu3ntin.com/include/toutwaf/Windows/-/raw' }
 $script:MirrorIndexTimeout = 6
-$script:RepoKeyFpr = '33ABA2CF19229689F83824469A62CDED6CE7C934 7A816F4DD2C6953E25517531DCB7102BD9AE62F1'
+$script:RepoKeyFpr = '33ABA2CF19229689F83824469A62CDED6CE7C934 7A816F4DD2C6953E25517531DCB7102BD9AE62F1 DBE751C0C002A1772ECEA00F93BD46003BF4B3AA'
+$script:RepoNextFpr = 'DBE751C0C002A1772ECEA00F93BD46003BF4B3AA'
+$script:RepoNextBranch = ''
 function Get-MirrorDisabled { return ($NoMirror -or $env:TOUTWAF_NO_MIRROR -in @('1', 'yes', 'true', 'on')) }
-function Test-IndexSignature([string]$base, [string]$idxFile, [string]$tmp) {
+function Test-IndexSignature([string]$base, [string]$idxFile, [string]$tmp, [string]$accept = $script:RepoKeyFpr) {
     $gpg = Get-Command gpg -ErrorAction SilentlyContinue
     if (-not $gpg) { $gpg = Get-Command gpg.exe -ErrorAction SilentlyContinue }
     if (-not $gpg) { $g = Join-Path ${env:ProgramFiles} 'Git\usr\bin\gpg.exe'; if (Test-Path $g) { $gpg = Get-Command $g } }
@@ -6695,38 +6723,53 @@ function Test-IndexSignature([string]$base, [string]$idxFile, [string]$tmp) {
         Invoke-WebRequest -UseBasicParsing -Uri "$base/index.json.asc" -OutFile $asc -TimeoutSec $script:MirrorIndexTimeout
         Invoke-WebRequest -UseBasicParsing -Uri "$base/toutwaf.asc" -OutFile $pub -TimeoutSec $script:MirrorIndexTimeout
         $fp = (& $gpg.Source --homedir $home2 --batch --show-keys --with-colons $pub 2>$null | Where-Object { $_ -like 'fpr:*' } | ForEach-Object { ($_ -split ':')[9] }) -join ' '
-        if (($script:RepoKeyFpr -split '\s+') -notcontains "$fp".Trim()) { Write-Verbose "the repository key fingerprint ($fp) is not one of the accepted ones ($($script:RepoKeyFpr))"; return $false }
+        if (($accept -split '\s+') -notcontains "$fp".Trim()) { Write-Verbose "the repository key fingerprint ($fp) is not one of the accepted ones ($accept)"; return $false }
         & $gpg.Source --homedir $home2 --batch --import $pub 2>$null | Out-Null
         & $gpg.Source --homedir $home2 --batch --status-fd 1 --verify $asc $idxFile 2>$null | Out-Null
         return ($LASTEXITCODE -eq 0)
     } catch { return $false } finally { Remove-Item $home2 -Recurse -Force -ErrorAction SilentlyContinue }
 }
+function Get-NextBranch { if ($script:Channel -eq 'dev') { return 'k2-dev' } else { return 'k2' } }
+function Test-RepoIndex([string]$base, [string]$tmp, [string]$accept, [bool]$needSignature) {
+    $idxFile = Join-Path $tmp 'index.json'
+    Invoke-WebRequest -UseBasicParsing -Uri "$base/index.json" -OutFile $idxFile -TimeoutSec $script:MirrorIndexTimeout
+    $sumRaw = (Invoke-WebRequest -UseBasicParsing -Uri "$base/index.json.sha256" -TimeoutSec $script:MirrorIndexTimeout).Content
+    if ($sumRaw -is [byte[]]) { $sumRaw = [Text.Encoding]::UTF8.GetString($sumRaw) }
+    $want = ((([string]$sumRaw).Trim()) -split '\s+')[0].ToLowerInvariant()
+    $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $idxFile).Hash.ToLowerInvariant()
+    if ($want -ne $got) { throw (T 'pw_repo_sha') }
+    $sig = Test-IndexSignature $base $idxFile $tmp $accept
+    if ($sig -eq $false) { throw (T 'pw_repo_sig') }
+    if ($null -eq $sig) {
+        if ($needSignature) { throw (T 'pw_repo_sig') }
+        Write-InstallLog 'repository index: signature not checked (gpg not found); SHA-256 and the release signature still apply'
+    }
+    $idx = [IO.File]::ReadAllText($idxFile) | ConvertFrom-Json
+    if ([string]$idx.channel -ne $script:Channel) { throw (T 'pw_repo_channel' @($idx.channel, $script:Channel)) }
+    $asset = "toutwaf-windows-$(Get-Arch).zip"
+    if (@($idx.files | Where-Object { $_.path -eq "releases/$($idx.version)/$asset" }).Count -eq 0) { throw (T 'pw_repo_noasset' @($asset)) }
+}
 function Use-ViaRepo {
     if ($script:Bound.ContainsKey('Repo')) { return }
     $root = $script:RepoWindows
+    $script:RepoNextBranch = ''
     $base = "$root/$(Get-ChannelBranch)"
     $t = Join-Path ([IO.Path]::GetTempPath()) ('tw-idx-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $t -Force | Out-Null
     try {
         try {
-            $idxFile = Join-Path $t 'index.json'
-            Invoke-WebRequest -UseBasicParsing -Uri "$base/index.json" -OutFile $idxFile -TimeoutSec $script:MirrorIndexTimeout
-            $sumRaw = (Invoke-WebRequest -UseBasicParsing -Uri "$base/index.json.sha256" -TimeoutSec $script:MirrorIndexTimeout).Content
-            if ($sumRaw -is [byte[]]) { $sumRaw = [Text.Encoding]::UTF8.GetString($sumRaw) }
-            $want = ((([string]$sumRaw).Trim()) -split '\s+')[0].ToLowerInvariant()
-            $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $idxFile).Hash.ToLowerInvariant()
-            if ($want -ne $got) { throw (T 'pw_repo_sha') }
-            $sig = Test-IndexSignature $base $idxFile $t
-            if ($sig -eq $false) { throw (T 'pw_repo_sig') }
-            if ($null -eq $sig) { Write-InstallLog 'repository index: signature not checked (gpg not found); SHA-256 and the release signature still apply' }
-            $idx = [IO.File]::ReadAllText($idxFile) | ConvertFrom-Json
-            if ([string]$idx.channel -ne $script:Channel) { throw (T 'pw_repo_channel' @($idx.channel, $script:Channel)) }
-            $asset = "toutwaf-windows-$(Get-Arch).zip"
-            if (@($idx.files | Where-Object { $_.path -eq "releases/$($idx.version)/$asset" }).Count -eq 0) { throw (T 'pw_repo_noasset' @($asset)) }
-        } catch {
-            Write-InstallLog "package repository not used: $($_.Exception.Message)"
-            Write-Info (T 'pw_repo_unused' @($_.Exception.Message))
-            return
+            $next = "$root/$(Get-NextBranch)"
+            Test-RepoIndex $next $t $script:RepoNextFpr $true
+            $script:RepoNextBranch = Get-NextBranch
+            $base = $next
+        } catch { Write-InstallLog "package repository $(Get-NextBranch) not used: $($_.Exception.Message)" }
+        if (-not $script:RepoNextBranch) {
+            try { Test-RepoIndex $base $t $script:RepoKeyFpr $false }
+            catch {
+                Write-InstallLog "package repository not used: $($_.Exception.Message)"
+                Write-Info (T 'pw_repo_unused' @($_.Exception.Message))
+                return
+            }
         }
     } finally { Remove-Item $t -Recurse -Force -ErrorAction SilentlyContinue }
     $script:SrcFallback2 = $script:SrcFallback; $script:SrcFallback = $script:SrcPrimary; $script:SrcPrimary = $root; $script:SrcRoot = ''
@@ -7930,7 +7973,10 @@ function Invoke-Main {
         }
     }
     if ($compat.Status -eq 'unsupported') {
-        if ($SkipOsCheck) {
+        if ($action -eq 'update' -and $compat.Retired) {
+            Write-Warn (T 'cp_w_retired'); foreach ($r in $compat.Reasons) { Write-Warn "  - $r" }
+            $script:CompatLine = ((T 'cp_w_retired') + ' ' + ($compat.Reasons -join ' '))
+        } elseif ($SkipOsCheck) {
             Write-Warn (T 'cp_w_skip'); foreach ($r in $compat.Reasons) { Write-Warn "  - $r" }
             $script:CompatLine = ((T 'cp_w_skip') + ' ' + ($compat.Reasons -join ' '))
         } else {

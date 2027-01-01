@@ -2,6 +2,8 @@
 
 All notable changes of ToutWAF binary releases, newest first.
 
+## 0.9.1 - 2027-01-01
+
 ## 0.9.0 - 2026-12-29
 
 ## 0.8.2 - 2026-12-25

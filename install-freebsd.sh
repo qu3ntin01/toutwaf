@@ -3,6 +3,7 @@ set -eu
 
 DEFAULT_REPO_BASE="https://repo.qu3ntin.com/include/toutwaf/freebsd/-/raw/main"
 REPO_FPR="a29c0e3537d31128da50a6d04e86e6460ead7eec0a0115624004c2a13485cb92"
+REPO_NEXT_FPR="30f569a6ae7a5c553667b5b4d90160244f7a936ec9da3576f6b543ae7f658e40"
 RELEASE_PUBKEY_DEFAULT='Zq9p5BMt2a0gCCXyU5RKdtn/tGYYq7d3gY0JQHoL2bs='
 RELEASE_PUBKEY_ID='c60cbb7d62ea7c7e'
 RELEASE_RECOVERY_PUBKEY='3uB55YtX1XkktP8viEon3Bjc8ZQjtbQzar6D3e3JoQU='
@@ -1557,10 +1558,19 @@ if [ "$ACTION" = update ] && [ "$DRY" = 0 ] && [ ! -x "$(p "$BIN_DIR/toutwaf-cp"
 
 PKGETC="$(p /usr/local/etc/pkg)"
 URL="${REPO_BASE%/}/$MAJOR/$ARCH"
+repo_next() {
+  case "$REPO_BASE" in */main) ;; *) return 0;; esac
+  _n="${REPO_BASE%/main}/k2"
+  fetch -q -T "$TIMEOUT" -o "$TMP/next.pub" "$_n/keys/toutwaf-pkg.pub" 2>/dev/null || return 0
+  [ "$(sha256 -q "$TMP/next.pub")" = "$REPO_NEXT_FPR" ] || return 0
+  fetch -q -T "$TIMEOUT" -o /dev/null "$_n/$MAJOR/$ARCH/meta.conf" 2>/dev/null || return 0
+  REPO_BASE="$_n"; REPO_FPR="$REPO_NEXT_FPR"; URL="$_n/$MAJOR/$ARCH"; FPR_FILE=toutwaf-k2
+}
 setup_pkg_sources() {
   case "$MAJOR:$ARCH" in 14:amd64|15:amd64|14:aarch64|15:aarch64) ;; *) say "$(t m_abi_unmirrored "$ABI")"; MIRROR=0;; esac
   if [ "$MIRROR" = 0 ]; then say "$(t m_mirror_off)"; return 0; fi
   reach=0
+  [ "$DRY" = 1 ] || repo_next
   if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_probe "$URL" "${TIMEOUT}")"; reach=1
   elif fetch -q -T "$TIMEOUT" -o /dev/null "$URL/meta.conf" 2>/dev/null; then reach=1
   else say "$(t m_mirror_down "$URL")"; fi
@@ -1569,7 +1579,7 @@ setup_pkg_sources() {
   if [ "$DRY" = 1 ]; then say "DRY-RUN: $(t m_dg_dry_repo "$PKGETC" "$URL" "$REPO_FPR")"
   else
     printf 'toutwaf: {\n  url: "%s",\n  mirror_type: "none",\n  signature_type: "fingerprints",\n  fingerprints: "/usr/local/etc/pkg/fingerprints/toutwaf",\n  priority: 10,\n  enabled: yes\n}\n' "$URL" >"$PKGETC/repos/toutwaf.conf"
-    printf 'function: "sha256"\nfingerprint: "%s"\n' "$REPO_FPR" >"$PKGETC/fingerprints/toutwaf/trusted/toutwaf"
+    printf 'function: "sha256"\nfingerprint: "%s"\n' "$REPO_FPR" >"$PKGETC/fingerprints/toutwaf/trusted/${FPR_FILE:-toutwaf}"
   fi
   say "$(t m_mirror_ok)"
 }

@@ -1844,6 +1844,26 @@ nl|cp_w_skip|--skip-os-check: de compatibiliteitscontrole wordt overgeslagen. Di
 ru|cp_w_skip|--skip-os-check: проверка совместимости пропущена. Эта система НЕ поддерживается: продолжаем на ваш риск.
 zh|cp_w_skip|--skip-os-check：已跳过兼容性检查。此系统不受支持：风险自负，继续。
 ar|cp_w_skip|--skip-os-check: تم تجاوز فحص التوافق. هذا النظام غير مدعوم: المتابعة على مسؤوليتك.
+en|cp_w_retired|This version of the system is no longer supported. The existing installation is updated anyway: move to a supported version soon.
+fr|cp_w_retired|Cette version du système n’est plus prise en charge. L’installation existante est tout de même mise à jour : passez bientôt à une version prise en charge.
+es|cp_w_retired|Esta versión del sistema ya no es compatible. La instalación existente se actualiza igualmente: pase pronto a una versión compatible.
+de|cp_w_retired|Diese Systemversion wird nicht mehr unterstützt. Die vorhandene Installation wird dennoch aktualisiert: Wechseln Sie bald auf eine unterstützte Version.
+it|cp_w_retired|Questa versione del sistema non è più supportata. L’installazione esistente viene comunque aggiornata: passare presto a una versione supportata.
+pt|cp_w_retired|Esta versão do sistema já não é suportada. A instalação existente é atualizada mesmo assim: mude em breve para uma versão suportada.
+nl|cp_w_retired|Deze systeemversie wordt niet meer ondersteund. De bestaande installatie wordt toch bijgewerkt: stap binnenkort over op een ondersteunde versie.
+ru|cp_w_retired|Эта версия системы больше не поддерживается. Существующая установка всё равно обновляется: вскоре перейдите на поддерживаемую версию.
+zh|cp_w_retired|此系统版本已不再受支持。现有安装仍会更新：请尽快升级到受支持的版本。
+ar|cp_w_retired|لم يعد إصدار النظام هذا مدعومًا. سيتم تحديث التثبيت الحالي رغم ذلك: انتقل قريبًا إلى إصدار مدعوم.
+en|cp_r_wretired|%s %s is no longer supported.
+fr|cp_r_wretired|%s %s n’est plus pris en charge.
+es|cp_r_wretired|%s %s ya no es compatible.
+de|cp_r_wretired|%s %s wird nicht mehr unterstützt.
+it|cp_r_wretired|%s %s non è più supportato.
+pt|cp_r_wretired|%s %s já não é suportado.
+nl|cp_r_wretired|%s %s wordt niet meer ondersteund.
+ru|cp_r_wretired|%s %s больше не поддерживается.
+zh|cp_r_wretired|%s %s 已不再受支持。
+ar|cp_r_wretired|لم يعد %s %s مدعومًا.
 en|cp_w_stage|Staging (--destdir): the compatibility verdict is informational only, nothing is refused.
 fr|cp_w_stage|Préparation (--destdir) : le verdict de compatibilité est informatif, rien n'est refusé.
 es|cp_w_stage|Preparación (--destdir): el veredicto de compatibilidad es informativo, no se rechaza nada.
@@ -6014,12 +6034,12 @@ ver|ol|10|tested|-|-|-
 ver|ol|9|tested|-|-|-
 ver|ol|8|tested|-|-|-
 ver|ol|7|unsupported|eol|-|-
-distro|fedora|rhel|Fedora|41|major|-
+distro|fedora|rhel|Fedora|44|major|-
 ver|fedora|45|tested|-|-|-
 ver|fedora|44|tested|-|-|-
-ver|fedora|43|tested|-|-|-
-ver|fedora|42|tested|-|-|-
-ver|fedora|41|tested|-|-|-
+ver|fedora|43|unsupported|retired|-|-
+ver|fedora|42|unsupported|retired|-|-
+ver|fedora|41|unsupported|retired|-|-
 distro|amzn|amazon|Amazon Linux|2023|major|-
 ver|amzn|2023|tested|-|-|-
 ver|amzn|2|unsupported|eol|-|-
@@ -6031,7 +6051,7 @@ ver|debian|10|unsupported|eol|-|-
 distro|ubuntu|debian|Ubuntu|20.04|minor|-
 ver|ubuntu|26.10|tested|-|-|-
 ver|ubuntu|26.04|tested|-|-|-
-ver|ubuntu|25.10|tested|-|-|-
+ver|ubuntu|25.10|unsupported|retired|-|-
 ver|ubuntu|24.04|tested|-|-|-
 ver|ubuntu|22.04|tested|-|-|-
 ver|ubuntu|20.04|tested|-|-|-
@@ -6042,10 +6062,10 @@ distro|raspbian|debian|Raspberry Pi OS (32-bit, Raspbian)|-|major|-
 ver|raspbian|*|unsupported|arm32|-|-
 distro|devuan|debian|Devuan|-|major|-
 ver|devuan|*|unsupported|init|-|-
-distro|opensuse-leap|suse|openSUSE Leap|15.6|minor|-
+distro|opensuse-leap|suse|openSUSE Leap|16.0|minor|-
 ver|opensuse-leap|16.1|tested|-|-|-
 ver|opensuse-leap|16.0|tested|-|-|-
-ver|opensuse-leap|15.6|tested|-|-|-
+ver|opensuse-leap|15.6|unsupported|retired|-|-
 distro|opensuse-tumbleweed|suse|openSUSE Tumbleweed|-|major|-
 ver|opensuse-tumbleweed|*|unsupported|rolling|-|-
 distro|opensuse-slowroll|suse|openSUSE Slowroll|-|major|-
@@ -6264,7 +6284,7 @@ vcmp() {
 vlt() { [ "$(vcmp "$1" "$2")" = -1 ]; }
 
 CP_NAME=""; CP_LABEL=""; CP_STATUS="expected"; CP_FAMILY=""; CP_REASONS=(); CP_NOTES=(); CP_TESTED_ON=""
-CP_HARD=0; COMPAT_OK=0; CP_GLIBC="?"; CP_SYSTEMD="?"; CP_KERNEL="?"; CP_ARCHRAW=""; COMPAT_LINE=""; SKIP_OS_CHECK="${SKIP_OS_CHECK:-0}"
+CP_HARD=0; CP_RETIRED=0; COMPAT_OK=0; CP_GLIBC="?"; CP_SYSTEMD="?"; CP_KERNEL="?"; CP_ARCHRAW=""; COMPAT_LINE=""; SKIP_OS_CHECK="${SKIP_OS_CHECK:-0}"
 cp_reason() { CP_REASONS+=("$(t "$@")"); }
 cp_note()   { CP_NOTES+=("$(t "$@")"); }
 
@@ -6301,6 +6321,7 @@ compat_eval() {
       fi
       if [ "$st" = unsupported ]; then
         CP_STATUS=unsupported
+        [ "$code" != retired ] || CP_RETIRED=1
         case "$code" in
           old) cp_reason cp_r_old "$name" "$ver" "$min";;
           init) cp_reason cp_r_init "$name" "$ver";;
@@ -6432,7 +6453,10 @@ compat_gate() {
   local r
   if [ "$ACTION" = update ] && [ "$(conf_get SKIP_OS_CHECK)" = 1 ]; then SKIP_OS_CHECK=1; fi
   if [ "$CP_STATUS" = unsupported ]; then
-    if [ "$SKIP_OS_CHECK" = 1 ] && [ "$CP_HARD" = 0 ]; then
+    if [ "$ACTION" = update ] && [ "$CP_RETIRED" = 1 ] && [ "${#CP_REASONS[@]}" -eq 1 ]; then
+      warn "$(t cp_w_retired)"; for r in "${CP_REASONS[@]}"; do warn "  - $r"; done
+      COMPAT_LINE="$(t cp_w_retired) $(jn "${CP_REASONS[@]}")"
+    elif [ "$SKIP_OS_CHECK" = 1 ] && [ "$CP_HARD" = 0 ]; then
       warn "$(t cp_w_skip)"; for r in "${CP_REASONS[@]}"; do warn "  - $r"; done
       COMPAT_LINE="$(t cp_w_skip) $(jn "${CP_REASONS[@]}")"
     elif [ "$STAGING" = 1 ]; then
@@ -7607,10 +7631,83 @@ ask_yn() {
 
 VIA_REPO="${TOUTWAF_VIA_REPO:-0}"
 REPO_LINUX="${TOUTWAF_REPO_LINUX_URL:-https://repo.qu3ntin.com/include/toutwaf/linux/-/raw}"
-REPO_KEY_FPR="33ABA2CF19229689F83824469A62CDED6CE7C934 7A816F4DD2C6953E25517531DCB7102BD9AE62F1"
+REPO_KEY_FPR="33ABA2CF19229689F83824469A62CDED6CE7C934 7A816F4DD2C6953E25517531DCB7102BD9AE62F1 DBE751C0C002A1772ECEA00F93BD46003BF4B3AA"
 repo_key_fpr_ok() { local IFS=" " f w; f="$(printf '%s' "$1" | tr 'a-f' 'A-F')"; [ -n "$f" ] || return 1; for w in $REPO_KEY_FPR; do [ "$f" = "$(printf '%s' "$w" | tr 'a-f' 'A-F')" ] && return 0; done; return 1; }
+REPO_NEXT_FPR="DBE751C0C002A1772ECEA00F93BD46003BF4B3AA"
 VIA_REPO_EL="9 10"
 VIA_PAYLOAD="${TOUTWAF_VIA_PAYLOAD:-/usr/share/toutwaf/release}"
+repo_next_branch() { case "$1" in main) echo k2;; dev) echo k2-dev;; *) return 1;; esac; }
+repo_next_get() { curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$2" "$1" 2>>"$LOG"; }
+repo_next_key() {
+  local ext=asc got
+  [ "$1" = apt ] && ext=gpg
+  [ -n "${REPO_NEXT_FPR:-}" ] && have curl && have gpg || return 1
+  REPO_NEXT_KEY="$TMP/toutwaf-next.$ext"
+  repo_next_get "$2/toutwaf.$ext" "$REPO_NEXT_KEY" || return 1
+  got="$(gpg --batch --show-keys --with-colons "$REPO_NEXT_KEY" 2>/dev/null | awk -F: '/^pub:/{n++} /^fpr:/ && !f {f=$10} END{if(n==1)print f}')"
+  [ "$got" = "$REPO_NEXT_FPR" ]
+}
+repo_next_signed() {
+  local home rc=1 d="$TMP/toutwaf-next"
+  home="$(mktemp -d "$TMP/tw-gpg.XXXXXX")" || return 1
+  if gpg --homedir "$home" --batch --quiet --import "$REPO_NEXT_KEY" >>"$LOG" 2>&1; then
+    if [ "$1" = apt ]; then
+      repo_next_get "$2/$3/dists/$4/InRelease" "$d.inrelease" && gpg --homedir "$home" --batch --verify "$d.inrelease" >>"$LOG" 2>&1 && rc=0
+    else
+      repo_next_get "$2/$3/repodata/repomd.xml" "$d.repomd" && repo_next_get "$2/$3/repodata/repomd.xml.asc" "$d.repomd.asc" \
+        && gpg --homedir "$home" --batch --verify "$d.repomd.asc" "$d.repomd" >>"$LOG" 2>&1 && rc=0
+    fi
+  fi
+  have gpgconf && gpgconf --homedir "$home" --kill all >/dev/null 2>&1
+  rm -rf "$home"
+  return "$rc"
+}
+repo_next_ready() {
+  local nb; nb="$(repo_next_branch "$3")" || return 1
+  repo_next_key "$1" "$2/$nb" && repo_next_signed "$1" "$2/$nb" "$4" "$5"
+}
+repo_next_file() {
+  local kind="$1" name="$2" f root b nb old new trees tree suite rarch ok line tmp
+  f="$(p "$name")"; [ -f "$f" ] || return 0
+  case "$ARCH" in amd64) rarch=x86_64;; arm64) rarch=aarch64;; *) return 0;; esac
+  if [ "$kind" = apt ]; then old=/usr/share/keyrings/toutwaf.gpg; new=/usr/share/keyrings/toutwaf-k2.gpg
+  else old=/etc/pki/rpm-gpg/RPM-GPG-KEY-toutwaf; new=/etc/pki/rpm-gpg/RPM-GPG-KEY-toutwaf-k2; fi
+  root="${REPO_LINUX%/}"
+  for b in main dev; do
+    grep -qF "$root/$b/" "$f" || continue
+    nb="$(repo_next_branch "$b")"
+    repo_next_key "$kind" "$root/$nb" || return 0
+    if [ "$kind" = apt ]; then
+      trees="$(awk -v pre="$root/$b/" '$1=="deb" { for (i=2;i<NF;i++) if (index($i,pre)==1) print substr($i,length(pre)+1) "|" $(i+1) }' "$f")"
+    else
+      trees="$(awk -v pre="baseurl=$root/$b/" 'index($0,pre)==1 { print substr($0,length(pre)+1) "|-" }' "$f")"
+    fi
+    [ -n "$trees" ] || return 0
+    ok=1
+    while IFS= read -r line; do
+      tree="${line%|*}"; suite="${line##*|}"; tree="${tree//\$basearch/$rarch}"; tree="${tree%/}"
+      repo_next_signed "$kind" "$root/$nb" "$tree" "$suite" </dev/null || ok=0
+    done <<<"$trees"
+    [ "$ok" = 1 ] || return 0
+    tmp="$TMP/toutwaf-next.conf"
+    sed -e "s|$root/$b/|$root/$nb/|g" -e "s|$old|$new|g" "$f" >"$tmp" || return 0
+    run install -d -m 0755 "$(p "$(dirname "$new")")" && run install -m 0644 "$REPO_NEXT_KEY" "$(p "$new")" && run install -m 0644 "$tmp" "$f" || return 0
+    log "package mirror: $name now uses $root/$nb (key $REPO_NEXT_FPR); the former key file is kept"
+    if [ "$kind" = dnf ] && [ -z "${DESTDIR:-}" ] && have dnf; then
+      dnf -y -q makecache --disablerepo='*' --enablerepo='toutwaf*' >>"$LOG" 2>&1 </dev/null || true
+    fi
+    return 0
+  done
+  return 0
+}
+repo_next_migrate() {
+  [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ] && [ "${NO_MIRROR:-0}" = 0 ] || return 0
+  repo_next_file apt /etc/apt/sources.list.d/toutwaf-mirror.list
+  repo_next_file apt /etc/apt/sources.list.d/toutwaf.list
+  repo_next_file dnf /etc/yum.repos.d/toutwaf-mirror.repo
+  repo_next_file dnf /etc/yum.repos.d/toutwaf.repo
+  return 0
+}
 via_repo_fail() { local IFS=' '; warn "$(t dg_viarepo_fail "$*")"; return 1; }
 via_repo_stage() {
   local d="$1" asset="toutwaf-linux-$ARCH.tar.gz" pv want got tree="$TMP/viarepo" f vrc=0
@@ -7653,8 +7750,15 @@ via_repo_try() {
   [ -n "$pm" ] || { via_repo_fail "this system is not covered by the package repository (AlmaLinux / Rocky / RHEL $VIA_REPO_EL, Debian family)"; return 1; }
   if [ "$pm" = apt ]; then probe="$base/deb/dists/$suite/InRelease"; keyurl="$base/toutwaf.gpg"; keydst=/usr/share/keyrings/toutwaf.gpg; cfg=/etc/apt/sources.list.d/toutwaf.list
   else probe="$base/rpm/el$maj/$rarch/repodata/repomd.xml"; keyurl="$base/toutwaf.asc"; keydst=/etc/pki/rpm-gpg/RPM-GPG-KEY-toutwaf; cfg=/etc/yum.repos.d/toutwaf.repo; fi
+  local tree=deb nextkey=""; [ "$pm" = apt ] || tree="rpm/el$maj/$rarch"
+  if repo_next_ready "$pm" "${REPO_LINUX%/}" "$branch" "$tree" "$suite"; then
+    base="${REPO_LINUX%/}/$(repo_next_branch "$branch")"; nextkey="$REPO_NEXT_KEY"
+    if [ "$pm" = apt ]; then probe="$base/deb/dists/$suite/InRelease"; keyurl="$base/toutwaf.gpg"; keydst=/usr/share/keyrings/toutwaf-k2.gpg
+    else probe="$base/rpm/el$maj/$rarch/repodata/repomd.xml"; keyurl="$base/toutwaf.asc"; keydst=/etc/pki/rpm-gpg/RPM-GPG-KEY-toutwaf-k2; fi
+  fi
   curl_s -fsSL --connect-timeout 8 --max-time 25 -o "$TMP/via-probe" "$probe" 2>>"$LOG" || { via_repo_fail "the ToutWAF repository is not reachable ($probe)"; return 1; }
-  curl_s -fsSL --connect-timeout 8 --max-time 25 -o "$key" "$keyurl" 2>>"$LOG" || { via_repo_fail "cannot download the repository key ($keyurl)"; return 1; }
+  if [ -n "$nextkey" ]; then key="$nextkey"
+  else curl_s -fsSL --connect-timeout 8 --max-time 25 -o "$key" "$keyurl" 2>>"$LOG" || { via_repo_fail "cannot download the repository key ($keyurl)"; return 1; }; fi
   fpr="$(gpg --batch --show-keys --with-colons "$key" 2>/dev/null | awk -F: '/^fpr:/ {print $10; exit}')"
   repo_key_fpr_ok "$fpr" || { via_repo_fail "the repository key fingerprint (${fpr:-unreadable}) is not one of the accepted ones ($REPO_KEY_FPR)"; return 1; }
   run install -d -m 0755 "$(p "$(dirname "$keydst")")" "$(p "$(dirname "$cfg")")" || { via_repo_fail "cannot create $(dirname "$cfg")"; return 1; }
@@ -7715,8 +7819,15 @@ mirror_setup() {
   base="${REPO_LINUX%/}/main"
   if [ "$pm" = apt ]; then probe="$base/vendor/deb/dists/$suite/InRelease"; keyurl="$base/toutwaf.gpg"; keydst=/usr/share/keyrings/toutwaf.gpg; cfg=/etc/apt/sources.list.d/toutwaf-mirror.list
   else probe="$base/vendor/rpm/el$maj/$rarch/repodata/repomd.xml"; keyurl="$base/toutwaf.asc"; keydst=/etc/pki/rpm-gpg/RPM-GPG-KEY-toutwaf; cfg=/etc/yum.repos.d/toutwaf-mirror.repo; fi
+  local tree=vendor/deb nextkey=""; [ "$pm" = apt ] || tree="vendor/rpm/el$maj/$rarch"
+  if repo_next_ready "$pm" "${REPO_LINUX%/}" main "$tree" "$suite"; then
+    base="${REPO_LINUX%/}/k2"; nextkey="$REPO_NEXT_KEY"
+    if [ "$pm" = apt ]; then probe="$base/vendor/deb/dists/$suite/InRelease"; keyurl="$base/toutwaf.gpg"; keydst=/usr/share/keyrings/toutwaf-k2.gpg
+    else probe="$base/vendor/rpm/el$maj/$rarch/repodata/repomd.xml"; keyurl="$base/toutwaf.asc"; keydst=/etc/pki/rpm-gpg/RPM-GPG-KEY-toutwaf-k2; fi
+  fi
   curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$TMP/mirror-probe" "$probe" 2>>"$LOG" || { mirror_skip "the ToutWAF mirror is not reachable ($probe)"; return 1; }
-  curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$key" "$keyurl" 2>>"$LOG" || { mirror_skip "cannot download the mirror key ($keyurl)"; return 1; }
+  if [ -n "$nextkey" ]; then key="$nextkey"
+  else curl_s -fsSL --connect-timeout 5 --max-time 20 -o "$key" "$keyurl" 2>>"$LOG" || { mirror_skip "cannot download the mirror key ($keyurl)"; return 1; }; fi
   fpr="$(gpg --batch --show-keys --with-colons "$key" 2>/dev/null | awk -F: '/^fpr:/ {print $10; exit}')"
   repo_key_fpr_ok "$fpr" || { mirror_skip "the mirror key fingerprint (${fpr:-unreadable}) is not one of the accepted ones ($REPO_KEY_FPR)"; return 1; }
   run install -d -m 0755 "$(p "$(dirname "$keydst")")" "$(p "$(dirname "$cfg")")" || { mirror_skip "cannot create $(dirname "$cfg")"; return 1; }
@@ -15114,6 +15225,7 @@ fi
 if want_cp && [ "$ACTION" = install ]; then telemetry_notice; fi
 if [ "$ACTION" = install ]; then env_gate; fi
 prereq_gate
+repo_next_migrate || true
 sysupdate_run
 if want_cp && [ "$STAGING" = 0 ] && [ "$DRY_RUN" = 0 ]; then detect_public_ip; fi
 AF_FLOW=1; autofix_preflight
